@@ -1,7 +1,7 @@
 // Tiene in memoria l'app, così si apre anche senza rete.
 // Non mette mai in memoria le chiamate al nodo (/api/) né le ricerche sul web.
-const CACHE = 'alveare-app-v7';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'search.js', 'style.js', 'cinema.js', 'curios.js', 'assets/bar.webp', 'assets/pov.webp', 'assets/pov-think.webp', 'assets/pov-happy.webp', 'assets/pov-unsure.webp', 'assets/pov-care.webp', 'assets/barista-listen.webp', 'assets/barista-think.webp', 'assets/barista-happy.webp', 'assets/barista-unsure.webp', 'assets/barista-care.webp', 'hive.js', 'chain.js', 'llm.js', 'web.js', 'llm-worker.js', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'alveare-app-v8';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'search.js', 'style.js', 'cinema.js', 'curios.js', 'assets/bar.webp', 'assets/pov.webp', 'assets/pov-idle.webp', 'assets/pov-listen.webp', 'assets/pov-think.webp', 'assets/pov-happy.webp', 'assets/pov-unsure.webp', 'assets/pov-care.webp', 'assets/barista-listen.webp', 'assets/barista-think.webp', 'assets/barista-happy.webp', 'assets/barista-unsure.webp', 'assets/barista-care.webp', 'hive.js', 'chain.js', 'llm.js', 'web.js', 'llm-worker.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

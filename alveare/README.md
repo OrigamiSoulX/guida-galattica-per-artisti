@@ -15,7 +15,7 @@ gli altri hanno **condiviso nell'alveare**, e dice sempre da dove l'ha saputo. P
 - **Alveare come una catena.** Ogni contributo è firmato; il nodo lo registra in una catena di blocchi che ogni telefono copia e verifica.
   Nella catena non ci sono testi, nomi o chiavi: solo impronte. Un contributo ritirato si cancella davvero.
 - **Barista che reagisce:** ascolta, cerca, festeggia, ammette quando non sa, e ti porge una tazza se scrivi che sei in ansia. Le animazioni si possono fermare.
-- **Al banco:** quando fai una domanda la scena si avvicina e ti siedi di fronte al barista, con la sua risposta accanto. «Torna al bar» riporta alla vista dall'alto.
+- **Al banco:** quando fai una domanda ti siedi di fronte al barista, con la sua risposta accanto. Il barista è uno sprite separato dallo sfondo, con sei pose (riposo, ascolta, pensa, contento, non sa, premuroso). La freccia riporta al bar.
 - **Il bar è l'interfaccia:** un bar di alieni, senza pulsanti né scritte. Se resti fermo si accendono i contorni di ciò che si può toccare: libreria (archivio), bacheca (cronologia), pannello dei comandi (impostazioni), insegna al neon (alveare), registratore di cassa (scarica l'archivio), il barista (ci si siede al banco) e il delfino (curiosità sull'arte, scritte e controllate a mano in `curios.js`).
 - **Se qualcosa si rompe**, l'app lo dice a schermo; niente viene spedito fuori dal telefono.
 
@@ -76,6 +76,7 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 - Un contributo falso ma scritto bene non viene riconosciuto da nessun controllo automatico: serve la revisione di una persona.
 - Il nodo ordina i blocchi da solo: non è una blockchain pubblica e non usa token.
 - Le immagini della scena «cinema» (cartella `assets`) sono generate con Comfy Cloud (Nano Banana 2.1).
+- I difetti del disegno (braccia in più del barista, coda del delfino che usciva dalla vasca) sono corretti senza rigenerare nulla: gli script sono in `arte/`.
 
 ## File
 

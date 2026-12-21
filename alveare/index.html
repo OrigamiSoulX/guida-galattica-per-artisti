@@ -56,11 +56,19 @@
     <div class="room">
       <!-- Vista dal banco: compare quando parli col barista -->
       <div class="pov" aria-hidden="true">
-        <img class="pov-base" src="assets/pov.webp" alt="">
-        <img class="pov-pose" data-pose="think" src="assets/pov-think.webp" alt="">
-        <img class="pov-pose" data-pose="happy" src="assets/pov-happy.webp" alt="">
-        <img class="pov-pose" data-pose="unsure" src="assets/pov-unsure.webp" alt="">
-        <img class="pov-pose" data-pose="care" src="assets/pov-care.webp" alt="">
+        <div class="pov-frame">
+          <img class="pov-base" src="assets/pov.webp" alt="">
+          <!-- il barista è uno sprite a parte: lo sfondo resta fermo, cambia solo lui -->
+          <div class="pov-sprites">
+            <img class="pov-pose" data-pose="idle" src="assets/pov-idle.webp" alt="">
+            <img class="pov-pose" data-pose="listen" src="assets/pov-listen.webp" alt="">
+            <img class="pov-pose" data-pose="think" src="assets/pov-think.webp" alt="">
+            <img class="pov-pose" data-pose="happy" src="assets/pov-happy.webp" alt="">
+            <img class="pov-pose" data-pose="unsure" src="assets/pov-unsure.webp" alt="">
+            <img class="pov-pose" data-pose="care" src="assets/pov-care.webp" alt="">
+            <span class="steam"><i></i><i></i><i></i></span>
+          </div>
+        </div>
         <span class="pov-shade"></span>
       </div>
       <button id="talk-close" class="back" type="button" aria-label="Torna al bar">

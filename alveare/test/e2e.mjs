@@ -246,6 +246,11 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   const p = bruno.page;
   await ask(p, 'come usa la luce Caravaggio?');
   assert.ok(await p.evaluate(() => document.querySelector('.app').classList.contains('talking')), 'dopo una domanda si è al banco');
+  // il barista al banco è uno sprite: se ne vede uno solo, quello dello stato attuale
+  await p.waitForTimeout(600);
+  const visibili = await p.evaluate(() => [...document.querySelectorAll('.pov-pose')].filter((i) => getComputedStyle(i).opacity > 0.5).map((i) => i.dataset.pose));
+  assert.equal(visibili.length, 1);
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('.pov-pose')].every((i) => i.complete && i.naturalWidth === 768)));
   await shot(p, '10-al-banco');
   await toBar(p);
   const labelled = await p.evaluate(() =>

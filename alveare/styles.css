@@ -76,7 +76,7 @@ button { cursor: pointer; }
   position: absolute;
   left: 46.875%;
   top: 32.703%;
-  width: 50.781%;
+  width: 53.125%;
   height: 34.884%;
   opacity: 0;
   transition: opacity 0.3s ease;
@@ -201,17 +201,48 @@ button { cursor: pointer; }
   transition: opacity 0.45s ease 0.15s;
 }
 .app.talking .room { opacity: 1; pointer-events: auto; }
-.pov { position: absolute; inset: 0; overflow: hidden; }
-.pov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform: translateX(6%) scale(1.14); transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s ease; }
-.app.talking .pov img { transform: none; }
-.pov { background: #14121f; }
-.pov-pose { opacity: 0; transition: opacity 0.35s ease; }
+.pov { position: absolute; inset: 0; overflow: hidden; background: #14121f; }
+/* Cornice con le proporzioni dell'immagine: sfondo e sprite restano sempre allineati. */
+.pov-frame {
+  position: absolute;
+  top: 50%;
+  /* sugli schermi stretti si taglia quasi solo lo scaffale a sinistra: il barista resta intero */
+  left: calc((100% - max(100%, 55.81dvh)) * var(--pan, 0.92));
+  width: max(100%, 55.81dvh);
+  aspect-ratio: 768 / 1376;
+  transform: translateY(-50%) scale(1.14);
+  transform-origin: 70% 55%;
+  transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.25, 1), left 0.45s ease;
+}
+html[data-barista='unsure'] .pov-frame { --pan: 0.8; }  /* apre il braccio: l'inquadratura si sposta un poco */
+.app.talking .pov-frame { transform: translateY(-50%); }
+.pov-frame img, .pov-sprites { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* La sagoma entra in scena quando ti siedi al banco. */
+.pov-sprites { opacity: 0; transform: translateX(14%); transition: transform 0.6s cubic-bezier(0.2, 1.2, 0.35, 1) 0.2s, opacity 0.3s ease 0.2s; }
+.app.talking .pov-sprites { opacity: 1; transform: none; }
+.pov-pose { opacity: 0; transform-origin: 66% 76%; transition: opacity 0.12s ease 0.12s; }
+html[data-barista='idle'] .pov-pose[data-pose='idle'],
+html[data-barista='sleep'] .pov-pose[data-pose='idle'],
+html[data-barista='listen'] .pov-pose[data-pose='listen'],
+html[data-barista='think'] .pov-pose[data-pose='think'],
+html[data-barista='happy'] .pov-pose[data-pose='happy'],
+html[data-barista='unsure'] .pov-pose[data-pose='unsure'],
+html[data-barista='care'] .pov-pose[data-pose='care'] { opacity: 1; transition-delay: 0s; animation: nod 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes nod { from { transform: scale(0.985, 0.975); } }
+/* vapore della tazza, quando ti offre qualcosa di caldo */
+.steam { position: absolute; left: 25%; top: 66%; width: 9%; height: 7%; opacity: 0; transition: opacity 0.4s; }
+html[data-barista='care'] .steam { opacity: 1; }
+.steam i { position: absolute; bottom: 0; width: 18%; height: 70%; border-radius: 50%; background: rgb(235 240 255 / 0.55); filter: blur(5px); animation: steam 2.4s ease-in-out infinite; }
+.steam i:nth-child(1) { left: 25%; }
+.steam i:nth-child(2) { left: 45%; animation-delay: 0.8s; }
+.steam i:nth-child(3) { left: 62%; animation-delay: 1.6s; }
+@keyframes steam { 0% { transform: translateY(20%) scaleX(1); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-90%) scaleX(1.8); opacity: 0; } }
 .pov-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(12 10 8 / 0.82) 0%, rgb(12 10 8 / 0.55) 24%, transparent 42%), linear-gradient(0deg, rgb(12 10 8 / 0.85), transparent 24%); }
 html[data-barista='think'] .pov-pose[data-pose='think'],
 html[data-barista='happy'] .pov-pose[data-pose='happy'],
 html[data-barista='unsure'] .pov-pose[data-pose='unsure'],
 html[data-barista='care'] .pov-pose[data-pose='care'] { opacity: 1; }
-html[data-barista='sleep'] .pov { filter: brightness(0.6); }
+html[data-barista='sleep'] .pov { filter: brightness(0.75); }
 
 .back {
   position: absolute;
@@ -241,6 +272,9 @@ html[data-barista='sleep'] .pov { filter: brightness(0.6); }
 }
 .empty { margin: auto 0; text-align: center; color: var(--muted); padding: 0 12px; }
 .empty p { margin: 0 0 16px; }
+/* al banco il benvenuto sta in alto, su un foglietto: non copre la faccia del barista */
+.thread .empty { margin: 0; text-align: left; }
+.thread .empty p { padding: 12px 16px; border-radius: 3px; background: #ece3cc; color: #241d14; line-height: 1.45; }
 
 .turn { display: flex; flex-direction: column; gap: 10px; }
 .q { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 14px; }
