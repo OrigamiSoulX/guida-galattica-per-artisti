@@ -61,6 +61,16 @@ const stopNode = () => new Promise((r) => (node.once('exit', r), node.kill()));
 
 const api = (p, opts = {}) => fetch(BASE + p, { ...opts, headers: { 'X-Hive-Key': KEY, ...(opts.headers || {}) } });
 
+// L'interfaccia è la scena: si torna al bar e si toccano gli oggetti.
+async function toBar(page) {
+  if (await page.evaluate(() => document.querySelector('.app').classList.contains('talking'))) {
+    await page.click('#talk-close');
+    await page.waitForTimeout(700);
+  }
+}
+const openYou = async (page) => (await toBar(page), page.click('.spot-panel'));
+const openSources = async (page) => (await toBar(page), page.click('.spot-books'));
+
 async function person(browser, nick, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, ...opts });
   const page = await ctx.newPage();
@@ -69,7 +79,7 @@ async function person(browser, nick, opts = {}) {
   page.on('console', (m) => m.type() === 'error' && !/401|Failed to load resource/.test(m.text()) && problems.push(`console: ${m.text()}`));
   await page.goto(BASE + '/');
   await page.waitForFunction(() => document.getElementById('status').textContent.length > 0);
-  await page.click('#btn-you');
+  await openYou(page);
   await page.fill('#nick', nick);
   await page.dispatchEvent('#nick', 'change');
   await page.fill('#node-key', KEY);
@@ -80,13 +90,13 @@ async function person(browser, nick, opts = {}) {
 }
 
 async function setEngine(page, value) {
-  await page.click('#btn-you');
+  await openYou(page);
   await page.check(`input[name="engine"][value="${value}"]`);
   await page.click('#sheet-you [data-close]');
 }
 
 async function addSource(page, { title, text, origin = '', share = false }) {
-  await page.click('#btn-sources');
+  await openSources(page);
   await page.fill('#src-title', title);
   await page.fill('#src-text', text);
   await page.fill('#src-origin', origin);
@@ -100,6 +110,10 @@ async function addSource(page, { title, text, origin = '', share = false }) {
 
 async function ask(page, question) {
   const before = await page.locator('.turn').count();
+  if (!(await page.evaluate(() => document.querySelector('.app').classList.contains('talking')))) {
+    await page.click('.spot-barista'); // ci si siede al banco
+    await page.waitForTimeout(700);
+  }
   await page.fill('#q', question);
   await page.press('#q', 'Enter');
   await page.waitForFunction((n) => document.querySelectorAll('.turn').length > n && !document.getElementById('send').disabled, before);
@@ -188,7 +202,7 @@ await step('contenuto ostile condiviso: resta testo, non esegue nulla', async ()
   await bruno.page.waitForFunction(() => /blocco 2/.test(document.getElementById('status').textContent));
   const a = await ask(bruno.page, 'cosa preferisce il Rococò?');
   assert.match(a.text, /linee curve/);
-  await bruno.page.click('#btn-sources');
+  await openSources(bruno.page);
   assert.ok((await bruno.page.locator('#source-list .title').allTextContents()).some((t) => t.includes('<img src=x')));
   await bruno.page.click('#sheet-sources [data-close]');
   assert.equal(await bruno.page.evaluate(() => window.__xss), undefined);
@@ -221,44 +235,37 @@ await step('la faccia reagisce: ascolto, cura, e si può fermare', async () => {
   await shot(p, '4-cura');
   await p.fill('#q', '');
   assert.equal(await p.getAttribute('#face', 'data-state'), 'idle');
-  await p.click('#btn-you');
+  await openYou(p);
   await p.check('#still');
   assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('still')));
   await shot(p, '5-tu');
   await p.click('#sheet-you [data-close]');
 });
 
-await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scaricare, stile', async () => {
+await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scaricare', async () => {
   const p = bruno.page;
+  await ask(p, 'come usa la luce Caravaggio?');
   assert.ok(await p.evaluate(() => document.querySelector('.app').classList.contains('talking')), 'dopo una domanda si è al banco');
   await shot(p, '10-al-banco');
-  await p.click('#talk-close');
-  await p.waitForTimeout(600);
+  await toBar(p);
+  const labelled = await p.evaluate(() =>
+    [...document.querySelectorAll('.stage button')].filter((b) => !b.classList.contains('spot') && b.textContent.trim()).length +
+    [...document.querySelectorAll('.app > :not(.stage):not(.room)')].length
+  );
+  assert.equal(labelled, 0, 'nel bar ci sono solo la scena e i suoi oggetti');
+  await p.mouse.click(8, 8); // un tocco sul vuoto fa brillare gli oggetti
+  assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('hints')));
+  await shot(p, '8-oggetti');
   await p.click('.spot-board');
   await p.waitForSelector('#sheet-history[open]');
   assert.ok((await p.locator('#history-list .title').allTextContents()).some((t) => t.includes('Caravaggio')));
-  await shot(p, '7-cronologia');
   await p.click('#sheet-history [data-close]');
-  await p.click('#btn-hint');
-  assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('hints')));
-  await shot(p, '8-oggetti');
-  await p.click('#btn-hint');
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('.spot-till')]);
   assert.equal(file.suggestedFilename(), 'alveare-archivio.json');
-  await p.click('.spot-books');
-  await p.waitForSelector('#sheet-sources[open]');
-  await p.click('#sheet-sources [data-close]');
-  await p.waitForTimeout(600);
-  await p.click('.spot-jukebox');
-  await p.waitForFunction(() => document.getElementById('face').dataset.scene === 'pixel' && /blocco/.test(document.getElementById('status').textContent));
-  await shot(p, '9-pixel');
-  await p.click('#btn-you');
-  await p.selectOption('#scene', 'cinema');
-  await p.waitForFunction(() => document.getElementById('face').dataset.scene === 'cinema' && /blocco/.test(document.getElementById('status').textContent));
 });
 
 await step('Ada ritira la fonte: sparisce dal nodo e da Bruno, la catena resta valida', async () => {
-  await ada.page.click('#btn-sources');
+  await openSources(ada.page);
   await shot(ada.page, '6-fonti');
   const row = ada.page.locator('#source-list li', { hasText: 'Scheda Barocco' });
   await row.getByRole('button', { name: 'Ritira' }).click();
@@ -297,7 +304,8 @@ await step('una catena manomessa viene scoperta dal telefono', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(BASE + '/');
-  await page.click('#btn-you');
+  await page.waitForTimeout(500);
+  await page.click('.spot-panel');
   await page.fill('#node-key', KEY);
   await page.click('#node-save');
   await page.waitForFunction(() => /Catena non valida al blocco 2/.test(document.getElementById('node-msg').textContent));

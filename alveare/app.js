@@ -4,7 +4,6 @@
 import { kv, sources, wipe } from './db.js';
 import { Index, chunkText, sanitize } from './search.js';
 import { learnStyle, styleInstruction, describeStyle, detectMood } from './style.js';
-import { createBar } from './bar.js';
 import { createCinema } from './cinema.js';
 import * as hive from './hive.js';
 import * as llm from './llm.js';
@@ -41,10 +40,7 @@ const state = {
   deviceCached: false,
 };
 
-// La scena si sceglie prima di tutto il resto: è salvata a parte, fuori dall'archivio.
-const SCENE = localStorage.getItem('alveare-scena') === 'pixel' ? 'pixel' : 'cinema';
-$('face').dataset.scene = SCENE;
-const face = SCENE === 'pixel' ? createBar($('face')) : createCinema($('face'));
+const face = createCinema($('face'));
 
 // ---- indice ------------------------------------------------------------
 function indexSource(src) {
@@ -150,11 +146,7 @@ function renderThread() {
   t.textContent = '';
   if (!state.thread.length) {
     const empty = el('div', 'empty');
-    empty.append(el('p', '', 'Chiedi al barista. Risponde dalle tue fonti e da quello che gli hanno detto gli altri dell\u2019alveare, e ti dice sempre da dove l\u2019ha saputo. Il barista è un\u2019intelligenza artificiale.'));
-    const b = el('button', 'secondary', 'Aggiungi una fonte');
-    b.type = 'button';
-    b.addEventListener('click', () => openSheet('sheet-sources'));
-    empty.append(b);
+    empty.append(el('p', '', 'Chiedi. Rispondo da quello che so e ti dico da chi l\u2019ho saputo. Sono un\u2019intelligenza artificiale.'));
     t.append(empty);
     return;
   }
@@ -544,6 +536,14 @@ function talk(on) {
   if (!on) $('thread').scrollTop = $('thread').scrollHeight;
 }
 
+let hintTimer = 0;
+function hint() {
+  face.wake();
+  $('face').classList.add('hints');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => $('face').classList.remove('hints'), 3200);
+}
+
 // Zoom della scena verso un oggetto mentre la sua scheda è aperta.
 function zoomTo(name) {
   const stage = $('face');
@@ -585,11 +585,6 @@ function downloadArchive() {
   face.pulse('happy', 1200);
 }
 
-function setScene(value) {
-  localStorage.setItem('alveare-scena', value === 'pixel' ? 'pixel' : 'cinema');
-  location.reload();
-}
-
 // Gli oggetti del bar: ogni oggetto apre una funzione.
 const ACTIONS = {
   sources: () => (zoomTo('books'), openSheet('sheet-sources')),
@@ -601,7 +596,10 @@ const ACTIONS = {
     $('node-url').scrollIntoView({ block: 'center' });
   },
   download: downloadArchive,
-  scene: () => setScene(SCENE === 'pixel' ? 'cinema' : 'pixel'),
+  talk: () => {
+    talk(true);
+    $('q').focus();
+  },
 };
 
 // ---- schede ------------------------------------------------------------
@@ -615,7 +613,6 @@ function openSheet(id) {
     $('slang').checked = state.settings.slang;
     $('slang').disabled = !state.settings.adapt;
     $('still').checked = state.settings.still;
-    $('scene').value = SCENE;
     $('node-url').value = state.node.url;
     $('node-key').value = state.node.key;
     renderStyle();
@@ -626,16 +623,15 @@ function openSheet(id) {
 }
 
 function wire() {
-  $('btn-sources').addEventListener('click', () => openSheet('sheet-sources'));
-  $('btn-you').addEventListener('click', () => openSheet('sheet-you'));
-  $('btn-history').addEventListener('click', () => openSheet('sheet-history'));
-  for (const spot of document.querySelectorAll('.spot[data-act]')) spot.addEventListener('click', () => ACTIONS[spot.dataset.act]());
-  $('btn-hint').addEventListener('click', (e) => {
-    const on = $('face').classList.toggle('hints');
-    e.currentTarget.setAttribute('aria-pressed', String(on));
-  });
+  for (const spot of document.querySelectorAll('.spot[data-act]')) {
+    spot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ACTIONS[spot.dataset.act]();
+    });
+  }
+  // Un tocco sul vuoto fa brillare per un momento gli oggetti che si possono usare.
+  $('face').addEventListener('click', hint);
   $('archive-download').addEventListener('click', downloadArchive);
-  $('scene').addEventListener('change', (e) => setScene(e.target.value));
   $('history-clear').addEventListener('click', async () => {
     state.thread = [];
     await kv.set('thread', []);
@@ -750,6 +746,8 @@ async function start() {
   await loadSources();
   renderThread();
   renderStatus();
+
+  setTimeout(hint, 900); // all'apertura gli oggetti si presentano da soli
 
   state.identity = await hive.getIdentity();
   state.node = await hive.detectLocalNode();

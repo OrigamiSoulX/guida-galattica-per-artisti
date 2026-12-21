@@ -16,36 +16,28 @@
 </head>
 <body>
   <div class="app">
-    <header class="top">
-      <div id="face" class="stage" data-state="sleep" data-scene="cinema">
-        <canvas width="180" height="112" aria-hidden="true"></canvas>
-        <div class="photo" aria-hidden="true">
-          <img class="base" src="assets/bar.webp" alt="" width="1376" height="768">
+    <!-- Tutta l'interfaccia è il bar: gli oggetti si illuminano e si toccano -->
+    <div id="face" class="stage" data-state="sleep" data-scene="cinema">
+      <div class="scene">
+        <div class="photo">
+          <div class="art">
+          <img class="base" src="assets/bar.webp" alt="Un bar di notte visto dall'alto, con il barista dietro il banco" width="1376" height="768">
           <img class="pose" data-pose="listen" src="assets/barista-listen.webp" alt="">
           <img class="pose" data-pose="think" src="assets/barista-think.webp" alt="">
           <img class="pose" data-pose="happy" src="assets/barista-happy.webp" alt="">
           <img class="pose" data-pose="unsure" src="assets/barista-unsure.webp" alt="">
           <img class="pose" data-pose="care" src="assets/barista-care.webp" alt="">
           <span class="glow"></span>
+          </div>
+          <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"><span>Archivio</span></button>
+          <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"><span>Cronologia</span></button>
+          <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"><span>Impostazioni</span></button>
+          <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"><span>Alveare</span></button>
+          <button class="spot spot-till" type="button" data-act="download" aria-label="Scarica l'archivio"><span>Scarica</span></button>
+          <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"><span>Barista</span></button>
         </div>
-        <!-- Oggetti del bar che fanno da pulsanti -->
-        <button class="spot spot-books" type="button" data-act="sources"><span>Archivio</span></button>
-        <button class="spot spot-board" type="button" data-act="history"><span>Cronologia</span></button>
-        <button class="spot spot-jukebox" type="button" data-act="scene"><span>Stile</span></button>
-        <button class="spot spot-panel" type="button" data-act="you"><span>Impostazioni</span></button>
-        <button class="spot spot-neon" type="button" data-act="hive"><span>Alveare</span></button>
-        <button class="spot spot-till" type="button" data-act="download"><span>Scarica</span></button>
-        <button class="spot spot-barista" type="button" aria-label="Saluta il barista"></button>
       </div>
-      <nav class="shelf" aria-label="Funzioni">
-        <button id="btn-sources" type="button">Archivio</button>
-        <button id="btn-history" type="button">Cronologia</button>
-        <button id="btn-you" type="button">Tu</button>
-        <button id="btn-hint" type="button" aria-pressed="false">Oggetti</button>
-      </nav>
-    </header>
-
-    <p id="status" class="status" role="status"></p>
+    </div>
 
     <div class="room">
       <!-- Vista dal banco: compare quando parli col barista -->
@@ -57,24 +49,20 @@
         <img class="pov-pose" data-pose="care" src="assets/pov-care.webp" alt="">
         <span class="pov-shade"></span>
       </div>
-      <button id="talk-close" class="back" type="button">Torna al bar</button>
+      <button id="talk-close" class="back" type="button" aria-label="Torna al bar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+      </button>
       <main id="thread" class="thread" aria-live="polite"></main>
+      <form id="composer" class="composer" autocomplete="off">
+        <div class="ask">
+          <label class="sr" for="q">La tua domanda</label>
+          <textarea id="q" rows="1" placeholder="Chiedi" enterkeyhint="send" maxlength="2000"></textarea>
+          <button id="send" class="send" type="submit" aria-label="Invia">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+          </button>
+        </div>
+      </form>
     </div>
-
-    <form id="composer" class="composer" autocomplete="off">
-      <div class="scopes" role="group" aria-label="Dove cerco">
-        <button type="button" class="chip" data-scope="mine" aria-pressed="true">Mie</button>
-        <button type="button" class="chip" data-scope="hive" aria-pressed="true">Alveare</button>
-        <button type="button" class="chip" data-scope="web" aria-pressed="false">Web</button>
-      </div>
-      <div class="ask">
-        <label class="sr" for="q">La tua domanda</label>
-        <textarea id="q" rows="1" placeholder="Chiedi" enterkeyhint="send" maxlength="2000"></textarea>
-        <button id="send" class="send" type="submit" aria-label="Invia">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
-        </button>
-      </div>
-    </form>
   </div>
 
   <!-- Fonti -->
@@ -119,6 +107,15 @@
       <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
     </div>
     <div class="stack">
+      <p id="status" class="status" role="status"></p>
+      <section class="first">
+        <h3>Dove cerca il barista</h3>
+        <div class="scopes" role="group" aria-label="Dove cerco">
+          <button type="button" class="chip" data-scope="mine" aria-pressed="true">Mie</button>
+          <button type="button" class="chip" data-scope="hive" aria-pressed="true">Alveare</button>
+          <button type="button" class="chip" data-scope="web" aria-pressed="false">Web</button>
+        </div>
+      </section>
       <label class="field"><span>Nome nell'alveare</span><input id="nick" type="text" maxlength="40" placeholder="Come vuoi comparire"></label>
 
       <section>
@@ -155,7 +152,6 @@
 
       <section>
         <h3>Scena</h3>
-        <label class="field"><span>Stile</span><select id="scene"><option value="cinema">Cinema</option><option value="pixel">Pixel art</option></select></label>
         <label class="switch"><input id="still" type="checkbox"><span>Ferma le animazioni</span></label>
       </section>
 

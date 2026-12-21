@@ -16,7 +16,7 @@ gli altri hanno **condiviso nell'alveare**, e dice sempre da dove l'ha saputo. P
   Nella catena non ci sono testi, nomi o chiavi: solo impronte. Un contributo ritirato si cancella davvero.
 - **Barista che reagisce:** ascolta, cerca, festeggia, ammette quando non sa, e ti porge una tazza se scrivi che sei in ansia. Le animazioni si possono fermare.
 - **Al banco:** quando fai una domanda la scena si avvicina e ti siedi di fronte al barista, con la sua risposta accanto. «Torna al bar» riporta alla vista dall'alto.
-- **Oggetti che fanno da pulsanti:** la libreria apre l'archivio, la bacheca di sughero la cronologia, il quadro elettrico le impostazioni, l'insegna al neon l'alveare, il jukebox cambia stile (cinema o pixel art), la cassa scarica l'archivio. Le stesse funzioni sono anche sulle targhette sotto la scena.
+- **Nessun pulsante:** l'interfaccia è la scena. Gli oggetti si illuminano e mostrano un piccolo titolo: la libreria apre l'archivio, la bacheca di sughero la cronologia, il quadro elettrico le impostazioni (e dove cerca il barista), l'insegna al neon l'alveare, la cassa scarica l'archivio. Toccando il barista ci si siede al banco. Un tocco sul vuoto fa brillare gli oggetti per un momento.
 
 ## Provarlo
 
@@ -72,10 +72,10 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 - Chi è stato membro conserva ciò che ha già sincronizzato: il ritiro vale per i dispositivi che collaborano.
 - Un contributo falso ma scritto bene non viene riconosciuto da nessun controllo automatico: serve la revisione di una persona.
 - Il nodo ordina i blocchi da solo: non è una blockchain pubblica e non usa token.
-- Le immagini della scena «cinema» (cartella `assets`) sono generate con Comfy Cloud (Nano Banana 2.1). La scena «pixel art» è disegnata dal codice (`bar.js`).
+- Le immagini della scena «cinema» (cartella `assets`) sono generate con Comfy Cloud (Nano Banana 2.1).
 
 ## File
 
-`index.html`, `styles.css`, `app.js` interfaccia · `cinema.js` e `assets/` scena illustrata · `bar.js` scena in pixel art · `search.js` ricerca · `llm.js` risposte ·
+`index.html`, `styles.css`, `app.js` interfaccia · `cinema.js` e `assets/` scena illustrata · `search.js` ricerca · `llm.js` risposte ·
 `style.js` stile di scrittura · `chain.js` firme e catena · `hive.js` sincronizzazione · `web.js` ricerca web ·
 `node/server.mjs` nodo · `vendor/web-llm.js` libreria WebLLM (Apache-2.0).
