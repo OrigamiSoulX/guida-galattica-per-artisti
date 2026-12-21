@@ -1,0 +1,767 @@
+// Alveare — interfaccia. Tutto il testo che arriva da fonti, alveare o web viene scritto
+// nella pagina come testo semplice (mai come HTML), così un contenuto ostile non può eseguire nulla.
+
+import { kv, sources, wipe } from './db.js';
+import { Index, chunkText, sanitize } from './search.js';
+import { learnStyle, styleInstruction, describeStyle, detectMood } from './style.js';
+import { createBar } from './bar.js';
+import { createCinema } from './cinema.js';
+import * as hive from './hive.js';
+import * as llm from './llm.js';
+import { searchWeb, hostOf } from './web.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+
+const MAX_FILE = 2 * 1024 * 1024;
+const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false };
+// Su iPhone e iPad il browser chiude le pagine che usano molta memoria: i modelli grandi non partono.
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const state = {
+  settings: { ...DEFAULTS },
+  scopes: { mine: true, hive: true, web: false },
+  list: [],
+  index: new Index(),
+  node: { url: '', key: '' },
+  info: null,
+  identity: null,
+  head: null,
+  chainError: '',
+  locked: false,
+  myMessages: [],
+  profile: null,
+  thread: [],
+  busy: false,
+  deviceCached: false,
+};
+
+// La scena si sceglie prima di tutto il resto: è salvata a parte, fuori dall'archivio.
+const SCENE = localStorage.getItem('alveare-scena') === 'pixel' ? 'pixel' : 'cinema';
+$('face').dataset.scene = SCENE;
+const face = SCENE === 'pixel' ? createBar($('face')) : createCinema($('face'));
+
+// ---- indice ------------------------------------------------------------
+function indexSource(src) {
+  state.index.removeSource(src.id);
+  chunkText(src.text).forEach((text, i) => {
+    state.index.add({ id: `${src.id}#${i}`, sourceId: src.id, scope: src.scope, title: src.title, origin: src.origin || '', nick: src.nick || '', author: src.author || '', text });
+  });
+}
+
+async function loadSources() {
+  state.list = await sources.all();
+  state.index = new Index();
+  state.list.forEach(indexSource);
+  // libri sulla libreria = fonti tue; bottiglie dietro il banco = fonti dell'alveare
+  face.setCounts({ mine: state.list.filter((s) => s.scope === 'mine').length, hive: state.list.filter((s) => s.scope === 'hive').length });
+}
+
+// ---- stato in alto -----------------------------------------------------
+async function engineKind() {
+  const want = state.settings.engine;
+  const nodeLlm = !!(state.info && state.info.llm) && navigator.onLine !== false;
+  if (want === 'none') return 'none';
+  if (want === 'node') return nodeLlm ? 'node' : state.deviceCached ? 'device' : 'none';
+  if (want === 'device') return state.deviceCached || llm.deviceReady() ? 'device' : 'none';
+  return nodeLlm ? 'node' : state.deviceCached || llm.deviceReady() ? 'device' : 'none';
+}
+
+async function renderStatus() {
+  const kind = await engineKind();
+  const model = llm.MODELS.find((m) => m.id === state.settings.model);
+  const who = kind === 'node' ? `PC di casa · ${state.info.llm}` : kind === 'device' ? `Sul telefono · ${model ? model.name : ''}` : 'Solo frasi dalle fonti';
+  const mine = state.list.filter((s) => s.scope === 'mine').length;
+  const hiveN = state.list.length - mine;
+  const parts = [who];
+  if (navigator.onLine === false) parts.push('offline');
+  if (state.chainError) parts.push('catena non valida');
+  else if (state.info && state.locked) parts.push('alveare: serve il codice invito');
+  else if (state.info && state.head) parts.push(`alveare: blocco ${state.head.n} ✓`);
+  parts.push(`${mine} ${mine === 1 ? 'libro' : 'libri'} · ${hiveN} ${hiveN === 1 ? 'bottiglia' : 'bottiglie'}`);
+  $('status').textContent = parts.join(' · ');
+  const hiveChip = document.querySelector('[data-scope="hive"]');
+  hiveChip.disabled = !state.list.some((s) => s.scope === 'hive');
+}
+
+// ---- conversazione -----------------------------------------------------
+function renderAnswer(node, text, passages) {
+  node.textContent = '';
+  const parts = text.split(/(\[\d{1,2}\])/g);
+  for (const part of parts) {
+    const m = /^\[(\d{1,2})\]$/.exec(part);
+    const p = m && passages[Number(m[1]) - 1];
+    if (p) {
+      const b = el('button', 'ref', m[1]);
+      b.type = 'button';
+      b.setAttribute('aria-label', `Fonte ${m[1]}: ${p.title}`);
+      b.addEventListener('click', () => openCite(p, m[1]));
+      node.append(b);
+    } else if (part) node.append(document.createTextNode(part));
+  }
+}
+
+function renderCites(box, text, passages) {
+  box.textContent = '';
+  const cited = new Set([...text.matchAll(/\[(\d{1,2})\]/g)].map((m) => Number(m[1])));
+  passages.forEach((p, i) => {
+    if (cited.size && !cited.has(i + 1)) return;
+    const b = el('button', 'cite');
+    b.type = 'button';
+    b.append(el('b', '', String(i + 1)), el('span', '', p.title), el('small', '', p.label));
+    b.addEventListener('click', () => openCite(p, i + 1));
+    box.append(b);
+  });
+}
+
+function openCite(p, n) {
+  $('cite-title').textContent = `${n}. ${p.title}`;
+  $('cite-meta').textContent = [p.label, p.origin].filter(Boolean).join(' · ');
+  $('cite-text').textContent = p.text;
+  const link = $('cite-link');
+  if (p.url && /^https?:\/\//.test(p.url)) {
+    link.href = p.url;
+    link.hidden = false;
+  } else link.hidden = true;
+  $('sheet-cite').showModal();
+}
+
+function addTurn(turn) {
+  const box = el('article', 'turn');
+  box.append(el('p', 'q', turn.q));
+  const a = el('p', 'a');
+  const cites = el('div', 'cites');
+  box.append(a);
+  if (turn.tag) box.append(el('span', 'tag', turn.tag));
+  box.append(cites);
+  renderAnswer(a, turn.a, turn.passages);
+  renderCites(cites, turn.a, turn.passages);
+  $('thread').append(box);
+  return { box, a, cites };
+}
+
+function renderThread() {
+  const t = $('thread');
+  t.textContent = '';
+  if (!state.thread.length) {
+    const empty = el('div', 'empty');
+    empty.append(el('p', '', 'Chiedi al barista. Risponde dalle tue fonti e da quello che gli hanno detto gli altri dell\u2019alveare, e ti dice sempre da dove l\u2019ha saputo. Il barista è un\u2019intelligenza artificiale.'));
+    const b = el('button', 'secondary', 'Aggiungi una fonte');
+    b.type = 'button';
+    b.addEventListener('click', () => openSheet('sheet-sources'));
+    empty.append(b);
+    t.append(empty);
+    return;
+  }
+  state.thread.forEach(addTurn);
+  t.scrollTop = t.scrollHeight;
+}
+
+const labelOf = (d) => (d.scope === 'mine' ? 'tua' : `alveare · ${d.nick || hive.shortKey(d.author)}`);
+
+async function ask(question) {
+  if (state.busy) return;
+  state.busy = true;
+  $('send').disabled = true;
+
+  state.myMessages.push(question);
+  state.myMessages = state.myMessages.slice(-200);
+  await kv.set('myMessages', state.myMessages);
+  state.profile = learnStyle(state.myMessages);
+
+  const mood = detectMood(question);
+  talk(true); // ci sediamo al banco: il barista viene in primo piano
+  face.set(mood === 'stress' ? 'care' : 'think');
+
+  if (!state.thread.length) $('thread').textContent = '';
+  const turn = { q: question, a: '', passages: [], tag: '' };
+  const view = addTurn(turn);
+  view.a.classList.add('waiting');
+  view.a.textContent = 'Cerco…';
+  $('thread').scrollTop = $('thread').scrollHeight;
+
+  const scopes = new Set(['mine', 'hive'].filter((s) => state.scopes[s]));
+  const passages = state.index.search(question, scopes, 4).map(({ doc }) => ({
+    title: doc.title,
+    text: doc.text,
+    label: labelOf(doc),
+    origin: doc.origin,
+    from: doc.scope === 'hive' ? doc.nick || hive.shortKey(doc.author) : '',
+  }));
+
+  const notes = [];
+  if (state.scopes.web) {
+    if (navigator.onLine === false) notes.push('Web non disponibile: sei offline');
+    else {
+      view.a.textContent = `Cerco sul web: «${question.slice(0, 80)}»…`;
+      try {
+        const found = await searchWeb(question, state.node, !!state.info);
+        for (const r of found.slice(0, 3)) {
+          passages.push({ title: sanitize(r.title).slice(0, 200), text: sanitize(r.text).slice(0, 1200), label: hostOf(r.url), origin: r.url, url: r.url });
+        }
+      } catch (e) {
+        notes.push('Web non raggiungibile');
+      }
+    }
+  }
+  turn.passages = passages;
+
+  let kind = await engineKind();
+  const styleOn = state.settings.adapt;
+  const style = styleOn ? styleInstruction(state.profile, { slang: state.settings.slang, examples: kind === 'device' }) : '';
+  const onText = (text) => {
+    view.a.classList.remove('waiting');
+    renderAnswer(view.a, text, passages);
+    $('thread').scrollTop = $('thread').scrollHeight;
+  };
+
+  try {
+    if (kind === 'device' && !llm.deviceReady()) {
+      view.a.textContent = 'Accendo il modello…';
+      await llm.loadDevice(state.settings.model);
+    }
+    if (kind !== 'none') view.a.textContent = 'Penso…';
+    turn.a = await llm.answer({ engineKind: kind, node: state.node, question, passages, style, mood, onText });
+    if (!turn.a) throw new Error('risposta vuota');
+  } catch (e) {
+    notes.push(kind === 'node' ? 'Il PC di casa non risponde: ti mostro le frasi delle fonti' : 'Il modello non è partito: ti mostro le frasi delle fonti');
+    kind = 'none';
+    turn.a = llm.extractive({ question, passages, mood });
+    onText(turn.a);
+  }
+
+  if (kind !== 'none' && !passages.length) notes.push('Senza fonti: verifica');
+  turn.tag = notes.join(' · ');
+  view.a.classList.remove('waiting');
+  renderAnswer(view.a, turn.a, passages);
+  renderCites(view.cites, turn.a, passages);
+  if (turn.tag) view.box.insertBefore(el('span', 'tag', turn.tag), view.cites);
+
+  state.thread.push(turn);
+  state.thread = state.thread.slice(-30);
+  await kv.set('thread', state.thread);
+
+  if (mood === 'stress') face.pulse('care', 3500);
+  else if (!passages.length) face.pulse('unsure', 2600);
+  else face.pulse('happy', mood === 'joy' ? 2600 : 1500);
+
+  state.busy = false;
+  $('send').disabled = false;
+  renderStyle();
+  $('thread').scrollTop = $('thread').scrollHeight;
+}
+
+// ---- fonti -------------------------------------------------------------
+function sourceMeta(s) {
+  if (s.scope === 'hive') return `alveare · ${s.nick || hive.shortKey(s.author)}${s.block ? ` · blocco ${s.block}` : ''}`;
+  if (s.shared === 'pending') return 'tua · in attesa di approvazione';
+  if (s.cellId) return `tua · condivisa${s.block ? ` · blocco ${s.block}` : ''}`;
+  return 'solo tua';
+}
+
+function renderSources() {
+  const ul = $('source-list');
+  ul.textContent = '';
+  const sorted = [...state.list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  for (const s of sorted) {
+    const li = el('li');
+    const info = el('div', 'info');
+    info.append(el('p', 'title', s.title), el('p', 'meta', sourceMeta(s)));
+    li.append(info);
+    if (s.scope === 'mine') {
+      const share = el('button', 'secondary', s.cellId ? 'Ritira' : 'Condividi');
+      share.type = 'button';
+      share.addEventListener('click', () => (s.cellId ? unshare(s) : share_(s)).then(refreshSources));
+      const del = el('button', 'danger', 'Elimina');
+      del.type = 'button';
+      del.addEventListener('click', () => removeSource(s).then(refreshSources));
+      li.append(share, del);
+    }
+    ul.append(li);
+  }
+}
+
+async function refreshSources() {
+  await loadSources();
+  renderSources();
+  renderStatus();
+}
+
+function srcMsg(text, kind) {
+  const m = $('src-msg');
+  m.textContent = text;
+  m.className = `note ${kind || ''}`;
+}
+
+async function share_(s) {
+  if (!state.info) return srcMsg('Collega prima un nodo dell\u2019alveare, nella scheda Tu.', 'bad');
+  if (!state.identity) return srcMsg('Per condividere serve una connessione sicura (https) e un browser recente.', 'bad');
+  try {
+    const out = await hive.publish(state.node, state.identity, s, state.settings.nick);
+    s.cellId = out.cellId;
+    s.shared = out.status;
+    await sources.put(s);
+    srcMsg(out.status === 'pending' ? 'Inviata: un amministratore la controlla prima di pubblicarla.' : 'Condivisa con l\u2019alveare.', 'good');
+    await doSync();
+  } catch (e) {
+    srcMsg(`Non condivisa: ${e.message}`, 'bad');
+  }
+}
+
+async function unshare(s) {
+  try {
+    if (state.info && state.identity) await hive.unpublish(state.node, state.identity, s.cellId);
+    delete s.cellId;
+    delete s.shared;
+    delete s.block;
+    await sources.put(s);
+    srcMsg('Ritirata. Gli altri dispositivi la tolgono alla prossima sincronizzazione.', 'good');
+    await doSync();
+  } catch (e) {
+    srcMsg(`Non ritirata: ${e.message}`, 'bad');
+  }
+}
+
+async function removeSource(s) {
+  if (s.cellId) await unshare(s);
+  await sources.del(s.id);
+}
+
+async function readFile(file) {
+  if (file.size > MAX_FILE) throw new Error('Il file supera 2 MB.');
+  const text = await file.text();
+  if (text.includes('\u0000')) throw new Error('Non sembra un file di testo.');
+  return sanitize(text);
+}
+
+async function onAddSource(ev) {
+  ev.preventDefault();
+  let text = sanitize($('src-text').value).trim();
+  const file = $('src-file').files[0];
+  try {
+    if (file) text = (text ? text + '\n\n' : '') + (await readFile(file)).trim();
+  } catch (e) {
+    return srcMsg(e.message, 'bad');
+  }
+  const title = $('src-title').value.trim() || (file ? file.name.replace(/\.[^.]+$/, '') : '');
+  if (!title || !text) return srcMsg('Servono un titolo e un testo.', 'bad');
+  const wantShare = $('src-share').checked;
+  if (wantShare && text.length > 20000) return srcMsg('Per l\u2019alveare il limite è 20.000 caratteri a fonte: dividi il testo.', 'bad');
+  const src = {
+    id: `mine:${crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)}`,
+    scope: 'mine',
+    title: sanitize(title).slice(0, 200),
+    text,
+    origin: sanitize($('src-origin').value).trim().slice(0, 300),
+    createdAt: Date.now(),
+  };
+  await sources.put(src);
+  srcMsg('Aggiunta. Resta solo su questo dispositivo.', 'good');
+  if (wantShare) await share_(src);
+  ev.target.reset();
+  $('share-note').hidden = true;
+  await refreshSources();
+  face.pulse('happy', 1200);
+  if (!state.thread.length) renderThread();
+}
+
+// ---- alveare -----------------------------------------------------------
+async function doSync() {
+  if (!state.node.url) return;
+  state.info = await hive.nodeInfo(state.node);
+  if (!state.info) return renderStatus();
+  try {
+    const out = await hive.sync(state.node, state.identity);
+    state.head = out.head;
+    state.chainError = out.error || '';
+    state.locked = out.locked;
+    for (const a of out.added) {
+      if (!a.mine) continue;
+      const mine = state.list.find((s) => s.cellId === a.cellId) || (await sources.all()).find((s) => s.cellId === a.cellId);
+      if (mine) {
+        mine.block = a.n;
+        mine.shared = 'published';
+        await sources.put(mine);
+      }
+    }
+    if (out.added.length || out.removed.length) await loadSources();
+  } catch (e) {
+    // nodo non raggiungibile: si continua con la copia locale
+  }
+  renderStatus();
+  renderChain();
+  if ($('sheet-sources').open) renderSources();
+}
+
+function renderChain() {
+  const m = $('chain-msg');
+  if (state.chainError) {
+    m.textContent = state.chainError;
+    m.className = 'note bad';
+  } else if (state.head && state.head.n) {
+    m.textContent = `Catena dell'alveare: ${state.head.n} blocchi verificati su questo dispositivo · impronta ${state.head.hash.slice(0, 12)}…`;
+    m.className = 'note';
+  } else m.textContent = '';
+}
+
+async function saveNode() {
+  const url = $('node-url').value.trim().replace(/\/$/, '');
+  const msg = $('node-msg');
+  if (url && !/^https?:\/\//.test(url)) {
+    msg.textContent = 'L\u2019indirizzo deve iniziare con https://';
+    msg.className = 'note bad';
+    return;
+  }
+  const node = { url, key: $('node-key').value };
+  msg.textContent = 'Provo…';
+  msg.className = 'note';
+  const info = url ? await hive.nodeInfo(node) : null;
+  if (url && !info) {
+    msg.textContent = 'Nessun nodo risponde a questo indirizzo.';
+    msg.className = 'note bad';
+    return;
+  }
+  state.node = node;
+  state.info = info;
+  await kv.set('node', node);
+  msg.textContent = url ? 'Collegato.' : 'Nodo scollegato.';
+  msg.className = 'note good';
+  await doSync();
+  if (state.chainError) {
+    msg.textContent = state.chainError;
+    msg.className = 'note bad';
+  } else if (state.locked) {
+    msg.textContent = 'Il nodo risponde, ma il codice invito manca o è sbagliato.';
+    msg.className = 'note bad';
+  }
+  renderEngine();
+}
+
+// ---- impostazioni ------------------------------------------------------
+async function saveSettings() {
+  await kv.set('settings', state.settings);
+  renderStatus();
+}
+
+function renderStyle() {
+  $('style-msg').textContent = describeStyle(state.profile);
+}
+
+async function renderEngine() {
+  $('node-llm').textContent = state.info && state.info.llm ? `· ${state.info.llm}` : '· non collegato';
+  for (const r of document.querySelectorAll('input[name="engine"]')) r.checked = r.value === state.settings.engine;
+  const gpu = await llm.gpuSupport();
+  const sel = $('model');
+  sel.textContent = '';
+  for (const m of llm.MODELS) {
+    const o = el('option', '', `${m.name} — ${m.note}`);
+    o.value = m.id;
+    o.selected = m.id === state.settings.model;
+    sel.append(o);
+  }
+  const msg = $('model-msg');
+  const btn = $('model-get');
+  if (!gpu.ok) {
+    btn.disabled = true;
+    sel.disabled = true;
+    msg.textContent = 'Questo browser non ha WebGPU: il modello sul telefono non può girare qui. Usa il PC di casa o le frasi dalle fonti.';
+    return;
+  }
+  state.deviceCached = await llm.isDownloaded(state.settings.model);
+  btn.textContent = state.deviceCached ? 'Rimuovi dal telefono' : 'Scarica';
+  btn.disabled = false;
+  msg.className = 'note';
+  if (IS_IOS && state.settings.model !== 'Qwen3.5-0.8B' && !state.deviceCached) {
+    btn.disabled = true;
+    msg.textContent = 'Su iPhone e iPad il browser non regge questo modello. Usa il PC di casa, oppure prova il modello leggero.';
+  } else if (IS_IOS && !state.deviceCached) {
+    msg.textContent = 'Su iPhone e iPad il browser potrebbe chiudersi anche con il modello leggero. La strada sicura è il PC di casa.';
+  } else {
+    msg.textContent = state.deviceCached ? 'Scaricato: funziona anche offline.' : 'Si scarica una volta sola. Meglio in Wi-Fi.';
+  }
+  renderStatus();
+}
+
+async function onModelButton() {
+  const btn = $('model-get');
+  const bar = $('model-bar');
+  const msg = $('model-msg');
+  btn.disabled = true;
+  try {
+    if (state.deviceCached) {
+      await llm.removeDevice(state.settings.model);
+      state.deviceCached = false;
+    } else {
+      bar.hidden = false;
+      await llm.loadDevice(state.settings.model, (p) => {
+        bar.value = p;
+        msg.textContent = `Scarico… ${Math.round(p * 100)}%`;
+      });
+      state.deviceCached = true;
+    }
+  } catch (e) {
+    msg.textContent = `Non riuscito: ${e.message}`;
+    msg.className = 'note bad';
+  }
+  bar.hidden = true;
+  btn.disabled = false;
+  await renderEngine();
+}
+
+async function exportData() {
+  const data = {
+    esportato: new Date().toISOString(),
+    impostazioni: state.settings,
+    fonti: state.list.filter((s) => s.scope === 'mine'),
+    conversazione: state.thread,
+    stile: state.profile,
+    chiavePubblica: state.identity ? state.identity.pub : null,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = el('a');
+  a.href = url;
+  a.download = 'alveare-i-miei-dati.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function wipeAll() {
+  if (!confirm('Cancello da questo dispositivo fonti, conversazione, stile e chiave. Quello che hai condiviso resta nell\u2019alveare finché non lo ritiri. Procedo?')) return;
+  await wipe();
+  if (globalThis.caches) for (const k of await caches.keys()) if (k.startsWith('alveare-')) await caches.delete(k);
+  location.reload();
+}
+
+// ---- viste -----------------------------------------------------------------
+// Al banco (primo piano del barista, con l'ultima risposta accanto) oppure nel bar (vista dall'alto).
+function talk(on) {
+  document.querySelector('.app').classList.toggle('talking', on);
+  if (!on) $('thread').scrollTop = $('thread').scrollHeight;
+}
+
+// Zoom della scena verso un oggetto mentre la sua scheda è aperta.
+function zoomTo(name) {
+  const stage = $('face');
+  stage.dataset.zoom = name;
+}
+
+// ---- cronologia e archivio ----------------------------------------------
+function renderHistory() {
+  const ul = $('history-list');
+  ul.textContent = '';
+  if (!state.thread.length) ul.append(el('li', '', 'Ancora nessuna domanda.'));
+  [...state.thread].reverse().forEach((t) => {
+    const li = el('li');
+    const b = el('button', 'secondary', 'Rifai');
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      $('sheet-history').close();
+      ask(t.q);
+    });
+    const info = el('div', 'info');
+    info.append(el('p', 'title', t.q), el('p', 'meta', t.a.slice(0, 90)));
+    li.append(info, b);
+    ul.append(li);
+  });
+}
+
+function downloadArchive() {
+  const data = {
+    scaricato: new Date().toISOString(),
+    mie: state.list.filter((s) => s.scope === 'mine').map(({ title, text, origin, createdAt }) => ({ title, text, origin, createdAt })),
+    alveare: state.list.filter((s) => s.scope === 'hive').map(({ title, text, origin, nick, createdAt }) => ({ title, text, origin, da: nick, createdAt })),
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = el('a');
+  a.href = url;
+  a.download = 'alveare-archivio.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  face.pulse('happy', 1200);
+}
+
+function setScene(value) {
+  localStorage.setItem('alveare-scena', value === 'pixel' ? 'pixel' : 'cinema');
+  location.reload();
+}
+
+// Gli oggetti del bar: ogni oggetto apre una funzione.
+const ACTIONS = {
+  sources: () => (zoomTo('books'), openSheet('sheet-sources')),
+  history: () => (zoomTo('board'), openSheet('sheet-history')),
+  you: () => (zoomTo('panel'), openSheet('sheet-you')),
+  hive: () => {
+    zoomTo('neon');
+    openSheet('sheet-you');
+    $('node-url').scrollIntoView({ block: 'center' });
+  },
+  download: downloadArchive,
+  scene: () => setScene(SCENE === 'pixel' ? 'cinema' : 'pixel'),
+};
+
+// ---- schede ------------------------------------------------------------
+function openSheet(id) {
+  face.wake();
+  if (id === 'sheet-sources') renderSources();
+  if (id === 'sheet-history') renderHistory();
+  if (id === 'sheet-you') {
+    $('nick').value = state.settings.nick;
+    $('adapt').checked = state.settings.adapt;
+    $('slang').checked = state.settings.slang;
+    $('slang').disabled = !state.settings.adapt;
+    $('still').checked = state.settings.still;
+    $('scene').value = SCENE;
+    $('node-url').value = state.node.url;
+    $('node-key').value = state.node.key;
+    renderStyle();
+    renderChain();
+    renderEngine();
+  }
+  $(id).showModal();
+}
+
+function wire() {
+  $('btn-sources').addEventListener('click', () => openSheet('sheet-sources'));
+  $('btn-you').addEventListener('click', () => openSheet('sheet-you'));
+  $('btn-history').addEventListener('click', () => openSheet('sheet-history'));
+  for (const spot of document.querySelectorAll('.spot[data-act]')) spot.addEventListener('click', () => ACTIONS[spot.dataset.act]());
+  $('btn-hint').addEventListener('click', (e) => {
+    const on = $('face').classList.toggle('hints');
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+  });
+  $('archive-download').addEventListener('click', downloadArchive);
+  $('scene').addEventListener('change', (e) => setScene(e.target.value));
+  $('history-clear').addEventListener('click', async () => {
+    state.thread = [];
+    await kv.set('thread', []);
+    renderHistory();
+    renderThread();
+  });
+  for (const d of document.querySelectorAll('dialog')) {
+    d.addEventListener('click', (e) => {
+      if (e.target === d || e.target.closest('[data-close]')) d.close();
+    });
+    d.addEventListener('close', () => delete $('face').dataset.zoom);
+  }
+  $('talk-close').addEventListener('click', () => talk(false));
+
+  for (const chip of document.querySelectorAll('.chip')) {
+    chip.addEventListener('click', () => {
+      const s = chip.dataset.scope;
+      state.scopes[s] = !state.scopes[s];
+      chip.setAttribute('aria-pressed', String(state.scopes[s]));
+      kv.set('scopes', state.scopes);
+    });
+  }
+
+  const q = $('q');
+  const grow = () => {
+    q.style.height = 'auto';
+    q.style.height = `${Math.min(q.scrollHeight, 140)}px`;
+  };
+  q.addEventListener('input', () => {
+    grow();
+    face.wake();
+    if (state.busy) return;
+    if (!q.value.trim()) face.set('idle');
+    else face.set(detectMood(q.value) === 'stress' ? 'care' : 'listen');
+  });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      $('composer').requestSubmit();
+    }
+  });
+  $('composer').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = q.value.trim();
+    if (!text || state.busy) return;
+    q.value = '';
+    grow();
+    ask(text);
+  });
+
+  $('add-source').addEventListener('submit', onAddSource);
+  $('src-share').addEventListener('change', (e) => ($('share-note').hidden = !e.target.checked));
+
+  $('nick').addEventListener('change', (e) => {
+    state.settings.nick = e.target.value.trim().slice(0, 40);
+    saveSettings();
+  });
+  for (const r of document.querySelectorAll('input[name="engine"]')) {
+    r.addEventListener('change', () => {
+      state.settings.engine = r.value;
+      saveSettings();
+    });
+  }
+  $('model').addEventListener('change', (e) => {
+    state.settings.model = e.target.value;
+    saveSettings().then(renderEngine);
+  });
+  $('model-get').addEventListener('click', onModelButton);
+  $('node-save').addEventListener('click', saveNode);
+  $('adapt').addEventListener('change', (e) => {
+    state.settings.adapt = e.target.checked;
+    $('slang').disabled = !e.target.checked;
+    saveSettings();
+  });
+  $('slang').addEventListener('change', (e) => {
+    state.settings.slang = e.target.checked;
+    saveSettings();
+  });
+  $('still').addEventListener('change', (e) => {
+    state.settings.still = e.target.checked;
+    face.still(state.settings.still);
+    saveSettings();
+  });
+  $('style-reset').addEventListener('click', async () => {
+    state.myMessages = [];
+    state.profile = learnStyle([]);
+    await kv.set('myMessages', []);
+    renderStyle();
+  });
+  $('export').addEventListener('click', exportData);
+  $('wipe').addEventListener('click', wipeAll);
+
+  addEventListener('online', () => doSync());
+  addEventListener('offline', () => renderStatus());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) doSync();
+  });
+  setInterval(() => !document.hidden && doSync(), 90000);
+}
+
+// ---- avvio -------------------------------------------------------------
+async function start() {
+  wire();
+  state.settings = { ...DEFAULTS, ...(await kv.get('settings', {})) };
+  state.scopes = { ...state.scopes, ...(await kv.get('scopes', {})) };
+  face.still(state.settings.still);
+  for (const chip of document.querySelectorAll('.chip')) chip.setAttribute('aria-pressed', String(!!state.scopes[chip.dataset.scope]));
+  state.myMessages = await kv.get('myMessages', []);
+  state.profile = learnStyle(state.myMessages);
+  state.thread = await kv.get('thread', []);
+  state.head = await kv.get('head', null);
+  await loadSources();
+  renderThread();
+  renderStatus();
+
+  state.identity = await hive.getIdentity();
+  state.node = await hive.detectLocalNode();
+  await doSync();
+
+  const gpu = await llm.gpuSupport();
+  if (gpu.ok && state.settings.engine !== 'none') {
+    state.deviceCached = await llm.isDownloaded(state.settings.model);
+    renderStatus();
+  }
+
+  if ('serviceWorker' in navigator && globalThis.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+start();

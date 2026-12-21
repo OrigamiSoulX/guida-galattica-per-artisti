@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#14110f">
+  <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Alveare: il bar dove il barista risponde dalle tue fonti e da quelle condivise.">
+  <title>Alveare</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div id="face" class="stage" data-state="sleep" data-scene="cinema">
+        <canvas width="180" height="112" aria-hidden="true"></canvas>
+        <div class="photo" aria-hidden="true">
+          <img class="base" src="assets/bar.webp" alt="" width="1376" height="768">
+          <img class="pose" data-pose="listen" src="assets/barista-listen.webp" alt="">
+          <img class="pose" data-pose="think" src="assets/barista-think.webp" alt="">
+          <img class="pose" data-pose="happy" src="assets/barista-happy.webp" alt="">
+          <img class="pose" data-pose="unsure" src="assets/barista-unsure.webp" alt="">
+          <img class="pose" data-pose="care" src="assets/barista-care.webp" alt="">
+          <span class="glow"></span>
+        </div>
+        <!-- Oggetti del bar che fanno da pulsanti -->
+        <button class="spot spot-books" type="button" data-act="sources"><span>Archivio</span></button>
+        <button class="spot spot-board" type="button" data-act="history"><span>Cronologia</span></button>
+        <button class="spot spot-jukebox" type="button" data-act="scene"><span>Stile</span></button>
+        <button class="spot spot-panel" type="button" data-act="you"><span>Impostazioni</span></button>
+        <button class="spot spot-neon" type="button" data-act="hive"><span>Alveare</span></button>
+        <button class="spot spot-till" type="button" data-act="download"><span>Scarica</span></button>
+        <button class="spot spot-barista" type="button" aria-label="Saluta il barista"></button>
+      </div>
+      <nav class="shelf" aria-label="Funzioni">
+        <button id="btn-sources" type="button">Archivio</button>
+        <button id="btn-history" type="button">Cronologia</button>
+        <button id="btn-you" type="button">Tu</button>
+        <button id="btn-hint" type="button" aria-pressed="false">Oggetti</button>
+      </nav>
+    </header>
+
+    <p id="status" class="status" role="status"></p>
+
+    <div class="room">
+      <!-- Vista dal banco: compare quando parli col barista -->
+      <div class="pov" aria-hidden="true">
+        <img class="pov-base" src="assets/pov.webp" alt="">
+        <img class="pov-pose" data-pose="think" src="assets/pov-think.webp" alt="">
+        <img class="pov-pose" data-pose="happy" src="assets/pov-happy.webp" alt="">
+        <img class="pov-pose" data-pose="unsure" src="assets/pov-unsure.webp" alt="">
+        <img class="pov-pose" data-pose="care" src="assets/pov-care.webp" alt="">
+        <span class="pov-shade"></span>
+      </div>
+      <button id="talk-close" class="back" type="button">Torna al bar</button>
+      <main id="thread" class="thread" aria-live="polite"></main>
+    </div>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <div class="scopes" role="group" aria-label="Dove cerco">
+        <button type="button" class="chip" data-scope="mine" aria-pressed="true">Mie</button>
+        <button type="button" class="chip" data-scope="hive" aria-pressed="true">Alveare</button>
+        <button type="button" class="chip" data-scope="web" aria-pressed="false">Web</button>
+      </div>
+      <div class="ask">
+        <label class="sr" for="q">La tua domanda</label>
+        <textarea id="q" rows="1" placeholder="Chiedi" enterkeyhint="send" maxlength="2000"></textarea>
+        <button id="send" class="send" type="submit" aria-label="Invia">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Fonti -->
+  <dialog id="sheet-sources" class="sheet" aria-labelledby="h-sources">
+    <div class="sheet-head">
+      <h2 id="h-sources">Archivio</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <form id="add-source" class="stack">
+      <label class="field"><span>Titolo</span><input id="src-title" type="text" maxlength="200" required></label>
+      <label class="field"><span>Testo</span><textarea id="src-text" rows="5" maxlength="200000" placeholder="Incolla appunti, un capitolo, un articolo"></textarea></label>
+      <label class="file"><input id="src-file" type="file" accept=".txt,.md,.markdown,.csv,text/plain,text/markdown"><span>Oppure carica un file di testo</span></label>
+      <label class="field"><span>Da dove viene</span><input id="src-origin" type="text" maxlength="300" placeholder="Autore, libro, link"></label>
+      <label class="switch"><input id="src-share" type="checkbox"><span>Condividi con l'alveare</span></label>
+      <p id="share-note" class="note" hidden>Tutti i membri potranno leggerla e citarla. Resta firmata con la tua chiave. Condividi solo testi che hai il diritto di condividere.</p>
+      <button class="primary" type="submit">Aggiungi</button>
+      <p id="src-msg" class="note" role="status"></p>
+    </form>
+    <div class="row">
+      <button id="archive-download" class="secondary" type="button">Scarica l'archivio</button>
+    </div>
+    <ul id="source-list" class="list"></ul>
+  </dialog>
+
+  <!-- Cronologia -->
+  <dialog id="sheet-history" class="sheet" aria-labelledby="h-history">
+    <div class="sheet-head">
+      <h2 id="h-history">Cronologia</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <p class="note">Le tue domande restano solo su questo dispositivo.</p>
+    <ul id="history-list" class="list"></ul>
+    <div class="row">
+      <button id="history-clear" class="danger" type="button">Svuota la cronologia</button>
+    </div>
+  </dialog>
+
+  <!-- Tu -->
+  <dialog id="sheet-you" class="sheet" aria-labelledby="h-you">
+    <div class="sheet-head">
+      <h2 id="h-you">Tu</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <div class="stack">
+      <label class="field"><span>Nome nell'alveare</span><input id="nick" type="text" maxlength="40" placeholder="Come vuoi comparire"></label>
+
+      <section>
+        <h3>Chi risponde</h3>
+        <div class="options" id="engine-options">
+          <label><input type="radio" name="engine" value="auto"><span>Scegli tu il migliore disponibile</span></label>
+          <label><input type="radio" name="engine" value="node"><span>PC di casa <small id="node-llm"></small></span></label>
+          <label><input type="radio" name="engine" value="device"><span>Sul telefono, anche offline</span></label>
+          <label><input type="radio" name="engine" value="none"><span>Nessun modello: solo le frasi delle fonti</span></label>
+        </div>
+        <div id="device-box" class="box">
+          <label class="field"><span>Modello sul telefono</span><select id="model"></select></label>
+          <button id="model-get" class="secondary" type="button">Scarica</button>
+          <progress id="model-bar" max="1" value="0" hidden></progress>
+          <p id="model-msg" class="note" role="status"></p>
+        </div>
+      </section>
+
+      <section>
+        <h3>Nodo dell'alveare</h3>
+        <label class="field"><span>Indirizzo</span><input id="node-url" type="url" inputmode="url" placeholder="https://…" autocapitalize="off" spellcheck="false"></label>
+        <label class="field"><span>Codice invito</span><input id="node-key" type="password" autocomplete="off"></label>
+        <button id="node-save" class="secondary" type="button">Collega</button>
+        <p id="node-msg" class="note" role="status"></p>
+      </section>
+
+      <section>
+        <h3>Come scrivi</h3>
+        <label class="switch"><input id="adapt" type="checkbox"><span>Rispondi con il mio registro</span></label>
+        <label class="switch"><input id="slang" type="checkbox"><span>Usa anche le mie parole e il mio slang</span></label>
+        <p id="style-msg" class="note"></p>
+        <button id="style-reset" class="secondary" type="button">Dimentica il mio stile</button>
+      </section>
+
+      <section>
+        <h3>Scena</h3>
+        <label class="field"><span>Stile</span><select id="scene"><option value="cinema">Cinema</option><option value="pixel">Pixel art</option></select></label>
+        <label class="switch"><input id="still" type="checkbox"><span>Ferma le animazioni</span></label>
+      </section>
+
+      <section>
+        <h3>Privacy</h3>
+        <ul class="plain">
+          <li>Fonti, domande e stile restano su questo dispositivo.</li>
+          <li>Esce solo ciò che condividi con l'alveare, firmato con la tua chiave.</li>
+          <li>Con Web acceso, la domanda va al nodo o a Wikipedia.</li>
+          <li>Con «PC di casa», domanda e brani passano dal nodo.</li>
+          <li>Nessuna pubblicità, nessun tracciamento.</li>
+        </ul>
+        <p id="chain-msg" class="note"></p>
+        <div class="row">
+          <button id="export" class="secondary" type="button">Esporta i miei dati</button>
+          <button id="wipe" class="danger" type="button">Cancella tutto</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Brano citato -->
+  <dialog id="sheet-cite" class="sheet small" aria-labelledby="cite-title">
+    <div class="sheet-head">
+      <h2 id="cite-title"></h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <p id="cite-meta" class="note"></p>
+    <p id="cite-text" class="quote"></p>
+    <a id="cite-link" class="link" target="_blank" rel="noopener noreferrer" hidden>Apri la pagina</a>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

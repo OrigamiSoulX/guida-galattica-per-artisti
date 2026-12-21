@@ -1,0 +1,98 @@
+// La catena dell'alveare: contributi firmati e blocchi incatenati con impronte SHA-256.
+// Stesso codice sul telefono (browser) e sul nodo (Node.js): usa solo WebCrypto.
+//
+// - Una "cella" è un contributo: { author, nick, title, text, source, createdAt, salt, sig }.
+//   L'id della cella è l'impronta del suo contenuto più un "sale" casuale:
+//   nessuno può cambiarla di nascosto.
+// - Un "blocco" registra un fatto: aggiunta ('add') o rimozione ('del') di una cella.
+//   Ogni blocco contiene l'impronta del blocco precedente: se qualcuno ne altera uno,
+//   tutti i dispositivi se ne accorgono.
+// - Nella catena non c'è nessun dato personale: né testo, né nome, né chiave dell'autore.
+//   Contenuto, autore e sale stanno fuori dalla catena e si cancellano davvero.
+//   Dopo la cancellazione l'impronta rimasta non permette di riconoscere il testo
+//   (senza il sale non si può ricalcolare) e la catena resta verificabile.
+
+const subtle = globalThis.crypto.subtle;
+const enc = new TextEncoder();
+
+export const GENESIS = '0'.repeat(64);
+
+export function b64u(bytes) {
+  let s = '';
+  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function unb64u(str) {
+  const s = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+export async function sha256hex(text) {
+  const buf = await subtle.digest('SHA-256', enc.encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Forma canonica: un array di valori in ordine fisso. Uguale su ogni dispositivo.
+const CELL_KEYS = ['author', 'nick', 'title', 'text', 'source', 'createdAt', 'salt'];
+const BLOCK_KEYS = ['n', 'prev', 'type', 'id', 'at'];
+const canon = (obj, keys) => JSON.stringify(keys.map((k) => (obj[k] === undefined ? null : obj[k])));
+
+export const cellPayload = (cell) => canon(cell, CELL_KEYS);
+export const cellId = (cell) => sha256hex(cellPayload(cell));
+export const delMessage = (id, at) => `del:${id}:${at}`;
+export const blockHash = (block) => sha256hex(canon(block, BLOCK_KEYS));
+
+export async function newIdentity() {
+  const pair = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const pub = b64u(await subtle.exportKey('raw', pair.publicKey));
+  return { privateKey: pair.privateKey, publicKey: pair.publicKey, pub };
+}
+
+const importPub = (pub) => subtle.importKey('raw', unb64u(pub), { name: 'Ed25519' }, false, ['verify']);
+
+export async function sign(privateKey, text) {
+  return b64u(await subtle.sign({ name: 'Ed25519' }, privateKey, enc.encode(text)));
+}
+
+export async function verify(pub, text, sig) {
+  try {
+    return await subtle.verify({ name: 'Ed25519' }, await importPub(pub), unb64u(sig), enc.encode(text));
+  } catch {
+    return false;
+  }
+}
+
+export async function signCell(identity, fields) {
+  const cell = {
+    author: identity.pub,
+    nick: fields.nick || '',
+    title: fields.title,
+    text: fields.text,
+    source: fields.source || '',
+    createdAt: fields.createdAt || Date.now(),
+    salt: b64u(globalThis.crypto.getRandomValues(new Uint8Array(16))),
+  };
+  cell.sig = await sign(identity.privateKey, cellPayload(cell));
+  return cell;
+}
+
+export const verifyCell = (cell) => verify(cell.author, cellPayload(cell), cell.sig || '');
+
+// Controlla un blocco rispetto al precedente. Restituisce null se è valido, altrimenti il motivo.
+export async function checkBlock(block, prevN, prevHash) {
+  if (block.n !== prevN + 1) return 'numero di blocco fuori sequenza';
+  if (block.prev !== prevHash) return 'il blocco non si aggancia al precedente';
+  if ((await blockHash(block)) !== block.hash) return 'impronta del blocco non valida';
+  if (block.type !== 'add' && block.type !== 'del') return 'tipo di blocco sconosciuto';
+  return null;
+}
+
+// Controlla che una cella corrisponda al suo blocco di aggiunta.
+export async function checkCell(cell, block) {
+  if ((await cellId(cell)) !== block.id) return 'il contenuto non corrisponde alla sua impronta';
+  if (!(await verifyCell(cell))) return 'firma del contributo non valida';
+  return null;
+}
