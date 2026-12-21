@@ -9,7 +9,7 @@ Il progetto è in fase di prototipo. Non è ancora pronto per utenti veri.
 
 | Cartella | Contenuto |
 |---|---|
-| [`alveare/`](alveare/) | Il prototipo: un bar illustrato dove il barista risponde alle domande. App per il telefono più nodo per il PC di casa. Si avvia con `node alveare/node/server.mjs`; i dettagli sono nel suo README. |
+| [`alveare/`](alveare/) | Il prototipo: il Bar 3000, uno shuttlegrill illustrato dove il barista risponde alle domande, con flash card, quiz, monete e un metodo per trovare idee. App per il telefono più nodo per il PC di casa. Si avvia con `node alveare/node/server.mjs`; i dettagli sono nel suo README. |
 | [`ricerca/rapporti/`](ricerca/rapporti/) | I tre rapporti di ricerca: analisi di mercato, funzioni fattibili per la rete tra studenti, e come costruire Alveare. |
 | [`ricerca/note/`](ricerca/note/) | Le note con le fonti dietro ogni rapporto. |
 
@@ -23,6 +23,7 @@ Il progetto è in fase di prototipo. Non è ancora pronto per utenti veri.
 ## Stato e limiti
 
 Cosa è stato provato e cosa no è scritto nel [README del prototipo](alveare/README.md).
-Le immagini in `alveare/assets` sono generate con un modello di immagini (Nano Banana 2.1 su Comfy Cloud).
+In `alveare/assets` la stanza del banco e il barista sono generati con un modello di immagini (Nano Banana 2.1 su Comfy Cloud); il resto è disegnato in locale.
+Le 51 opere delle flash card sono in pubblico dominio e vengono da Wikimedia Commons (elenco e dati in `alveare/opere.js`).
 La libreria `alveare/vendor/web-llm.js` è di terzi, con licenza Apache-2.0.
 La licenza del progetto non è ancora stata scelta: finché non c'è un file `LICENSE`, il codice non è riutilizzabile da altri.

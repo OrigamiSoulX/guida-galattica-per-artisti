@@ -1,4 +1,4 @@
-/* Alveare — il bar di notte. I comandi sono oggetti: targhette d'ottone, un pannello smaltato
+/* Bar 3000 — lo shuttlegrill di notte. I comandi sono oggetti: targhette d'ottone, un pannello smaltato
    con interruttori e spie, comande di carta. Un solo tema, scuro e caldo. */
 
 :root {
@@ -52,41 +52,87 @@ button { cursor: pointer; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #0b0d1c;
+  background: #080a18;
   transition: opacity 0.4s ease, transform 0.5s ease;
   transform-origin: 74% 50%;
-  
+  touch-action: pan-y;
 }
-/* L'immagine è larga più dello schermo stretto: così la stanza lo riempie e i bordi scuri restano fuori. */
+/* Il cielo è un livello a parte, più grande dello schermo: si muove piano dalla parte opposta della stanza. */
+.sky {
+  position: absolute;
+  inset: -5%;
+  background: #080a18 url(assets/cielo.webp) center / cover;
+  transform: translate3d(calc(var(--px, 0) * -0.5px), calc(var(--py, 0) * -0.5px), 0);
+}
+.sky img { position: absolute; height: auto; }
+.sky-planet { left: 6%; top: 9%; width: min(24vw, 150px); opacity: 0.9; }
+.sky-ship { left: 0; top: 78%; width: min(15vw, 96px); animation: transit 70s linear infinite; }
+@keyframes transit { from { transform: translate(-30vw, 0); } to { transform: translate(130vw, -22vh); } }
+
+/* La stanza è larga più dello schermo stretto: lo riempie, e i bordi restano fuori. */
 .scene {
   position: absolute;
   left: 50%;
   top: 50%;
   width: min(108vw, 55.81dvh);
+  aspect-ratio: 768 / 1376;
   transform: translate(-50%, -50%);
+  perspective: 1500px;
   line-height: 0;
   animation: arrive 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
 }
 @keyframes arrive { from { opacity: 0; transform: translate(-50%, -46%) scale(1.18); } }
-.photo { position: relative; transform-origin: 50% 50%; }
-/* solo l'immagine respira: gli oggetti restano fermi sotto il dito */
-.art { position: relative; transition: filter 1.2s ease; animation: breathe 9s ease-in-out infinite; }
-.photo .base { display: block; width: 100%; height: auto; }
-.photo .pose {
+.photo { position: absolute; inset: 0; transform-origin: 50% 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.photo[hidden] { display: none; }
+.art { position: absolute; inset: 0; transition: filter 1.2s ease; }
+/* Ogni pezzo è un livello: dove sta e quanto è vicino (--z) lo dice scena.css. Più è vicino, più si sposta. */
+.ly {
   position: absolute;
-  left: 46.875%;
-  top: 32.703%;
-  width: 53.125%;
-  height: 34.884%;
-  opacity: 0;
-  transition: opacity 0.3s ease;
   pointer-events: none;
+  transform: translate3d(calc(var(--px, 0) * var(--z, 0) * 1px), calc(var(--py, 0) * var(--z, 0) * 1px), 0);
 }
-.stage[data-state='listen'] .pose[data-pose='listen'],
-.stage[data-state='think'] .pose[data-pose='think'],
-.stage[data-state='happy'] .pose[data-pose='happy'],
-.stage[data-state='unsure'] .pose[data-pose='unsure'],
-.stage[data-state='care'] .pose[data-pose='care'] { opacity: 1; }
+.ly img { display: block; width: 100%; height: auto; }
+
+/* il barista: sei pose, una visibile; quella nuova entra subito, quella vecchia esce un attimo dopo */
+.posa { opacity: 0; transition: opacity 0.14s ease 0.12s; }
+.posa img { transform-origin: 50% 100%; animation: respira 4.6s ease-in-out infinite; }
+.stage[data-state='idle'] .posa[data-pose='idle'],
+.stage[data-state='sleep'] .posa[data-pose='idle'],
+.stage[data-state='listen'] .posa[data-pose='listen'],
+.stage[data-state='think'] .posa[data-pose='think'],
+.stage[data-state='happy'] .posa[data-pose='happy'],
+.stage[data-state='unsure'] .posa[data-pose='unsure'],
+.stage[data-state='care'] .posa[data-pose='care'] { opacity: 1; transition-delay: 0s; }
+.s-tazza { transition: opacity 0.14s ease; }
+.stage[data-state='care'] .s-tazza { opacity: 0; } /* la tazza è in mano sua */
+@keyframes respira { 50% { transform: scale(1.004, 1.012); } }
+
+/* vita di sfondo: ognuno si muove per conto suo */
+.s-delfino img { transform-origin: 40% 100%; animation: galleggia 5.2s ease-in-out infinite; }
+@keyframes galleggia { 0%, 100% { transform: translateY(0) rotate(-0.8deg); } 50% { transform: translateY(1.6%) rotate(0.9deg); } }
+.visore { position: absolute; left: 39%; top: 25.2%; width: 46%; height: 5%; overflow: hidden; transform: rotate(7deg); border-radius: 40%; }
+.visore::after { content: ''; position: absolute; top: -30%; left: 0; width: 26%; height: 160%; border-radius: 50%; background: #ffd9cf; box-shadow: 0 0 5px 3px #ff3b2e; opacity: 0.8; animation: scansione 2.6s ease-in-out infinite alternate; }
+@keyframes scansione { from { transform: translateX(-40%); } to { transform: translateX(330%); } }
+.s-gatto img { transform-origin: 50% 100%; animation: fusa 3.8s ease-in-out infinite; }
+@keyframes fusa { 50% { transform: scale(1.01, 1.035); } }
+:is(.s-lampada1, .s-lampada2, .s-b-lampada, .s-b-lampada2) img { transform-origin: 50% 0; animation: dondola 6.5s ease-in-out infinite; }
+.s-lampada2 img { animation-duration: 7.4s; animation-delay: -2s; }
+.s-b-lampada img { animation-duration: 8.2s; }
+.s-b-lampada2 img { animation-duration: 6.9s; animation-delay: -3s; }
+@keyframes dondola { 0%, 100% { transform: rotate(-0.9deg); } 50% { transform: rotate(0.9deg); } }
+.s-insegna img { animation: neon 6s steps(1, end) infinite; }
+@keyframes neon { 0%, 100% { opacity: 1; } 46% { opacity: 0.72; } 48% { opacity: 1; } 49% { opacity: 0.8; } 51% { opacity: 1; } }
+:is(.s-a-freccia, .s-b-freccia) img { animation: richiamo 2.2s ease-in-out infinite; }
+@keyframes richiamo { 50% { filter: brightness(1.35); } }
+.s-b-globo img { animation: scarica 1.7s steps(2, jump-none) infinite; }
+@keyframes scarica { 0% { filter: brightness(1); } 100% { filter: brightness(1.3) hue-rotate(-12deg); } }
+.s-b-losco-palpebre img { opacity: 0; animation: palpebre 5.6s steps(1, end) infinite; }
+@keyframes palpebre { 0%, 93% { opacity: 0; } 94%, 97% { opacity: 1; } 98% { opacity: 0; } }
+.s-b-robot img { transform-origin: 50% 100%; animation: ronza 3.4s ease-in-out infinite; }
+@keyframes ronza { 0%, 100% { transform: rotate(-0.5deg); } 50% { transform: rotate(0.6deg); } }
+.s-b-luce img { animation: flicker 5.5s steps(1, end) infinite; }
+.s-cassa.incasso img { transform-origin: 50% 100%; animation: incasso 0.5s ease-out; }
+@keyframes incasso { 20% { transform: rotate(-3deg) scale(1.04); } 55% { transform: rotate(2.4deg); } }
 
 .glow {
   position: absolute;
@@ -108,12 +154,8 @@ button { cursor: pointer; }
   78% { opacity: 0.92; }
   80% { opacity: 1; }
 }
-@keyframes breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.012); }
-}
-.stage.still .art, .stage.still .glow { animation: none; }
-.stage.still .pose, .stage.still .art { transition: none; }
+.stage.still :is(.ly img, .glow, .sky img, .visore::after) { animation: none; }
+.stage.still :is(.posa, .art, .s-tazza) { transition: none; }
 
 /* Oggetti: nessun pulsante disegnato e nessuna scritta. Se ne accende il contorno. */
 .spot { position: absolute; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 30%; background: none; }
@@ -124,7 +166,12 @@ button { cursor: pointer; }
 .spot-neon { left: 24.5%; top: 12%; width: 22.5%; height: 14%; }
 .spot-till { left: 54.5%; top: 48.5%; width: 14%; height: 9%; }
 .spot-barista { left: 70%; top: 37.5%; width: 22%; height: 24%; }
-.spot-dolphin { left: 12.5%; top: 61%; width: 23%; height: 21%; }
+.spot-dolphin { left: 16.5%; top: 56.5%; width: 31%; height: 23%; }
+.spot-turn { left: 5.2%; top: 62.6%; width: 12.4%; height: 14.6%; }
+.spot-den { left: 13.5%; top: 45%; width: 30.5%; height: 24.5%; }
+.spot-quiz { left: 61%; top: 47%; width: 22.5%; height: 25.5%; }
+.spot-spark { left: 33.5%; top: 65.5%; width: 15.5%; height: 14%; }
+.spot-back { left: 77.9%; top: 67.4%; width: 12.4%; height: 14.6%; }
 
 .outlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .outlines path {
@@ -145,21 +192,26 @@ button { cursor: pointer; }
 .stage.hints .outlines path:nth-child(5) { animation-delay: 0s, 0.6s; }
 .stage.hints .outlines path:nth-child(6) { animation-delay: 0s, 0.75s; }
 .stage.hints .outlines path:nth-child(7) { animation-delay: 0s, 0.9s; }
+.stage.hints .outlines path:nth-child(8) { animation-delay: 0s, 1.05s; }
 @keyframes march { to { stroke-dashoffset: -60; } }
 @keyframes swell { 50% { opacity: 0.45; stroke-width: 7; } }
 .photo:has(.spot-books:is(:hover, :focus-visible)) [data-for='sources'],
 .photo:has(.spot-board:is(:hover, :focus-visible)) [data-for='history'],
 .photo:has(.spot-panel:is(:hover, :focus-visible)) [data-for='you'],
 .photo:has(.spot-neon:is(:hover, :focus-visible)) [data-for='hive'],
-.photo:has(.spot-till:is(:hover, :focus-visible)) [data-for='download'],
+.photo:has(.spot-till:is(:hover, :focus-visible)) [data-for='till'],
 .photo:has(.spot-barista:is(:hover, :focus-visible)) [data-for='talk'],
-.photo:has(.spot-dolphin:is(:hover, :focus-visible)) [data-for='curio'] { opacity: 1; }
+.photo:has(.spot-dolphin:is(:hover, :focus-visible)) [data-for='curio'],
+.photo:has(.spot-den:is(:hover, :focus-visible)) [data-for='den'],
+.photo:has(.spot-quiz:is(:hover, :focus-visible)) [data-for='quiz'],
+.photo:has(.spot-spark:is(:hover, :focus-visible)) [data-for='spark'],
+.photo:has(:is(.spot-turn, .spot-back):is(:hover, :focus-visible)) [data-for='turn'] { opacity: 1; }
 
 /* la curiosità del delfino esce come un fumetto */
 .curio {
   position: absolute;
-  left: 7%;
-  bottom: 41%;
+  left: 9%;
+  bottom: 44.5%;
   width: 66%;
   max-width: 320px;
   padding: 12px 14px;
@@ -180,16 +232,44 @@ button { cursor: pointer; }
 @keyframes pop { from { opacity: 0; transform: scale(0.3) rotate(-8deg); } }
 
 /* zoom sull'oggetto mentre la sua scheda è aperta */
-.stage[data-zoom] .art { animation: none; }
 .photo { transition: transform 0.55s cubic-bezier(0.3, 1.1, 0.3, 1); }
-.stage[data-zoom='books'] .photo { transform: scale(2); transform-origin: 6% 44%; }
-.stage[data-zoom='board'] .photo { transform: scale(2.4); transform-origin: 25% 37%; }
-.stage[data-zoom='panel'] .photo { transform: scale(2.4); transform-origin: 45% 41%; }
-.stage[data-zoom='neon'] .photo { transform: scale(2.4); transform-origin: 36% 19%; }
+.stage.turning .photo { transition: none; }
+.stage[data-zoom='books'] .side-a { transform: scale(2); transform-origin: 6% 44%; }
+.stage[data-zoom='board'] .side-a { transform: scale(2.4); transform-origin: 25% 37%; }
+.stage[data-zoom='panel'] .side-a { transform: scale(2.4); transform-origin: 45% 41%; }
+.stage[data-zoom='neon'] .side-a { transform: scale(2.4); transform-origin: 36% 19%; }
+.stage[data-zoom='till'] .side-a { transform: scale(2.6); transform-origin: 61% 53%; }
 .stage[data-zoom] :is(.spot, .outlines, .curio) { display: none; }
 
+/* ---- le monete: in alto a destra, sempre in vista ---- */
+.hud {
+  position: absolute;
+  right: 10px;
+  top: calc(10px + env(safe-area-inset-top));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 18px;
+  background: rgb(10 8 6 / 0.6);
+  box-shadow: 0 0 0 1px rgb(240 192 64 / 0.35);
+  color: #ffd76a;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.hud img { width: 24px; height: 24px; }
+.hud.gain img { animation: coin 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes coin { 30% { transform: translateY(-5px) rotateY(180deg) scale(1.25); } }
+.coin-pop { position: absolute; right: 8px; top: 100%; color: #fff2c2; text-shadow: 0 1px 0 #000, 0 0 8px #ffb347; opacity: 0; white-space: nowrap; }
+.hud.gain .coin-pop { animation: gain 1.5s ease-out; }
+@keyframes gain { 0% { opacity: 0; transform: translateY(14px) scale(0.6); } 18% { opacity: 1; transform: translateY(2px) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+
 /* ---- al banco: il barista in primo piano, la risposta accanto ---- */
-.app.talking .stage { opacity: 0; transform: scale(2.6); pointer-events: none; }
+.app:is(.talking, .at-den) .stage { opacity: 0; transform: scale(2.6); pointer-events: none; }
 .room {
   overflow: clip;
   position: absolute;
@@ -456,6 +536,7 @@ html[data-barista='sleep'] .pov { filter: brightness(0.75); }
 .close { width: var(--tap); height: var(--tap); flex: none; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 18px; }
 
 .stack { display: flex; flex-direction: column; gap: 14px; }
+.sheet .stack h3 { margin-top: 0; }
 .stack section { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #3a332b; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
@@ -510,6 +591,130 @@ button:disabled { opacity: 0.5; cursor: default; }
 .list .title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list .meta { margin: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list button { min-height: 36px; padding: 0 10px; font-size: 11px; }
+
+/* ---- al tavolo: la bisca delle flash card e il quiz ---- */
+.den {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease 0.15s;
+  background: #0c0a14;
+}
+.app.at-den .den { opacity: 1; pointer-events: auto; }
+.den-bg { position: absolute; inset: 0; }
+.den-bg img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.55) saturate(0.8); }
+.den-cone { position: absolute; left: 50%; top: -6%; width: 130%; height: 80%; transform: translateX(-50%); background: radial-gradient(50% 60% at 50% 0%, rgb(255 233 168 / 0.34), transparent 72%); mix-blend-mode: screen; }
+.den-host { position: absolute; left: 50%; bottom: 50%; width: min(74vw, 38dvh); transform: translate(-50%, 16%) scale(0.9); transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.2, 1.2, 0.35, 1) 0.2s; }
+.app.at-den .den-host { transform: translate(-50%, 16%); }
+.den-host img { display: block; width: 100%; height: auto; }
+.den-host .lids { position: absolute; inset: 0; opacity: 0; animation: palpebre 5.6s steps(1, end) infinite; }
+.den[data-host='robot'] .den-host { width: min(52vw, 27dvh); }
+.den[data-host='robot'] .lids { display: none; }
+.say {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  width: calc(100% - 28px);
+  max-width: 420px;
+  min-height: 48px;
+  margin: calc(60px + env(safe-area-inset-top)) 14px 0;
+  padding: 10px 14px;
+  border: 3px solid #14111c;
+  border-radius: 18px 18px 4px 18px;
+  background: #f3ecda;
+  color: #221c2b;
+  font-size: 15px;
+  line-height: 1.35;
+  box-shadow: 5px 6px 0 rgb(0 0 0 / 0.45);
+}
+.say:empty { visibility: hidden; }
+.say.pop { animation: pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; transform-origin: 90% 100%; }
+.felt {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  height: 54%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px calc(12px + env(safe-area-inset-bottom));
+  background: url(assets/bisca/tavolo.webp) top center / 100% 100% no-repeat;
+  transform: translateY(40%);
+  transition: transform 0.55s cubic-bezier(0.2, 1.2, 0.35, 1) 0.15s;
+}
+.app.at-den .felt { transform: none; }
+.deck { position: relative; width: min(34vw, 17dvh); aspect-ratio: 200 / 280; margin-top: 9dvh; padding: 0; border: 0; background: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.55)); }
+.deck[hidden], .card[hidden], .next[hidden] { display: none; }
+.deck img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.deck img:nth-child(1) { transform: translate(-7%, 5%) rotate(-7deg); }
+.deck img:nth-child(2) { transform: translate(5%, 3%) rotate(5deg); }
+/* si muove solo la carta in cima: il mazzo resta fermo sotto il dito */
+.deck img:nth-child(3) { animation: invita 2s ease-in-out infinite; }
+@keyframes invita { 50% { transform: translateY(-6px) rotate(-1.5deg); filter: drop-shadow(0 0 10px #ffb347); } }
+.card { width: min(52vw, 25dvh); aspect-ratio: 3 / 4; margin-top: -7dvh; perspective: 900px; flex: none; }
+.card-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1); }
+.card.flipped .card-in { transform: rotateY(180deg); }
+.card.deal { animation: deal 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+@keyframes deal { from { opacity: 0; transform: translate(-60%, -40%) rotate(-24deg) scale(0.5); } }
+.card-front, .card-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border: 3px solid #17120f;
+  border-radius: 10px;
+  background: #efe6d0;
+  box-shadow: 0 10px 18px rgb(0 0 0 / 0.55);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+.card-front { padding: 7px; background: #efe6d0; }
+.card-front img { width: 100%; height: 100%; object-fit: contain; background: #1d1916; border-radius: 4px; }
+.card-front.blank img { object-fit: cover; }
+.card-back { transform: rotateY(180deg); padding: 12px 12px 10px; gap: 6px; color: #2a241c; line-height: 1.25; justify-content: center; }
+.card-back p { margin: 0; }
+.card-title { font-size: 16px; font-weight: 700; }
+.card-meta { font-family: var(--mono); font-size: 11px; color: #6a4a2a; white-space: pre-line; }
+.card-eye { font-size: 13px; }
+.choices { width: 100%; max-width: 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice {
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 2px solid #17120f;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.2;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.5);
+  animation: pop 0.35s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+.choice:nth-child(2) { animation-delay: 0.06s; }
+.choice:nth-child(3) { animation-delay: 0.12s; }
+.choice:nth-child(4) { animation-delay: 0.18s; }
+.choice:disabled { opacity: 0.55; }
+.choice.ok { opacity: 1; background: #8fd6a0; border-color: #1f5a31; }
+.choice.no { opacity: 1; background: #f0a39b; border-color: #7a2018; }
+.next { position: absolute; right: 14px; top: -22px; width: 52px; height: 52px; display: grid; place-items: center; border: 3px solid #17120f; border-radius: 50%; background: var(--amber); color: #1b1208; box-shadow: 0 4px 0 rgb(0 0 0 / 0.5); animation: pop 0.35s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.next svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.score { margin: auto 0 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; color: #d9c9a0; text-align: center; text-shadow: 0 1px 2px #000; }
+
+/* ---- la cassa ---- */
+.purse { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; color: var(--muted); }
+.purse img { width: 44px; height: 44px; }
+.purse b { font-family: var(--mono); font-size: 34px; color: #ffd76a; }
+.sheet h3 { margin-top: 16px; }
+.list.tight { margin-top: 0; gap: 4px; }
+.list.tight li { padding: 7px 10px; font-size: 14px; }
+.list.tight .n { font-family: var(--mono); color: #ffd76a; white-space: nowrap; }
+.list.tight .meta { white-space: normal; }
+.a b { font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

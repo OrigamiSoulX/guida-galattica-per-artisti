@@ -1,0 +1,37 @@
+/* Generato da arte/esporta2.py: dove sta ogni livello sulla stanza (768x1376) e quanto e' vicino (--z). */
+.s-stanza { left: 0.000%; top: 3.561%; width: 100.000%; --z: 0; }
+.s-banco { left: 48.112%; top: 52.471%; width: 51.888%; --z: 0.34; }
+.s-barista-idle { left: 67.643%; top: 39.426%; width: 25.130%; --z: 0.34; }
+.s-barista-listen { left: 67.643%; top: 42.115%; width: 22.266%; --z: 0.34; }
+.s-barista-think { left: 69.596%; top: 39.426%; width: 19.531%; --z: 0.34; }
+.s-barista-happy { left: 61.133%; top: 39.426%; width: 31.641%; --z: 0.34; }
+.s-barista-unsure { left: 62.240%; top: 39.499%; width: 37.305%; --z: 0.34; }
+.s-barista-care { left: 59.896%; top: 39.426%; width: 32.878%; --z: 0.34; }
+.s-cassa { left: 54.232%; top: 48.001%; width: 14.583%; --z: 0.36; }
+.s-tazza { left: 64.648%; top: 56.323%; width: 5.013%; --z: 0.38; }
+.s-gatto { left: 52.539%; top: 79.615%; width: 20.443%; --z: 0.72; }
+.s-tavolino { left: 37.435%; top: 68.677%; width: 16.146%; --z: 0.92; }
+.s-lampada1 { left: 71.680%; top: 10.901%; width: 3.971%; --z: 1.15; }
+.s-lampada2 { left: 90.951%; top: 17.078%; width: 3.906%; --z: 1.0; }
+.s-delfino { left: 24.674%; top: 56.722%; width: 15.495%; --z: 0.7; }
+.s-ampolla { left: 15.234%; top: 60.174%; width: 32.487%; --z: 0.7; }
+.s-insegna { left: 56.250%; top: 0.000%; width: 37.305%; --z: 0.12; }
+.s-mancia { left: 75.846%; top: 60.211%; width: 5.273%; --z: 0.44; }
+.s-cartelli { left: 57.943%; top: 41.097%; width: 15.039%; --z: 0.03; }
+.s-b-muro { left: 8.398%; top: 24.346%; width: 87.109%; --z: 0.03; }
+.s-b-arredo { left: 25.716%; top: 37.972%; width: 46.354%; --z: 0.16; }
+.s-b-losco { left: 19.141%; top: 45.022%; width: 19.271%; --z: 0.4; }
+.s-b-losco-palpebre { left: 26.497%; top: 47.602%; width: 6.250%; --z: 0.4; }
+.s-b-tavolo { left: 13.477%; top: 58.176%; width: 30.794%; --z: 0.5; }
+.s-b-robot { left: 60.938%; top: 46.911%; width: 20.833%; --z: 0.42; }
+.s-b-leggio { left: 60.677%; top: 59.339%; width: 19.987%; --z: 0.5; }
+.s-b-globo { left: 32.617%; top: 64.426%; width: 17.057%; --z: 0.8; }
+.s-b-freccia { left: 77.865%; top: 67.369%; width: 12.435%; --z: 0.9; }
+.s-a-freccia { left: 5.208%; top: 62.573%; width: 12.435%; --z: 0.85; }
+.s-b-lampada { left: 23.112%; top: 6.759%; width: 11.393%; --z: 1.1; }
+.s-b-sgabello1 { left: 20.768%; top: 68.169%; width: 9.961%; --z: 0.6; }
+.s-b-sgabello2 { left: 65.885%; top: 65.988%; width: 10.352%; --z: 0.6; }
+.s-b-luce { left: 13.997%; top: 42.733%; width: 29.557%; --z: 0.5; }
+.s-b-stanza { left: 0.000%; top: 3.561%; width: 100.000%; --z: 0; }
+/* una lampadina del banco, appesa anche nel retro */
+.s-b-lampada2 { left: 71.200%; top: 13.000%; width: 3.971%; --z: 1.05; }

@@ -43,6 +43,8 @@ const canon = (obj, keys) => JSON.stringify(keys.map((k) => (obj[k] === undefine
 export const cellPayload = (cell) => canon(cell, CELL_KEYS);
 export const cellId = (cell) => sha256hex(cellPayload(cell));
 export const delMessage = (id, at) => `del:${id}:${at}`;
+// «questa fonte mi è servita oggi»: firmata da chi legge, così il nodo la conta una volta sola
+export const useMessage = (id, day) => `alveare-use:${id}:${day}`;
 export const blockHash = (block) => sha256hex(canon(block, BLOCK_KEYS));
 
 export async function newIdentity() {

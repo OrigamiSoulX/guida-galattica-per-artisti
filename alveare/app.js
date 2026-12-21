@@ -1,4 +1,4 @@
-// Alveare — interfaccia. Tutto il testo che arriva da fonti, alveare o web viene scritto
+// Bar 3000 (rete Alveare) — interfaccia. Tutto il testo che arriva da fonti, alveare o web viene scritto
 // nella pagina come testo semplice (mai come HTML), così un contenuto ostile non può eseguire nulla.
 
 import { kv, sources, wipe } from './db.js';
@@ -9,6 +9,9 @@ import { nextCurio } from './curios.js';
 import * as hive from './hive.js';
 import * as llm from './llm.js';
 import { searchWeb, hostOf } from './web.js';
+import { REGOLE, nuovaBorsa, guadagna, minuto, attinte, impronta } from './monete.js';
+import { createDen } from './bisca.js';
+import * as scintilla from './scintilla.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -19,7 +22,8 @@ const el = (tag, cls, text) => {
 };
 
 const MAX_FILE = 2 * 1024 * 1024;
-const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false };
+const MIN_COIN_TEXT = 200; // una fonte vale monete solo se dentro c'è qualcosa da leggere
+const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true };
 // Su iPhone e iPad il browser chiude le pagine che usano molta memoria: i modelli grandi non partono.
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -39,6 +43,9 @@ const state = {
   thread: [],
   busy: false,
   deviceCached: false,
+  borsa: nuovaBorsa(), // le monete
+  carte: {}, // quanto conosci ogni opera delle flash card
+  spark: null, // seduta della modalità idee, quando è aperta
 };
 
 const face = createCinema($('face'));
@@ -99,7 +106,13 @@ function renderAnswer(node, text, passages) {
       b.setAttribute('aria-label', `Fonte ${m[1]}: ${p.title}`);
       b.addEventListener('click', () => openCite(p, m[1]));
       node.append(b);
-    } else if (part) node.append(document.createTextNode(part));
+    } else if (part) {
+      // **così** diventa grassetto, creato come elemento: mai come HTML
+      for (const bit of part.split(/(\*\*[^*\n]+\*\*)/g)) {
+        if (/^\*\*[^*]+\*\*$/.test(bit)) node.append(el('b', '', bit.slice(2, -2)));
+        else if (bit) node.append(document.createTextNode(bit));
+      }
+    }
   }
 }
 
@@ -147,7 +160,7 @@ function renderThread() {
   t.textContent = '';
   if (!state.thread.length) {
     const empty = el('div', 'empty');
-    empty.append(el('p', '', 'Chiedi. Rispondo da quello che so e ti dico da chi l\u2019ho saputo. Sono un\u2019intelligenza artificiale.'));
+    empty.append(el('p', '', 'Chiedi. Rispondo da quello che so e ti dico da chi l\u2019ho saputo. Sono un\u2019intelligenza artificiale: non sono creativo, rimescolo quello che conosco. Se ti serve un\u2019idea, ti do un metodo per trovarla tu.'));
     t.append(empty);
     return;
   }
@@ -159,6 +172,10 @@ const labelOf = (d) => (d.scope === 'mine' ? 'tua' : `alveare · ${d.nick || hiv
 
 async function ask(question) {
   if (state.busy) return;
+  // La modalità idee non passa dal modello: è un metodo a domande, e le idee le mette la persona.
+  if (state.spark) return sparkTurn(question);
+  if (scintilla.chiedeSeCreativo(question)) return sayPlain(question, `${scintilla.ONESTO}\n\nSe vuoi provare, scrivi «mi serve un\u2019idea».`, 'unsure');
+  if (scintilla.vuoleIdee(question)) return startSpark(question);
   state.busy = true;
   $('send').disabled = true;
 
@@ -184,6 +201,7 @@ async function ask(question) {
     text: doc.text,
     label: labelOf(doc),
     origin: doc.origin,
+    cellId: doc.scope === 'hive' ? doc.sourceId.replace(/^hive:/, '') : '',
     from: doc.scope === 'hive' ? doc.nick || hive.shortKey(doc.author) : '',
   }));
 
@@ -239,6 +257,9 @@ async function ask(question) {
   state.thread = state.thread.slice(-30);
   await kv.set('thread', state.thread);
 
+  earn('domanda');
+  thank(turn.a, passages);
+
   if (mood === 'stress') face.pulse('care', 3500);
   else if (!passages.length) face.pulse('unsure', 2600);
   else face.pulse('happy', mood === 'joy' ? 2600 : 1500);
@@ -247,6 +268,99 @@ async function ask(question) {
   $('send').disabled = false;
   renderStyle();
   $('thread').scrollTop = $('thread').scrollHeight;
+}
+
+// Una risposta che non viene dalle fonti: la dice il barista così com'è.
+async function sayPlain(q, a, pose = 'happy') {
+  talk(true);
+  if (!state.thread.length) $('thread').textContent = '';
+  const turn = { q, a, passages: [], tag: '' };
+  addTurn(turn);
+  state.thread.push(turn);
+  state.thread = state.thread.slice(-30);
+  await kv.set('thread', state.thread);
+  face.pulse(pose, 2200);
+  $('thread').scrollTop = $('thread').scrollHeight;
+}
+
+// ---- modalità idee -----------------------------------------------------
+// Il barista non inventa: propone un metodo e fa domande. Si apre dal globo o chiedendo un'idea.
+function startSpark(question = '') {
+  state.spark = scintilla.nuovaSeduta();
+  $('q').placeholder = 'Rispondi';
+  if (question && question.trim().split(/\s+/).length > 6) return sparkTurn(question, `${scintilla.ONESTO}\n\n`);
+  return sayPlain(question || 'Mi serve un\u2019idea', `${scintilla.ONESTO}\n\nA cosa stai lavorando? Bastano due righe.`, 'listen');
+}
+
+function sparkTurn(text, prima = '') {
+  const out = scintilla.rispondi(state.spark, text);
+  if (out.chiusa) {
+    state.spark = null;
+    $('q').placeholder = 'Chiedi';
+  }
+  if (out.finita) earn('idea', { nota: 'Metodo creativo' });
+  return sayPlain(text, prima + out.testo, out.finita ? 'happy' : 'think');
+}
+
+// ---- monete ------------------------------------------------------------
+function renderCoins() {
+  $('coins').textContent = String(state.borsa.monete);
+}
+
+// Fa vedere che sono entrate monete: il numero sale, esce un «+N» e la cassa sul banco sobbalza.
+function showGain(n) {
+  kv.set('borsa', state.borsa);
+  renderCoins();
+  const hud = $('hud');
+  $('coin-pop').textContent = `+${n}`;
+  hud.classList.remove('gain');
+  void hud.offsetWidth; // fa ripartire l'animazione
+  hud.classList.add('gain');
+  const till = document.querySelector('.s-cassa');
+  till.classList.remove('incasso');
+  void till.offsetWidth;
+  till.classList.add('incasso');
+}
+
+function earn(tipo, opts) {
+  const n = guadagna(state.borsa, tipo, opts);
+  if (n) showGain(n);
+  return n;
+}
+
+function renderTill() {
+  $('till-coins').textContent = String(state.borsa.monete);
+  const rules = $('till-rules');
+  rules.textContent = '';
+  for (const [tipo, r] of Object.entries(REGOLE)) {
+    const li = el('li');
+    const info = el('div', 'info');
+    const fatte = state.borsa.conti[tipo] || 0;
+    info.append(el('p', 'title', r.testo));
+    if (r.tetto) info.append(el('p', 'meta', `oggi ${Math.min(fatte, r.tetto)} su ${r.tetto}`));
+    li.append(info, el('span', 'n', `+${r.quanto}`));
+    rules.append(li);
+  }
+  const log = $('till-log');
+  log.textContent = '';
+  if (!state.borsa.diario.length) log.append(el('li', '', 'Ancora niente in cassa.'));
+  for (const d of state.borsa.diario.slice(0, 8)) {
+    const li = el('li');
+    const info = el('div', 'info');
+    info.append(el('p', 'title', REGOLE[d.tipo] ? REGOLE[d.tipo].testo : d.tipo));
+    if (d.nota) info.append(el('p', 'meta', d.nota));
+    li.append(info, el('span', 'n', `+${d.n}`));
+    log.append(li);
+  }
+}
+
+// Se una fonte dell'alveare è servita, lo si dice al nodo: chi l'ha condivisa prende monete.
+// Parte solo un «questa fonte mi è servita oggi», firmato: non la domanda.
+function thank(answer, passages) {
+  if (!state.settings.receipts || !state.info || !state.identity) return;
+  const cited = new Set([...answer.matchAll(/\[(\d{1,2})\]/g)].map((m) => Number(m[1])));
+  const ids = [...new Set(passages.filter((p, i) => p.cellId && (!cited.size || cited.has(i + 1))).map((p) => p.cellId))];
+  if (ids.length) hive.reportUse(state.node, state.identity, ids).catch(() => {});
 }
 
 // ---- fonti -------------------------------------------------------------
@@ -300,6 +414,7 @@ async function share_(s) {
     s.shared = out.status;
     await sources.put(s);
     srcMsg(out.status === 'pending' ? 'Inviata: un amministratore la controlla prima di pubblicarla.' : 'Condivisa con l\u2019alveare.', 'good');
+    if (s.text.length >= MIN_COIN_TEXT) earn('condivisa', { ref: impronta(s.text), nota: s.title });
     await doSync();
   } catch (e) {
     srcMsg(`Non condivisa: ${e.message}`, 'bad');
@@ -355,6 +470,7 @@ async function onAddSource(ev) {
   };
   await sources.put(src);
   srcMsg('Aggiunta. Resta solo su questo dispositivo.', 'good');
+  if (text.length >= MIN_COIN_TEXT) earn('fonte', { ref: impronta(text), nota: src.title });
   if (wantShare) await share_(src);
   ev.target.reset();
   $('share-note').hidden = true;
@@ -383,6 +499,13 @@ async function doSync() {
       }
     }
     if (out.added.length || out.removed.length) await loadSources();
+    // quante volte le tue fonti condivise sono servite a qualcuno: ogni volta nuova sono monete
+    const mie = state.list.filter((s) => s.scope === 'mine' && s.cellId);
+    if (mie.length && state.identity) {
+      const counts = await hive.fetchUses(state.node, mie.map((s) => s.cellId));
+      const n = attinte(state.borsa, counts, Object.fromEntries(mie.map((s) => [s.cellId, s.title])));
+      if (n) showGain(n);
+    }
   } catch (e) {
     // nodo non raggiungibile: si continua con la copia locale
   }
@@ -513,12 +636,14 @@ async function exportData() {
     fonti: state.list.filter((s) => s.scope === 'mine'),
     conversazione: state.thread,
     stile: state.profile,
+    monete: state.borsa,
+    carte: state.carte,
     chiavePubblica: state.identity ? state.identity.pub : null,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const a = el('a');
   a.href = url;
-  a.download = 'alveare-i-miei-dati.json';
+  a.download = 'bar3000-i-miei-dati.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -532,9 +657,32 @@ async function wipeAll() {
 
 // ---- viste -----------------------------------------------------------------
 // Al banco (primo piano del barista, con l'ultima risposta accanto) oppure nel bar (vista dall'alto).
+const app = document.querySelector('.app');
 function talk(on) {
-  document.querySelector('.app').classList.toggle('talking', on);
-  if (!on) $('thread').scrollTop = $('thread').scrollHeight;
+  if (on) $('face').style.transformOrigin = face.side === 'a' ? '74% 50%' : '50% 60%';
+  app.classList.toggle('talking', on);
+  if (!on) {
+    $('thread').scrollTop = $('thread').scrollHeight;
+    if (state.spark) {
+      state.spark = null; // alzarsi dal banco chiude il metodo
+      $('q').placeholder = 'Chiedi';
+    }
+  }
+}
+
+// I tavoli del retro: ci si siede e la scena passa in primo piano.
+const den = createDen({
+  $,
+  el,
+  earn,
+  progressi: state.carte,
+  save: () => kv.set('carte', state.carte),
+  onClose: () => app.classList.remove('at-den'),
+});
+function sit(chi) {
+  $('face').style.transformOrigin = chi === 'robot' ? '72% 55%' : '29% 58%';
+  den.open(chi);
+  app.classList.add('at-den');
 }
 
 // Se resti fermo per un po', i contorni degli oggetti si accendono: così si capisce cosa si può toccare.
@@ -548,7 +696,7 @@ function hint() {
 function restartIdle(first) {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    const busy = document.querySelector('.app').classList.contains('talking') || document.querySelector('dialog[open]') || !$('curio').hidden;
+    const busy = app.classList.contains('talking') || app.classList.contains('at-den') || document.querySelector('dialog[open]') || !$('curio').hidden;
     if (!busy && !document.hidden) hint();
     restartIdle(false);
   }, first ? 7000 : 24000);
@@ -567,6 +715,7 @@ function curio() {
   void box.offsetWidth; // fa ripartire l'animazione
   box.classList.add('pop');
   if (navigator.vibrate) navigator.vibrate(8);
+  earn('curiosita');
 }
 
 // Zoom della scena verso un oggetto mentre la sua scheda è aperta.
@@ -620,12 +769,19 @@ const ACTIONS = {
     openSheet('sheet-you');
     $('node-url').scrollIntoView({ block: 'center' });
   },
-  download: downloadArchive,
+  till: () => (zoomTo('till'), openSheet('sheet-till')),
   curio,
   talk: () => {
     talk(true);
     $('q').focus();
   },
+  turn: () => {
+    $('curio').hidden = true;
+    face.turn();
+  },
+  den: () => sit('losco'),
+  quiz: () => sit('robot'),
+  spark: () => startSpark(),
 };
 
 // ---- schede ------------------------------------------------------------
@@ -633,12 +789,14 @@ function openSheet(id) {
   face.wake();
   if (id === 'sheet-sources') renderSources();
   if (id === 'sheet-history') renderHistory();
+  if (id === 'sheet-till') renderTill();
   if (id === 'sheet-you') {
     $('nick').value = state.settings.nick;
     $('adapt').checked = state.settings.adapt;
     $('slang').checked = state.settings.slang;
     $('slang').disabled = !state.settings.adapt;
     $('still').checked = state.settings.still;
+    $('receipts').checked = state.settings.receipts;
     $('node-url').value = state.node.url;
     $('node-key').value = state.node.key;
     renderStyle();
@@ -663,6 +821,7 @@ function wire() {
   });
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => restartIdle(true), { passive: true });
   $('archive-download').addEventListener('click', downloadArchive);
+  $('till-download').addEventListener('click', downloadArchive);
   $('history-clear').addEventListener('click', async () => {
     state.thread = [];
     await kv.set('thread', []);
@@ -746,6 +905,10 @@ function wire() {
     face.still(state.settings.still);
     saveSettings();
   });
+  $('receipts').addEventListener('change', (e) => {
+    state.settings.receipts = e.target.checked;
+    saveSettings();
+  });
   $('style-reset').addEventListener('click', async () => {
     state.myMessages = [];
     state.profile = learnStyle([]);
@@ -761,13 +924,26 @@ function wire() {
     if (!document.hidden) doSync();
   });
   setInterval(() => !document.hidden && doSync(), 90000);
+  // le frecce della tastiera girano la stanza, quando non c'è altro aperto
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (app.classList.contains('talking') || app.classList.contains('at-den') || document.querySelector('dialog[open]')) return;
+    ACTIONS.turn();
+  });
+  // ogni minuto passato al bar conta: ogni quarto d'ora arriva una moneta
+  setInterval(() => {
+    if (document.hidden) return;
+    const n = minuto(state.borsa);
+    if (n) showGain(n);
+    else kv.set('borsa', state.borsa);
+  }, 60000);
 }
 
 // ---- errori ------------------------------------------------------------
 // Se qualcosa si rompe, lo si dice. Niente viene spedito fuori dal telefono.
 let complained = false;
 function oops(what) {
-  console.error('Alveare:', what);
+  console.error('Bar 3000:', what);
   if (complained) return;
   complained = true;
   $('curio-when').textContent = 'Guasto al bar';
@@ -789,6 +965,9 @@ async function start() {
   state.profile = learnStyle(state.myMessages);
   state.thread = await kv.get('thread', []);
   state.head = await kv.get('head', null);
+  state.borsa = { ...nuovaBorsa(), ...(await kv.get('borsa', {})) };
+  Object.assign(state.carte, await kv.get('carte', {}));
+  renderCoins();
   await loadSources();
   renderThread();
   renderStatus();

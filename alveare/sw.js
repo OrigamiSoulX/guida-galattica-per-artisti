@@ -1,7 +1,12 @@
 // Tiene in memoria l'app, così si apre anche senza rete.
 // Non mette mai in memoria le chiamate al nodo (/api/) né le ricerche sul web.
-const CACHE = 'alveare-app-v8';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'search.js', 'style.js', 'cinema.js', 'curios.js', 'assets/bar.webp', 'assets/pov.webp', 'assets/pov-idle.webp', 'assets/pov-listen.webp', 'assets/pov-think.webp', 'assets/pov-happy.webp', 'assets/pov-unsure.webp', 'assets/pov-care.webp', 'assets/barista-listen.webp', 'assets/barista-think.webp', 'assets/barista-happy.webp', 'assets/barista-unsure.webp', 'assets/barista-care.webp', 'hive.js', 'chain.js', 'llm.js', 'web.js', 'llm-worker.js', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'alveare-app-v9';
+// L'elenco è controllato da una prova (test/unit.mjs): deve combaciare con i file che ci sono davvero.
+const CORE = ['./', 'index.html', 'styles.css', 'scena.css', 'app.js', 'db.js', 'search.js', 'style.js', 'cinema.js', 'curios.js', 'hive.js', 'chain.js', 'llm.js', 'web.js', 'llm-worker.js', 'monete.js', 'quiz.js', 'opere.js', 'bisca.js', 'scintilla.js', 'icon.svg', 'manifest.webmanifest', 'assets/cielo.webp', 'assets/moneta.svg', 'assets/pov.webp', 'assets/pov-idle.webp', 'assets/pov-listen.webp', 'assets/pov-think.webp', 'assets/pov-happy.webp', 'assets/pov-unsure.webp', 'assets/pov-care.webp'];
+const SPRITE = ['a-freccia', 'ampolla', 'b-arredo', 'b-freccia', 'b-globo', 'b-lampada', 'b-leggio', 'b-losco-palpebre', 'b-losco', 'b-luce', 'b-muro', 'b-robot', 'b-sgabello1', 'b-sgabello2', 'b-stanza', 'b-tavolo', 'banco', 'barista-care', 'barista-happy', 'barista-idle', 'barista-listen', 'barista-think', 'barista-unsure', 'cartelli', 'cassa', 'delfino', 'gatto', 'insegna', 'lampada1', 'lampada2', 'mancia', 'navetta', 'pianeta', 'stanza', 'tavolino', 'tazza'];
+const BISCA = ['dorso.svg', 'fondo.webp', 'losco-palpebre.webp', 'losco.webp', 'robot.webp', 'tavolo.webp'];
+const OPERE = ['Q1025704', 'Q1044742', 'Q1065493', 'Q1091086', 'Q1150997', 'Q1167907', 'Q1170315', 'Q1212937', 'Q1219263', 'Q1239950', 'Q12418', 'Q1245354', 'Q1368055', 'Q1452762', 'Q167605', 'Q185372', 'Q1978815', 'Q208758', 'Q212616', 'Q219831', 'Q220859', 'Q2293953', 'Q2317837', 'Q252485', 'Q257580', 'Q2629559', 'Q2632688', 'Q2915406', 'Q29530', 'Q2990634', 'Q311243', 'Q3172226', 'Q318947', 'Q321303', 'Q328079', 'Q328523', 'Q354396', 'Q3607521', 'Q3630745', 'Q40432', 'Q45585', 'Q464782', 'Q476458', 'Q500985', 'Q587514', 'Q5966403', 'Q636537', 'Q687182', 'Q698487', 'Q737062', 'Q890678'];
+const SHELL = [...CORE, ...SPRITE.map((n) => `assets/sprite/${n}.webp`), ...BISCA.map((n) => `assets/bisca/${n}`), ...OPERE.map((n) => `assets/opere/${n}.webp`)];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

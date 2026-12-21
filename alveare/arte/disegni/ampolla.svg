@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 866 272 284" width="544" height="568">
+<defs>
+<radialGradient id="v" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="#8fe9ee"/><stop offset=".45" stop-color="#4fc6d8"/><stop offset=".85" stop-color="#2790ac"/><stop offset="1" stop-color="#1c6d8c"/></radialGradient>
+<linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7f9bb4"/><stop offset=".55" stop-color="#5f88a6"/><stop offset="1" stop-color="#466f90"/></linearGradient>
+<linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6e6ef"/><stop offset="1" stop-color="#8fbfd2"/></linearGradient>
+<clipPath id="d"><path d="M106 916C70 948 60 1040 100 1090C122 1117 160 1124 195 1124S268 1117 290 1090C330 1040 320 948 284 916C262 936 128 936 106 916Z"/></clipPath></defs>
+<ellipse cx="204" cy="1126" rx="116" ry="26" fill="#0c0818" opacity=".35"/>
+<g stroke="#100e16" stroke-linejoin="round" stroke-linecap="round">
+<!-- piede -->
+<path d="M112 1092C112 1128 150 1140 195 1140S278 1128 278 1092Z" fill="#6b4a33" stroke-width="3.600"/><path d="M118 1113C140 1131 250 1131 272 1113" fill="none" stroke="#a87a52" stroke-width="2.400"/><path d="M178 1126h34v9h-34z" fill="#c99a5e" stroke-width="2.200"/>
+<!-- vetro dietro e acqua -->
+<path d="M106 906C68 940 58 1040 100 1092C122 1118 160 1126 195 1126S268 1118 290 1092C332 1040 322 940 284 906C262 936 128 936 106 906Z" fill="url(#v)" stroke-width="3.800"/>
+<ellipse cx="195" cy="903" rx="92" ry="25" fill="#2f7f96" stroke-width="3.600"/><ellipse cx="195" cy="907" rx="82" ry="19" fill="#63cfdc" stroke="none"/>
+<g clip-path="url(#d)" stroke="none"><path d="M60 1064C110 1090 280 1090 330 1050V1130H60z" fill="#176a86" opacity=".45"/></g>
+<!-- corpo intero, coda compresa -->
+<g>
+<path d="M145 902C140 958 150 996 174 1026C186 1042 178 1054 158 1050C146 1048 142 1052 138 1062C166 1092 214 1094 238 1056C262 1016 236 958 215 902Z" fill="url(#c)" stroke-width="3.400"/>
+<path d="M171 903C172 952 182 990 200 1018C212 1040 206 1058 190 1070C214 1070 230 1052 238 1028C246 990 226 944 213 903Z" fill="url(#p)" stroke="none" opacity=".9"/>
+<path d="M171 912C172 952 182 990 200 1018C208 1032 208 1046 201 1058" fill="none" stroke-width="1.700" opacity=".7"/>
+<path d="M150 1052C142 1036 130 1010 136 984C116 994 106 1012 108 1030C96 1028 82 1034 74 1048C92 1062 122 1070 142 1066C150 1064 153 1058 150 1052Z" fill="url(#c)" stroke-width="3.400"/>
+<path d="M108 1030C116 1034 126 1042 132 1052M134 996C130 1012 134 1026 140 1038" fill="none" stroke-width="1.700" opacity=".65"/>
+<path d="M80 1047C92 1040 102 1040 112 1046" fill="none" stroke="#b9d6e4" stroke-width="2.200" opacity=".8"/>
+<path d="M152 930C152 962 160 986 176 1010" fill="none" stroke="#a9c4d6" stroke-width="3" opacity=".6"/>
+</g>
+<!-- velo d'acqua davanti: la parte sommersa prende il colore -->
+<path clip-path="url(#d)" d="M60 938C130 958 260 958 330 938V1130H60z" fill="#35b8cf" opacity=".26" stroke="none"/>
+<path clip-path="url(#d)" d="M84 942C130 957 260 957 306 942" fill="none" stroke="#c9fbff" stroke-width="2.600" opacity=".85"/>
+<!-- bolle -->
+<g fill="#c9f7fb" fill-opacity=".55" stroke-width="1.700"><circle cx="266" cy="1000" r="6"/><circle cx="279" cy="980" r="3.600"/><circle cx="272" cy="1046" r="4.500"/><circle cx="98" cy="984" r="5"/><circle cx="108" cy="966" r="3"/><circle cx="256" cy="1078" r="3.300"/></g>
+<!-- riflessi e bordo davanti -->
+<g fill="none" stroke="#eaffff" opacity=".8"><path d="M83 962C74 990 74 1022 84 1048" stroke-width="5"/><path d="M88 1062l5 9" stroke-width="5"/><path d="M308 968c6 26 5 52-3 74" stroke-width="3.400" opacity=".7"/><path d="M294 938c4 6 7 12 9 18" stroke-width="3.400" opacity=".7"/></g>
+<path d="M103 903C103 940 287 940 287 903L290 911C288 951 102 951 100 911Z" fill="#9fe9ef" stroke-width="3.400"/><path d="M112 926C140 942 220 945 262 933" fill="none" stroke="#f2ffff" stroke-width="2.600"/>
+</g></svg>

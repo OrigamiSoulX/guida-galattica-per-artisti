@@ -7,48 +7,99 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#14110f">
   <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Alveare: il bar dove il barista risponde dalle tue fonti e da quelle condivise.">
-  <title>Alveare</title>
+  <meta name="description" content="Bar 3000: lo shuttlegrill dove il barista risponde dalle tue fonti e da quelle condivise nell’alveare.">
+  <title>Bar 3000</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="scena.css">
 </head>
 <body>
   <div class="app">
-    <!-- Tutta l'interfaccia è il bar: gli oggetti si illuminano e si toccano -->
-    <div id="face" class="stage" data-state="sleep" data-scene="cinema">
+    <!-- Tutta l'interfaccia è il bar: gli oggetti si illuminano e si toccano.
+         La stanza è fatta a livelli (2.5D) e gira su sé stessa: davanti il banco, dietro i tavoli. -->
+    <div id="face" class="stage" data-state="sleep" data-side="a">
+      <div class="sky" aria-hidden="true">
+        <img class="sky-planet" src="assets/sprite/pianeta.webp" alt="">
+        <img class="sky-ship" src="assets/sprite/navetta.webp" alt="">
+      </div>
       <div class="scene">
-        <div class="photo">
-          <div class="art">
-          <img class="base" src="assets/bar.webp" alt="Un bar di alieni visto dall'alto: il barista dietro il banco, un delfino al tavolino" width="768" height="1376">
-          <img class="pose" data-pose="listen" src="assets/barista-listen.webp" alt="">
-          <img class="pose" data-pose="think" src="assets/barista-think.webp" alt="">
-          <img class="pose" data-pose="happy" src="assets/barista-happy.webp" alt="">
-          <img class="pose" data-pose="unsure" src="assets/barista-unsure.webp" alt="">
-          <img class="pose" data-pose="care" src="assets/barista-care.webp" alt="">
-          <span class="glow"></span>
+        <div class="photo side-a">
+          <div class="art" role="img" aria-label="Il Bar 3000, uno shuttlegrill nello spazio: il barista alieno dietro il banco, un delfino con la visiera nella sua ampolla">
+            <div class="ly s-insegna"><img src="assets/sprite/insegna.webp" alt=""></div>
+            <div class="ly s-stanza"><img src="assets/sprite/stanza.webp" alt=""></div>
+            <div class="ly s-cartelli"><img src="assets/sprite/cartelli.webp" alt=""></div>
+            <div class="ly s-banco"><img src="assets/sprite/banco.webp" alt=""></div>
+            <div class="ly s-barista-idle posa" data-pose="idle"><img src="assets/sprite/barista-idle.webp" alt=""></div>
+            <div class="ly s-barista-listen posa" data-pose="listen"><img src="assets/sprite/barista-listen.webp" alt=""></div>
+            <div class="ly s-barista-think posa" data-pose="think"><img src="assets/sprite/barista-think.webp" alt=""></div>
+            <div class="ly s-barista-happy posa" data-pose="happy"><img src="assets/sprite/barista-happy.webp" alt=""></div>
+            <div class="ly s-barista-unsure posa" data-pose="unsure"><img src="assets/sprite/barista-unsure.webp" alt=""></div>
+            <div class="ly s-barista-care posa" data-pose="care"><img src="assets/sprite/barista-care.webp" alt=""></div>
+            <div class="ly s-cassa"><img src="assets/sprite/cassa.webp" alt=""></div>
+            <div class="ly s-tazza"><img src="assets/sprite/tazza.webp" alt=""></div>
+            <div class="ly s-mancia"><img src="assets/sprite/mancia.webp" alt=""></div>
+            <div class="ly s-ampolla"><img src="assets/sprite/ampolla.webp" alt=""></div>
+            <div class="ly s-delfino"><img src="assets/sprite/delfino.webp" alt=""><span class="visore"></span></div>
+            <div class="ly s-a-freccia"><img src="assets/sprite/a-freccia.webp" alt=""></div>
+            <div class="ly s-gatto"><img src="assets/sprite/gatto.webp" alt=""></div>
+            <div class="ly s-tavolino"><img src="assets/sprite/tavolino.webp" alt=""></div>
+            <div class="ly s-lampada1"><img src="assets/sprite/lampada1.webp" alt=""></div>
+            <div class="ly s-lampada2"><img src="assets/sprite/lampada2.webp" alt=""></div>
+            <span class="glow"></span>
           </div>
           <svg class="outlines" viewBox="0 0 768 1376" aria-hidden="true">
             <path data-for="sources" d="M3 392 L118 346 L138 382 L132 800 L92 842 L86 690 L3 660 Z"/>
             <path data-for="history" d="M124 438 L264 366 L268 566 L127 648 Z"/>
             <path data-for="you" d="M284 462 L398 408 L408 650 L332 724 L284 698 Z"/>
             <path data-for="hive" d="M188 242 L356 164 L360 276 L194 358 Z"/>
-            <path data-for="download" d="M420 688 L476 664 L528 736 L522 762 L466 792 L420 764 Z"/>
+            <path data-for="till" d="M420 688 L476 664 L528 736 L522 762 L466 792 L420 764 Z"/>
             <path data-for="talk" d="M528 650 L578 555 L598 515 L662 522 L692 570 L678 640 L716 700 L705 815 L650 850 L560 815 L540 750 L522 715 Z"/>
-            <path data-for="curio" d="M100 940 L142 862 L205 838 L262 878 L228 915 L256 990 L240 1070 L268 1122 L210 1132 L190 1108 L118 1052 L94 995 Z"/>
+            <path data-for="curio" d="M150 905 L192 800 L240 778 L300 798 L304 850 L350 882 L368 962 L342 1062 L250 1096 L150 1072 L116 982 Z"/>
+            <path data-for="turn" d="M40 862 H136 V930 H100 V1056 H76 V930 H40 Z"/>
           </svg>
           <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
           <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
           <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"></button>
           <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"></button>
-          <button class="spot spot-till" type="button" data-act="download" aria-label="Scarica l'archivio"></button>
+          <button class="spot spot-till" type="button" data-act="till" aria-label="Cassa: le tue monete"></button>
           <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"></button>
-          <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità al delfino"></button>
+          <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità all’Agente Sonar, il delfino"></button>
+          <button class="spot spot-turn" type="button" data-act="turn" aria-label="Gira la stanza: vai ai tavoli"></button>
           <div id="curio" class="curio" role="status" hidden>
             <p id="curio-when" class="curio-when"></p>
             <p id="curio-text" class="curio-text"></p>
           </div>
+        </div>
+        <div class="photo side-b" hidden>
+          <div class="art" role="img" aria-label="Il retro del Bar 3000: il tavolo della bisca, il robot del quiz, il globo delle idee">
+            <div class="ly s-b-stanza"><img src="assets/sprite/b-stanza.webp" alt=""></div>
+            <div class="ly s-b-muro"><img src="assets/sprite/b-muro.webp" alt=""></div>
+            <div class="ly s-b-arredo"><img src="assets/sprite/b-arredo.webp" alt=""></div>
+            <div class="ly s-b-losco"><img src="assets/sprite/b-losco.webp" alt=""></div>
+            <div class="ly s-b-losco-palpebre"><img src="assets/sprite/b-losco-palpebre.webp" alt=""></div>
+            <div class="ly s-b-tavolo"><img src="assets/sprite/b-tavolo.webp" alt=""></div>
+            <div class="ly s-b-luce"><img src="assets/sprite/b-luce.webp" alt=""></div>
+            <div class="ly s-b-sgabello1"><img src="assets/sprite/b-sgabello1.webp" alt=""></div>
+            <div class="ly s-b-robot"><img src="assets/sprite/b-robot.webp" alt=""></div>
+            <div class="ly s-b-leggio"><img src="assets/sprite/b-leggio.webp" alt=""></div>
+            <div class="ly s-b-sgabello2"><img src="assets/sprite/b-sgabello2.webp" alt=""></div>
+            <div class="ly s-b-globo"><img src="assets/sprite/b-globo.webp" alt=""></div>
+            <div class="ly s-b-freccia"><img src="assets/sprite/b-freccia.webp" alt=""></div>
+            <div class="ly s-b-lampada"><img src="assets/sprite/b-lampada.webp" alt=""></div>
+            <div class="ly s-b-lampada2"><img src="assets/sprite/lampada1.webp" alt=""></div>
+          </div>
+          <svg class="outlines" viewBox="0 0 768 1376" aria-hidden="true">
+            <path data-for="den" d="M150 705 L175 632 L221 618 L268 632 L292 705 L296 808 L336 850 L336 892 L300 932 L221 952 L142 932 L106 892 L106 850 L146 808 Z"/>
+            <path data-for="quiz" d="M474 800 L488 690 L522 660 L548 646 L604 668 L634 700 L626 790 L612 834 L610 960 L539 998 L468 956 L468 862 Z"/>
+            <path data-for="spark" d="M268 950 L284 912 L316 902 L348 912 L364 950 L378 1002 L342 1032 L338 1078 L316 1094 L294 1078 L290 1032 L254 1002 Z"/>
+            <path data-for="turn" d="M598 928 H694 V996 H658 V1122 H634 V996 H598 Z"/>
+          </svg>
+          <button class="spot spot-den" type="button" data-act="den" aria-label="La bisca di Zio Tris: riconosci le opere"></button>
+          <button class="spot spot-quiz" type="button" data-act="quiz" aria-label="Il quiz del Prof. Latta"></button>
+          <button class="spot spot-spark" type="button" data-act="spark" aria-label="Il globo delle idee: un metodo per trovarne una"></button>
+          <button class="spot spot-back" type="button" data-act="turn" aria-label="Gira la stanza: torna al banco"></button>
         </div>
       </div>
     </div>
@@ -85,6 +136,39 @@
         </div>
       </form>
     </div>
+    <!-- Al tavolo: la bisca delle flash card (il losco) oppure il quiz (il robot). Si vince solo sapere. -->
+    <section id="den" class="den" aria-hidden="true">
+      <div class="den-bg"><img src="assets/bisca/fondo.webp" alt=""><span class="den-cone"></span></div>
+      <div class="den-host">
+        <img id="den-host" src="assets/bisca/losco.webp" alt="">
+        <img id="den-lids" class="lids" src="assets/bisca/losco-palpebre.webp" alt="">
+      </div>
+      <button id="den-close" class="back" type="button" aria-label="Torna al bar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+      </button>
+      <p id="den-say" class="say" role="status"></p>
+      <div class="felt">
+        <button id="deck" class="deck" type="button" aria-label="Pesca cinque carte"><img src="assets/bisca/dorso.svg" alt=""><img src="assets/bisca/dorso.svg" alt=""><img src="assets/bisca/dorso.svg" alt=""></button>
+        <div id="card" class="card" hidden>
+          <div class="card-in">
+            <div class="card-front"><img id="card-img" alt=""></div>
+            <div class="card-back">
+              <p id="card-title" class="card-title"></p>
+              <p id="card-meta" class="card-meta"></p>
+              <p id="card-eye" class="card-eye"></p>
+            </div>
+          </div>
+        </div>
+        <div id="choices" class="choices"></div>
+        <button id="card-next" class="next" type="button" aria-label="Avanti" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
+        <p id="den-score" class="score"></p>
+      </div>
+    </section>
+
+    <!-- Le monete: si guadagnano facendo cose. È un'informazione, non un pulsante: la cassa sta sul banco. -->
+    <div id="hud" class="hud" role="status" aria-label="Monete"><img src="assets/moneta.svg" alt=""><span id="coins">0</span><span id="coin-pop" class="coin-pop" aria-hidden="true"></span></div>
   </div>
 
   <!-- Fonti -->
@@ -107,6 +191,23 @@
       <button id="archive-download" class="secondary" type="button">Scarica l'archivio</button>
     </div>
     <ul id="source-list" class="list"></ul>
+  </dialog>
+
+  <!-- Cassa -->
+  <dialog id="sheet-till" class="sheet" aria-labelledby="h-till">
+    <div class="sheet-head">
+      <h2 id="h-till">Cassa</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <p class="purse"><img src="assets/moneta.svg" alt=""><b id="till-coins">0</b><span>monete</span></p>
+    <p class="note">Si guadagnano facendo cose al bar. Non si comprano, non valgono soldi e restano su questo dispositivo.</p>
+    <h3>Come si guadagnano</h3>
+    <ul id="till-rules" class="list tight"></ul>
+    <h3>Ultimi incassi</h3>
+    <ul id="till-log" class="list tight"></ul>
+    <div class="row">
+      <button id="till-download" class="secondary" type="button">Scarica l'archivio</button>
+    </div>
   </dialog>
 
   <!-- Cronologia -->
@@ -178,12 +279,19 @@
       </section>
 
       <section>
+        <h3>Monete dall'alveare</h3>
+        <label class="switch"><input id="receipts" type="checkbox"><span>Di' al nodo quando una fonte condivisa mi è servita</span></label>
+        <p class="note">Così chi l'ha condivisa riceve monete. Il nodo conta solo un numero per fonte: non salva chi sei né che cosa hai chiesto.</p>
+      </section>
+
+      <section>
         <h3>Privacy</h3>
         <ul class="plain">
           <li>Fonti, domande e stile restano su questo dispositivo.</li>
           <li>Esce solo ciò che condividi con l'alveare, firmato con la tua chiave.</li>
           <li>Con Web acceso, la domanda va al nodo o a Wikipedia.</li>
           <li>Con «PC di casa», domanda e brani passano dal nodo.</li>
+          <li>Monete e carte imparate restano qui. Se una fonte dell’alveare ti serve, il nodo ne aumenta il contatore, senza sapere la domanda.</li>
           <li>Nessuna pubblicità, nessun tracciamento.</li>
         </ul>
         <p id="chain-msg" class="note"></p>

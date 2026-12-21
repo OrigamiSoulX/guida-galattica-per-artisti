@@ -1,7 +1,8 @@
-# Alveare
+# Bar 3000 (rete Alveare)
 
-Un bar di notte, visto dall'alto, dove il barista risponde alle tue domande. Risponde dalle **tue fonti** e da quelle che
-gli altri hanno **condiviso nell'alveare**, e dice sempre da dove l'ha saputo. Prototipo, non ancora per utenti veri.
+Il Bar 3000 è uno **shuttlegrill**: una stazione di sosta nello spazio, come un autogrill ma per navette. Dietro il banco
+c'è un barista alieno che risponde alle tue domande dalle **tue fonti** e da quelle che gli altri hanno **condiviso
+nell'alveare**, e dice sempre da dove l'ha saputo. Prototipo, non ancora per utenti veri.
 
 ## Cosa fa oggi
 
@@ -16,7 +17,13 @@ gli altri hanno **condiviso nell'alveare**, e dice sempre da dove l'ha saputo. P
   Nella catena non ci sono testi, nomi o chiavi: solo impronte. Un contributo ritirato si cancella davvero.
 - **Barista che reagisce:** ascolta, cerca, festeggia, ammette quando non sa, e ti porge una tazza se scrivi che sei in ansia. Le animazioni si possono fermare.
 - **Al banco:** quando fai una domanda ti siedi di fronte al barista, con la sua risposta accanto. Il barista è uno sprite separato dallo sfondo, con sei pose (riposo, ascolta, pensa, contento, non sa, premuroso). La freccia riporta al bar.
-- **Il bar è l'interfaccia:** un bar di alieni, senza pulsanti né scritte. Se resti fermo si accendono i contorni di ciò che si può toccare: libreria (archivio), bacheca (cronologia), pannello dei comandi (impostazioni), insegna al neon (alveare), registratore di cassa (scarica l'archivio), il barista (ci si siede al banco) e il delfino (curiosità sull'arte, scritte e controllate a mano in `curios.js`).
+- **Il bar è l'interfaccia:** un bar di alieni, senza pulsanti né scritte. Se resti fermo si accendono i contorni di ciò che si può toccare: libreria (archivio), bacheca (cronologia), pannello dei comandi (impostazioni), insegna al neon (alveare), registratore di cassa (monete e archivio da scaricare), il barista (ci si siede al banco) e il delfino con la visiera (curiosità sull'arte, scritte e controllate a mano in `curios.js`).
+- **Stanza in 2.5D che gira.** La scena è fatta di livelli separati (cielo, stanza, banco, personaggi, lampade): quelli vicini si spostano più di quelli lontani quando muovi il dito o il mouse. Toccando la freccia al neon, trascinando di lato o con le frecce della tastiera la stanza gira e mostra il **retro**, con i tavoli. «Ferma le animazioni» spegne tutto questo.
+- **La bisca di Zio Tris.** Flash card di 51 opere famose (immagini in pubblico dominio, dati controllati su Wikidata): guardi l'opera e dici chi l'ha fatta o come si chiama. La carta si gira e ti dice titolo, autore, anno, movimento, museo e cosa guardare. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Non si gioca a soldi.
+- **Il quiz del Prof. Latta.** Domande scritte sulle stesse opere: movimento, museo, secolo, autore.
+- **Il globo delle idee.** Il barista dichiara che **non è creativo** (rimescola quello che conosce) e non consegna idee: sceglie un metodo (binomio fantastico, vincolo, SCAMPER, rovesciamento, sei cappelli…), fa le domande una alla volta e alla fine ti restituisce le tue parole. Non passa dal modello e funziona offline. Parte anche scrivendo «mi serve un'idea».
+- **Monete.** Si guadagnano facendo cose: una ogni quarto d'ora al bar, domande, curiosità, opere riconosciute, quiz, un metodo creativo finito, una conoscenza caricata o condivisa, e ogni volta che **qualcuno attinge da una tua fonte condivisa**. Ci sono tetti al giorno e le stesse cose non pagano due volte (`monete.js`). Non si comprano, non valgono soldi, restano sul dispositivo. Per ora non comprano niente.
+- **Personaggi con nome e carattere:** Quattro (il barista), l'Agente Sonar (il delfino), Zio Tris, il Prof. Latta. Scheda e tavola delle proporzioni in `arte/PERSONAGGI.md`.
 - **Se qualcosa si rompe**, l'app lo dice a schermo; niente viene spedito fuori dal telefono.
 
 ## Provarlo
@@ -58,7 +65,7 @@ Amministrazione, con `Authorization: Bearer <ADMIN_TOKEN>`: `GET /api/admin/pend
 Partono da sole a ogni modifica su GitHub (`.github/workflows/prove.yml`).
 
 ```bash
-node --test test/unit.mjs   # ricerca, stile, catena
+node --test test/unit.mjs   # ricerca, stile, catena, monete, flash card, modalità idee, file offline
 node test/e2e.mjs           # app intera nel browser, due persone e un nodo (serve Playwright)
 ```
 
@@ -75,11 +82,16 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 - Chi è stato membro conserva ciò che ha già sincronizzato: il ritiro vale per i dispositivi che collaborano.
 - Un contributo falso ma scritto bene non viene riconosciuto da nessun controllo automatico: serve la revisione di una persona.
 - Il nodo ordina i blocchi da solo: non è una blockchain pubblica e non usa token.
-- Le immagini della scena «cinema» (cartella `assets`) sono generate con Comfy Cloud (Nano Banana 2.1).
+- **Monete «qualcuno attinge da te».** Quando una fonte dell'alveare ti serve in una risposta, il telefono manda al nodo una riga firmata («questa fonte mi è servita oggi»), mai la domanda. Il nodo salva solo un numero per fonte (`data/uses.json`) e conta ogni persona una volta al giorno per fonte. Si spegne dalle impostazioni. Chi crea tante identità finte può gonfiare il numero: per questo le monete non devono valere niente fuori dal gioco.
+- **Due mani nel disegno.** Il lato del banco è una illustrazione dipinta; il retro (tavoli, Zio Tris, Prof. Latta) è disegnato in vettoriale e poi «dipinto» con un filtro (`arte/officina/pittura.py`): si avvicina, ma non è la stessa mano. Per pareggiarli serve ridipingere i personaggi del retro con un modello di immagini.
+- Il giro della stanza è un effetto (i due lati sono due immagini a livelli), non un modello 3D.
+- La stanza del banco e il barista (cartella `assets`) vengono da immagini generate con Comfy Cloud (Nano Banana 2.1); tutto il resto (retro, ampolla, visiera, insegna, carte, monete) è disegnato e ritagliato in locale, senza servizi a pagamento.
 - I difetti del disegno (braccia in più del barista, coda del delfino che usciva dalla vasca) sono corretti senza rigenerare nulla: gli script sono in `arte/`.
 
 ## File
 
-`index.html`, `styles.css`, `app.js` interfaccia · `cinema.js` e `assets/` scena illustrata · `search.js` ricerca · `llm.js` risposte ·
+`index.html`, `styles.css`, `app.js` interfaccia · `cinema.js` movimento della scena (pose, profondità, giro) · `scena.css` posizione e profondità di ogni livello ·
+`assets/sprite/` livelli della stanza · `monete.js` regole delle monete · `quiz.js`, `opere.js`, `bisca.js` flash card e quiz · `scintilla.js` modalità idee ·
+`arte/` schede dei personaggi, disegni di partenza e attrezzi usati per fare i livelli · `search.js` ricerca · `llm.js` risposte ·
 `style.js` stile di scrittura · `chain.js` firme e catena · `hive.js` sincronizzazione · `web.js` ricerca web ·
 `node/server.mjs` nodo · `vendor/web-llm.js` libreria WebLLM (Apache-2.0).

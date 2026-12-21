@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 440" width="960" height="1320">
+<defs>
+<linearGradient id="cl" x1="0" x2="1" y2=".3"><stop offset="0" stop-color="#1c1c2a"/><stop offset=".6" stop-color="#2d2f40"/><stop offset="1" stop-color="#3f4634"/></linearGradient>
+<linearGradient id="ho" x1="0" x2="1"><stop offset="0" stop-color="#232433"/><stop offset=".55" stop-color="#343a33"/><stop offset="1" stop-color="#6a7240"/></linearGradient>
+<linearGradient id="fa" x1="0" x2="1" y2=".4"><stop offset="0" stop-color="#23402f"/><stop offset=".5" stop-color="#48764c"/><stop offset="1" stop-color="#74a35c"/></linearGradient>
+<linearGradient id="ha" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fb067"/><stop offset="1" stop-color="#3f6b46"/></linearGradient></defs>
+<g stroke="#0f0d14" stroke-linejoin="round" stroke-linecap="round">
+<!-- mantello -->
+<path d="M58 214C28 250 10 330 6 438H314C312 330 292 250 262 212C220 236 104 238 58 214Z" fill="url(#cl)" stroke-width="7"/>
+<path d="M262 216C288 256 302 330 304 432" fill="none" stroke="#8b9550" stroke-width="5" opacity=".75"/>
+<path d="M52 268C40 310 34 370 34 432M112 330C104 360 100 396 100 432M222 330C232 366 234 400 234 432M268 280C278 320 282 360 284 400" fill="none" stroke-width="4.500" opacity=".75"/>
+<!-- cappuccio: dietro, buio, davanti -->
+<path d="M160 8C118 6 70 52 58 116C50 160 52 196 46 226C96 262 226 262 276 224C268 194 270 160 260 118C246 58 204 12 160 8Z" fill="url(#ho)" stroke-width="7"/>
+<path d="M172 14C214 28 242 70 252 122C258 156 256 184 262 212" fill="none" stroke="#a9b264" stroke-width="5" opacity=".7"/>
+<path d="M156 42C118 44 90 84 86 130C82 176 100 216 126 236C152 246 180 246 200 234C228 212 242 176 236 132C230 84 196 42 156 42Z" fill="#0b0d12" stroke-width="6"/>
+<path d="M126 26C96 50 78 84 72 124M92 206C76 214 62 218 52 222" fill="none" stroke-width="4" opacity=".7"/>
+<!-- faccia -->
+<path d="M164 66C130 66 108 98 106 134C104 172 122 206 150 224C164 232 178 230 190 220C216 200 228 166 224 130C220 94 196 66 164 66Z" fill="url(#fa)" stroke-width="5"/>
+<path d="M112 116C106 160 128 206 158 224C128 214 104 180 106 136Z" fill="#0f1f1b" opacity=".55" stroke="none"/>
+<!-- occhi -->
+<g><ellipse cx="146" cy="136" rx="23" ry="19" fill="#355d3e" stroke-width="3.500"/><path d="M125 137C132 122 158 120 168 134C160 150 134 152 125 137Z" fill="#f4e3a4" stroke-width="4"/><ellipse cx="154" cy="136" rx="5" ry="8.500" fill="#15121a" stroke="none"/><circle cx="156.500" cy="132.500" r="1.900" fill="#fff" stroke="none"/>
+<ellipse cx="199" cy="130" rx="20" ry="18" fill="#4f8050" stroke-width="3.500"/><path d="M180 132C186 116 210 115 219 128C212 144 188 146 180 132Z" fill="#fbeeb6" stroke-width="4"/><ellipse cx="207" cy="130" rx="4.800" ry="8.500" fill="#15121a" stroke="none"/><circle cx="209.300" cy="126.500" r="1.900" fill="#fff" stroke="none"/>
+<path d="M156 95C164 84 184 84 192 94C184 105 164 106 156 95Z" fill="#f4e3a4" stroke-width="3.600"/><ellipse cx="177" cy="94.500" rx="3.600" ry="6.500" fill="#d9473c" stroke="none"/><ellipse cx="177" cy="94.500" rx="1.600" ry="4" fill="#15121a" stroke="none"/></g>
+<path d="M122 122C134 112 154 112 170 124M180 120C192 108 210 108 222 118" fill="none" stroke-width="5"/>
+<path d="M128 156C136 162 150 162 160 156M186 152C196 157 208 155 216 148" fill="none" stroke-width="2.600" opacity=".7"/>
+<path d="M176 158l-4 8M186 157l3 8" stroke-width="3.600"/>
+<!-- ghigno -->
+<path d="M132 182C150 190 190 188 216 166C212 192 194 210 172 210C152 210 138 200 132 182Z" fill="#1a0f16" stroke-width="4.500"/>
+<path d="M140 186l6 11 6-9 7 12 7-12 7 12 7-13 7 10 6-14 6 7 5-14" fill="#f3ead0" stroke-width="2.400"/><path d="M152 206l5-8 6 9 7-9 6 8 6-9 5 6" fill="#f3ead0" stroke-width="2.200"/>
+<path d="M126 178l8 6M212 162l9-1" stroke-width="4"/><g fill="#8fc070" stroke="none" opacity=".8"><circle cx="206" cy="176" r="0"/><circle cx="190" cy="78" r="3.500"/><circle cx="200" cy="84" r="2.300"/><circle cx="216" cy="146" r="0"/></g>
+<!-- spilla -->
+<path d="M150 246l14-9 14 9-5 16h-18z" fill="#d6962a" stroke-width="4"/><circle cx="164" cy="250" r="4" fill="#d9473c" stroke-width="2.500"/>
+<!-- maniche -->
+<path d="M50 262C46 300 60 336 96 350L130 332C116 312 112 296 114 280Z" fill="#262838" stroke-width="6"/><path d="M274 258C280 298 266 334 232 350L196 332C208 314 212 298 210 280Z" fill="#3a3f3c" stroke-width="6"/><path d="M272 270C274 298 262 324 238 340" fill="none" stroke="#8b9550" stroke-width="4" opacity=".7"/>
+<!-- ventaglio di carte, visto dal retro -->
+<g fill="#efe6d0" stroke-width="4"><g transform="rotate(-34 164 370)"><rect x="140" y="268" width="48" height="70" rx="5"/><rect x="146" y="274" width="36" height="58" rx="3" fill="#4a2450" stroke-width="2.500"/></g><g transform="rotate(-17 164 370)"><rect x="140" y="264" width="48" height="70" rx="5"/><rect x="146" y="270" width="36" height="58" rx="3" fill="#4a2450" stroke-width="2.500"/></g><g><rect x="140" y="262" width="48" height="70" rx="5"/><rect x="146" y="268" width="36" height="58" rx="3" fill="#4a2450" stroke-width="2.500"/></g><g transform="rotate(17 164 370)"><rect x="140" y="264" width="48" height="70" rx="5"/><rect x="146" y="270" width="36" height="58" rx="3" fill="#4a2450" stroke-width="2.500"/><path d="M152 299q12-13 24 0q-12 13-24 0z" fill="#efe6d0" stroke-width="2.500"/><circle cx="164" cy="299" r="4.500" fill="#d9473c" stroke-width="2"/></g><g transform="rotate(34 164 370)"><rect x="140" y="268" width="48" height="70" rx="5"/><rect x="146" y="274" width="36" height="58" rx="3" fill="#4a2450" stroke-width="2.500"/><path d="M152 303q12-13 24 0q-12 13-24 0z" fill="#efe6d0" stroke-width="2.500"/><circle cx="164" cy="303" r="4.500" fill="#d9473c" stroke-width="2"/></g></g>
+<!-- mani -->
+<g fill="url(#ha)" stroke-width="4.500"><path d="M94 350C84 336 92 318 108 316C116 304 128 304 132 314C142 308 150 314 148 324C156 326 158 336 150 342C140 356 112 364 94 350Z"/><path d="M132 314C134 320 130 326 124 328M148 324C146 332 140 336 134 337" fill="none" stroke-width="3"/>
+<path d="M234 350C244 336 236 318 220 316C212 304 200 304 196 314C186 308 178 314 180 324C172 326 170 336 178 342C188 356 216 364 234 350Z"/><path d="M196 314C194 320 198 326 204 328M180 324C182 332 188 336 194 337" fill="none" stroke-width="3"/></g>
+<path d="M96 326l-6-7M108 316l-3-9M232 326l6-7M220 316l3-9" stroke-width="0"/>
+</g></svg>

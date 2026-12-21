@@ -2,7 +2,8 @@
 
 import { kv, sources } from './db.js';
 import { sanitize } from './search.js';
-import { GENESIS, newIdentity, signCell, cellId, sign, delMessage, checkBlock, checkCell } from './chain.js';
+import { GENESIS, newIdentity, signCell, cellId, sign, delMessage, useMessage, checkBlock, checkCell } from './chain.js';
+import { oggi } from './monete.js';
 
 export const canSign = !!(globalThis.crypto && crypto.subtle && globalThis.isSecureContext !== false);
 
@@ -84,6 +85,34 @@ export async function unpublish(node, identity, id) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Il nodo ha risposto ${res.status}`);
   }
+}
+
+// «Questa fonte mi è servita oggi»: una riga firmata per ogni fonte dell'alveare usata in una risposta.
+// Il nodo ne tiene solo il conto; la domanda non parte.
+export async function reportUse(node, identity, ids) {
+  const day = oggi();
+  for (const id of ids.slice(0, 6)) {
+    const sig = await sign(identity.privateKey, useMessage(id, day));
+    await nodeFetch(node, '/api/use', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, reader: identity.pub, day, sig }),
+      timeout: 8000,
+    });
+  }
+}
+
+// Quante volte ognuna di queste fonti è servita a qualcuno. Restituisce { id: numero }.
+export async function fetchUses(node, ids) {
+  const res = await nodeFetch(node, '/api/uses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: ids.slice(0, 200) }),
+    timeout: 8000,
+  });
+  if (!res.ok) return {};
+  const body = await res.json().catch(() => ({}));
+  return body.counts && typeof body.counts === 'object' ? body.counts : {};
 }
 
 // Scarica i blocchi nuovi, li verifica uno per uno e aggiorna la copia locale.

@@ -7,6 +7,11 @@ import { learnStyle, styleInstruction, describeStyle, detectMood, stripFiller } 
 import { GENESIS, newIdentity, signCell, verifyCell, cellId, blockHash, checkBlock, checkCell } from '../chain.js';
 import { buildMessages, cleanOutput, extractive } from '../llm.js';
 import { CURIOS, nextCurio } from '../curios.js';
+import fs from 'node:fs';
+import { REGOLE, nuovaBorsa, guadagna, minuto, attinte, impronta, MINUTI } from '../monete.js';
+import { pesca, segna, domanda, OPERE, IMPARATA } from '../quiz.js';
+import * as scintilla from '../scintilla.js';
+import { useMessage, sign, verify } from '../chain.js';
 
 test('i brani restano entro la misura e non perdono testo', () => {
   const text = Array.from({ length: 40 }, (_, i) => `Frase numero ${i} sul Futurismo e il dinamismo.`).join(' ');
@@ -133,4 +138,137 @@ test('le curiosità del delfino sono complete e non si ripetono due volte di fil
     assert.notEqual(c.index, last);
     last = c.index;
   }
+});
+
+// ---- Bar 3000: monete, flash card, modalità idee -------------------------
+const GIORNO = 86400000;
+const T0 = new Date(2026, 11, 21, 10).getTime();
+
+test('monete: tetti al giorno, cose che pagano una volta sola, niente da regole inventate', () => {
+  const b = nuovaBorsa();
+  for (let i = 0; i < 15; i++) guadagna(b, 'domanda', { adesso: T0 });
+  assert.equal(b.monete, REGOLE.domanda.tetto, 'oltre il tetto non entra niente');
+  assert.equal(guadagna(b, 'carta', { ref: 'Q1', adesso: T0 }), 2);
+  assert.equal(guadagna(b, 'carta', { ref: 'Q1', adesso: T0 }), 0, 'la stessa opera nello stesso giorno paga una volta');
+  assert.equal(guadagna(b, 'carta', { ref: 'Q1', adesso: T0 + GIORNO }), 2, 'il giorno dopo paga di nuovo');
+  assert.equal(guadagna(b, 'domanda', { adesso: T0 + GIORNO }), 1, 'a mezzanotte i tetti ripartono');
+  assert.equal(guadagna(b, 'imparata', { ref: 'Q1', adesso: T0 }), 5);
+  assert.equal(guadagna(b, 'imparata', { ref: 'Q1', adesso: T0 + 9 * GIORNO }), 0, 'un’opera si impara una volta sola');
+  assert.equal(guadagna(b, 'regalo', {}), 0);
+  assert.ok(b.diario.length <= 40 && b.diario[0].tipo === 'imparata', 'in cima al diario c\u2019è l\u2019ultimo incasso');
+  assert.ok(Object.values(REGOLE).every((r) => r.quanto > 0 && r.testo));
+});
+
+test('monete: una ogni quarto d’ora al bar, e la stessa fonte non paga due volte', () => {
+  const b = nuovaBorsa();
+  let entrate = 0;
+  for (let i = 0; i < MINUTI * 3; i++) entrate += minuto(b, T0);
+  assert.equal(entrate, 3);
+  assert.equal(impronta('Il  Barocco\nnasce a Roma'), impronta('il barocco nasce a roma '));
+  assert.notEqual(impronta('Il Barocco nasce a Roma'), impronta('Il Barocco nasce a Napoli'));
+  const testo = impronta('una fonte lunga');
+  assert.equal(guadagna(b, 'fonte', { ref: testo, adesso: T0 }), 5);
+  assert.equal(guadagna(b, 'fonte', { ref: testo, adesso: T0 + 30 * GIORNO }), 0);
+});
+
+test('monete: quando qualcuno attinge da te si pagano solo le volte nuove', () => {
+  const b = nuovaBorsa();
+  assert.equal(attinte(b, { a: 2, b: 1 }, { a: 'Scheda' }, T0), 9);
+  assert.equal(attinte(b, { a: 2, b: 1 }, {}, T0), 0);
+  assert.equal(attinte(b, { a: 5, b: 0, c: 'tante', d: -3, e: 1.5 }, {}, T0), 9, 'contano solo i numeri interi che crescono');
+  assert.equal(b.monete, 18);
+});
+
+test('flash card: opere complete, immagini presenti, domande con una sola risposta giusta', () => {
+  assert.ok(OPERE.length >= 50);
+  assert.equal(new Set(OPERE.map((o) => o.id)).size, OPERE.length);
+  for (const o of OPERE) {
+    for (const k of ['titolo', 'autore', 'anno', 'secolo', 'movimento', 'museo', 'occhio']) assert.ok(o[k] && o[k].length > 1, `${o.id} senza ${k}`);
+    assert.ok(fs.statSync(new URL(`../assets/opere/${o.id}.webp`, import.meta.url)).size > 2000, `manca l’immagine di ${o.titolo}`);
+  }
+  let seme = 7;
+  const rnd = () => ((seme = (seme * 16807) % 2147483647) - 1) / 2147483646;
+  for (const o of OPERE) {
+    for (const mazzo of ['quadri', 'domande']) {
+      for (let i = 0; i < 12; i++) {
+        const q = domanda(o, mazzo, rnd);
+        assert.equal(q.scelte.length, 4, `${o.titolo}: ${q.testo}`);
+        assert.equal(new Set(q.scelte).size, 4);
+        assert.equal(q.scelte.filter((s) => s === q.giusta).length, 1);
+        if (mazzo === 'quadri') assert.ok(['autore', 'titolo'].includes(q.tipo));
+      }
+    }
+  }
+});
+
+test('flash card: il mazzo ripropone prima quello che non sai', () => {
+  const p = {};
+  const mano = pesca(p, 5, T0);
+  assert.equal(new Set(mano.map((o) => o.id)).size, 5);
+  const [sa, nonSa] = mano;
+  for (let g = 0; g < IMPARATA; g++) segna(p, sa.id, true, T0 + g * GIORNO);
+  assert.ok(p[sa.id].livello >= IMPARATA);
+  assert.equal(segna(p, sa.id, true, T0 + 4 * GIORNO + 1000).imparata, false, 'imparata si dice una volta sola');
+  const q = {};
+  assert.equal(segna(q, 'x', true, T0).imparata, false);
+  segna(q, 'x', true, T0 + 1000);
+  assert.equal(q.x.livello, 1, 'nello stesso giorno il livello sale una volta sola');
+  segna(p, nonSa.id, false, T0);
+  const dopo = pesca(p, 5, T0 + 3600000);
+  assert.ok(dopo.some((o) => o.id === nonSa.id), 'la carta sbagliata torna subito');
+  assert.ok(!dopo.some((o) => o.id === sa.id), 'quella imparata aspetta il suo giorno');
+});
+
+test('modalità idee: dichiara che non è creativa, fa domande e restituisce le parole della persona', () => {
+  assert.match(scintilla.ONESTO, /non sono creativo/);
+  assert.ok(scintilla.vuoleIdee('non ho idee per la tesi'));
+  assert.ok(scintilla.vuoleIdee('mi serve un’idea per un manifesto'));
+  assert.ok(!scintilla.vuoleIdee('chi dipinse la città che sale?'));
+  assert.ok(scintilla.chiedeSeCreativo('ma tu sei creativo?'));
+  assert.ok(scintilla.METODI.length >= 6);
+  let seme = 11;
+  const s = scintilla.nuovaSeduta(() => ((seme = (seme * 16807) % 2147483647) - 1) / 2147483646);
+  const primo = scintilla.rispondi(s, 'una scultura per il cortile');
+  assert.equal(primo.finita, false);
+  assert.match(primo.testo, /altro/);
+  const m1 = s.metodo;
+  scintilla.rispondi(s, 'altro');
+  assert.notEqual(s.metodo, m1, '«altro» cambia metodo');
+  let out;
+  for (let i = 0; i < 6 && !(out && out.finita); i++) out = scintilla.rispondi(s, `risposta ${i}`);
+  assert.equal(out.finita, true);
+  assert.match(out.testo, /risposta 0/);
+  assert.match(out.testo, /Io ho fatto solo le domande/);
+  assert.equal(scintilla.rispondi(scintilla.nuovaSeduta(), 'basta').chiusa, true);
+});
+
+test('il barista sa di non essere creativo e di stare in uno shuttlegrill', () => {
+  const sys = buildMessages({ question: 'dammi un’idea', passages: [], style: '', mood: '' })[0].content;
+  assert.match(sys, /Non sei creativo/);
+  assert.match(sys, /shuttlegrill/);
+});
+
+test('ricevuta d’uso: firmata da chi legge, vale per quella fonte e quel giorno', async () => {
+  const id = await newIdentity();
+  const msg = useMessage('a'.repeat(64), '2026-12-21');
+  const sig = await sign(id.privateKey, msg);
+  assert.equal(await verify(id.pub, msg, sig), true);
+  assert.equal(await verify(id.pub, useMessage('a'.repeat(64), '2026-12-22'), sig), false);
+  assert.equal(await verify(id.pub, useMessage('b'.repeat(64), '2026-12-21'), sig), false);
+});
+
+test('offline: la lista dei file da tenere in memoria combacia con quelli che ci sono', () => {
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const lista = (nome) => JSON.parse(new RegExp(`const ${nome} = (\\[[^\\]]*\\])`).exec(sw)[1].replace(/'/g, '"'));
+  const dir = (d) => fs.readdirSync(new URL(`../assets/${d}/`, import.meta.url)).sort();
+  assert.deepEqual(lista('SPRITE').map((n) => `${n}.webp`).sort(), dir('sprite'));
+  assert.deepEqual(lista('BISCA').sort(), dir('bisca'));
+  assert.deepEqual(lista('OPERE').sort(), OPERE.map((o) => o.id).sort());
+  for (const f of lista('CORE')) if (f !== './') assert.ok(fs.existsSync(new URL(`../${f}`, import.meta.url)), `manca ${f}`);
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const usati = [...html.matchAll(/src="(assets\/[^"]+)"/g)].map((m) => m[1]);
+  const tutti = new Set([...lista('CORE'), ...lista('SPRITE').map((n) => `assets/sprite/${n}.webp`), ...lista('BISCA').map((n) => `assets/bisca/${n}`)]);
+  for (const f of usati) assert.ok(tutti.has(f), `${f} è nella pagina ma non nella memoria offline`);
+  const css = fs.readFileSync(new URL('../scena.css', import.meta.url), 'utf8');
+  for (const m of html.matchAll(/class="ly (s-[a-z0-9-]+)/g)) assert.ok(css.includes(`.${m[1]} {`), `${m[1]} non ha posizione in scena.css`);
 });

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
+import { OPERE } from '../opere.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -63,10 +64,44 @@ const api = (p, opts = {}) => fetch(BASE + p, { ...opts, headers: { 'X-Hive-Key'
 
 // L'interfaccia è la scena: si torna al bar e si toccano gli oggetti.
 async function toBar(page) {
+  if (await page.evaluate(() => document.querySelector('.app').classList.contains('at-den'))) {
+    await page.click('#den-close');
+    await page.waitForTimeout(700);
+  }
   if (await page.evaluate(() => document.querySelector('.app').classList.contains('talking'))) {
     await page.click('#talk-close');
     await page.waitForTimeout(700);
   }
+  if ((await page.getAttribute('#face', 'data-side')) !== 'a') await turn(page, 'a');
+}
+async function turn(page, to) {
+  await page.click(to === 'b' ? '.spot-turn' : '.spot-back');
+  await page.waitForFunction((t) => document.getElementById('face').dataset.side === t && !document.getElementById('face').classList.contains('turning'), to);
+}
+const coins = (page) => page.evaluate(() => Number(document.getElementById('coins').textContent));
+// La risposta giusta della carta sul tavolo: la scheda dell'opera dice tutto.
+async function rightChoice(page) {
+  const title = await page.textContent('#card-title');
+  const o = OPERE.find((x) => x.titolo === title);
+  const good = new Set([o.titolo, o.autore, o.movimento, o.museo, `${o.secolo} secolo`]);
+  const all = await page.locator('.choice').allTextContents();
+  const right = all.filter((t) => good.has(t));
+  assert.equal(right.length, 1, `una sola risposta giusta tra ${all.join(' | ')}`);
+  return { right: right[0], wrong: all.find((t) => !good.has(t)), all };
+}
+async function playHand(page, sbaglia = -1) {
+  await page.click('#deck');
+  for (let i = 0; i < 5; i++) {
+    await page.waitForSelector('#card:not([hidden]):not(.flipped)');
+    const c = await rightChoice(page);
+    assert.equal(c.all.length, 4);
+    await page.getByRole('button', { name: i === sbaglia ? c.wrong : c.right, exact: true }).click();
+    await page.waitForSelector('#card.flipped');
+    assert.equal(await page.locator('.choice.ok').count(), 1);
+    assert.equal(await page.locator('.choice.no').count(), i === sbaglia ? 1 : 0);
+    await page.click('#card-next');
+  }
+  await page.waitForSelector('#deck:not([hidden])');
 }
 const openYou = async (page) => (await toBar(page), page.click('.spot-panel'));
 const openSources = async (page) => (await toBar(page), page.click('.spot-books'));
@@ -196,6 +231,26 @@ await step('Bruno riceve la fonte di Ada e la trova nelle risposte', async () =>
   assert.match(none.text, /Non lo trovo/, 'la fonte privata di Ada non deve essere visibile a Bruno');
 });
 
+await step('quando Bruno attinge da una fonte di Ada, Ada riceve monete; il nodo tiene solo un numero', async () => {
+  const id = (await (await api('/api/chain')).json()).blocks[0].id;
+  const uses = async () => (await (await api('/api/uses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [id] }) })).json()).counts[id] || 0;
+  for (let i = 0; i < 40 && (await uses()) < 1; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await uses(), 1);
+  await ask(bruno.page, 'come usa la luce Caravaggio?');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(await uses(), 1, 'la stessa persona nello stesso giorno conta una volta');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(DATA, 'uses.json'), 'utf8')), { [id]: 1 }, 'sul disco resta solo il numero');
+  const forged = await api('/api/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, reader: 'AAAA', day: new Date().toISOString().slice(0, 10), sig: 'AAAA' }) });
+  assert.equal(forged.status, 400);
+  const prima = await coins(ada.page);
+  await ada.page.reload();
+  await ada.page.waitForFunction((n) => Number(document.getElementById('coins').textContent) === n + 3, prima);
+  await ada.page.reload();
+  await ada.page.waitForFunction(() => /blocco 1/.test(document.getElementById('status').textContent));
+  await ada.page.waitForTimeout(400);
+  assert.equal(await coins(ada.page), prima + 3, 'le stesse volte non pagano due volte');
+});
+
 await step('contenuto ostile condiviso: resta testo, non esegue nulla', async () => {
   await addSource(ada.page, { title: '<img src=x onerror="window.__xss=1">', text: '<script>window.__xss=2</script> Il Rococò preferisce linee curve e colori chiari.', share: true });
   await bruno.page.reload();
@@ -255,7 +310,7 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await toBar(p);
   const labelled = await p.evaluate(() =>
     [...document.querySelectorAll('.stage button')].filter((b) => !b.classList.contains('spot') && b.textContent.trim()).length +
-    [...document.querySelectorAll('.app > :not(.stage):not(.room)')].length
+    [...document.querySelectorAll('.app > :not(.stage):not(.room):not(.den):not(.hud)')].length
   );
   assert.equal(labelled, 0, 'nel bar ci sono solo la scena e i suoi oggetti');
   await p.mouse.click(8, 8); // un tocco sul vuoto fa brillare gli oggetti
@@ -265,8 +320,126 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await p.waitForSelector('#sheet-history[open]');
   assert.ok((await p.locator('#history-list .title').allTextContents()).some((t) => t.includes('Caravaggio')));
   await p.click('#sheet-history [data-close]');
-  const [file] = await Promise.all([p.waitForEvent('download'), p.click('.spot-till')]);
+  // la cassa: quante monete hai, come si guadagnano, e l'archivio da scaricare
+  await p.click('.spot-till');
+  await p.waitForSelector('#sheet-till[open]');
+  assert.equal(Number(await p.textContent('#till-coins')), await coins(p));
+  assert.ok((await p.locator('#till-rules li').count()) >= 10);
+  assert.ok((await p.locator('#till-log li .title').allTextContents()).some((t) => /domanda al barista/.test(t)));
+  await shot(p, '9-cassa');
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('#till-download')]);
   assert.equal(file.suggestedFilename(), 'alveare-archivio.json');
+  await p.click('#sheet-till [data-close]');
+});
+
+await step('la stanza è a livelli e gira: dall\u2019altra parte ci sono i tavoli', async () => {
+  const p = bruno.page;
+  await toBar(p);
+  const livelli = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
+  assert.ok(livelli.length >= 30 && livelli.every(Boolean), 'tutti i livelli sono caricati');
+  // un solo barista visibile nella stanza
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa')].filter((i) => getComputedStyle(i).opacity > 0.5).length), 1);
+  // i livelli vicini si spostano più di quelli lontani
+  const z = await p.evaluate(() => ['.s-stanza', '.s-banco', '.s-tavolino', '.s-lampada1'].map((c) => Number(getComputedStyle(document.querySelector(c)).getPropertyValue('--z'))));
+  assert.deepEqual([...z].sort((a, b) => a - b), z);
+  await turn(p, 'b');
+  assert.equal(await p.locator('.side-a').isVisible(), false);
+  assert.equal(await p.locator('.side-b').isVisible(), true);
+  await shot(p, '13-retro');
+  await p.mouse.click(8, 8);
+  assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('hints')));
+  await shot(p, '14-retro-contorni');
+  // si gira anche trascinando di lato, e il trascinamento non apre niente
+  await p.mouse.move(300, 420);
+  await p.mouse.down();
+  await p.mouse.move(120, 430, { steps: 4 });
+  await p.mouse.up();
+  await p.waitForFunction(() => document.getElementById('face').dataset.side === 'a' && !document.getElementById('face').classList.contains('turning'));
+  assert.equal(await p.locator('dialog[open]').count(), 0);
+  assert.equal(await p.evaluate(() => document.querySelector('.app').className.trim()), 'app');
+  await p.waitForTimeout(450); // il tocco subito dopo un trascinamento viene ignorato apposta
+});
+
+await step('la bisca di Zio Tris: cinque opere da riconoscere, monete solo se le sai', async () => {
+  const p = bruno.page;
+  await toBar(p);
+  await turn(p, 'b');
+  const prima = await coins(p);
+  await p.click('.spot-den');
+  await p.waitForFunction(() => document.querySelector('.app').classList.contains('at-den'));
+  assert.match(await p.textContent('#den-say'), /Tris|nipote/);
+  await shot(p, '15-bisca');
+  // una mano intera, tutta giusta: 5 carte da 2 monete, più 5 per la mano perfetta
+  await p.click('#deck');
+  await p.waitForSelector('#card:not([hidden])');
+  await p.waitForFunction(() => document.getElementById('card-img').naturalWidth > 0);
+  assert.match(await p.getAttribute('#card-img', 'src'), /assets\/opere\/Q\d+\.webp/);
+  await shot(p, '16-carta');
+  const c = await rightChoice(p);
+  await p.getByRole('button', { name: c.right, exact: true }).click();
+  await p.waitForSelector('#card.flipped');
+  await shot(p, '17-girata');
+  await p.click('#card-next');
+  for (let i = 1; i < 5; i++) {
+    await p.waitForSelector('#card:not([hidden]):not(.flipped)');
+    await p.getByRole('button', { name: (await rightChoice(p)).right, exact: true }).click();
+    await p.waitForSelector('#card.flipped');
+    await p.click('#card-next');
+  }
+  await p.waitForSelector('#deck:not([hidden])');
+  assert.match(await p.textContent('#den-say'), /Cinque su cinque/);
+  assert.equal(await coins(p), prima + 15);
+  // una mano con un errore: niente premio per la mano, e la carta sbagliata non paga
+  const dopo = await coins(p);
+  await playHand(p, 2);
+  assert.match(await p.textContent('#den-say'), /4 su 5/);
+  assert.ok((await coins(p)) - dopo <= 8, 'quattro carte al massimo, niente premio');
+  await p.click('#den-close');
+  await p.waitForFunction(() => !document.querySelector('.app').classList.contains('at-den'));
+});
+
+await step('il quiz del Prof. Latta: domande scritte, stesse regole', async () => {
+  const p = bruno.page;
+  const prima = await coins(p);
+  await p.waitForTimeout(600);
+  await p.click('.spot-quiz');
+  await p.waitForFunction(() => document.querySelector('.app').classList.contains('at-den'));
+  assert.equal(await p.getAttribute('#den', 'data-host'), 'robot');
+  assert.match(await p.textContent('#den-say'), /Latta|viaggiatore|artista/);
+  await shot(p, '18-quiz');
+  await playHand(p);
+  assert.equal(await coins(p), prima + 5 * 3 + 5);
+  await p.click('#den-close');
+  await p.waitForFunction(() => !document.querySelector('.app').classList.contains('at-den'));
+});
+
+await step('il globo delle idee: il barista dice che non è creativo e dà un metodo, non un\u2019idea', async () => {
+  const p = bruno.page;
+  const prima = await coins(p);
+  const calls = llmCalls.length;
+  await p.waitForTimeout(600);
+  await p.click('.spot-spark');
+  await p.waitForFunction(() => document.querySelector('.app').classList.contains('talking'));
+  assert.match(await p.locator('.turn .a').last().textContent(), /non sono creativo/);
+  const say = async (t) => {
+    const n = await p.locator('.turn').count();
+    await p.fill('#q', t);
+    await p.press('#q', 'Enter');
+    await p.waitForFunction((k) => document.querySelectorAll('.turn').length > k, n);
+    return p.locator('.turn .a').last().textContent();
+  };
+  const metodo = await say('una scultura per il cortile dell\u2019accademia');
+  assert.match(metodo, /SCAMPER|vincolo|Binomio|rovescio|getto|sguardo|cappelli/i);
+  await shot(p, '19-idee');
+  let ultimo = metodo;
+  for (let i = 0; i < 8 && !/tirato fuori tu/.test(ultimo); i++) ultimo = await say(`risposta numero ${i}: la faccio di sale`);
+  assert.match(ultimo, /tirato fuori tu/);
+  assert.match(ultimo, /la faccio di sale/, 'alla fine tornano le parole della persona, non idee del barista');
+  assert.equal(await coins(p), prima + 3);
+  assert.equal(llmCalls.length, calls, 'il metodo non passa dal modello');
+  assert.equal(await p.getAttribute('#q', 'placeholder'), 'Chiedi');
+  const onesto = await ask(p, 'ma tu sei creativo?');
+  assert.match(onesto.text, /non sono creativo/);
 });
 
 await step('il delfino racconta curiosità e, se resti fermo, i contorni si accendono', async () => {
@@ -296,7 +469,8 @@ await step('Ada ritira la fonte: sparisce dal nodo e da Bruno, la catena resta v
   assert.equal(chain.blocks[2].type, 'del');
   assert.equal(Object.values(chain.cells).some((c) => c.title === 'Scheda Barocco'), false);
   const onDisk = fs.readFileSync(path.join(DATA, 'chain.jsonl'), 'utf8');
-  assert.doesNotMatch(onDisk, /Barocco|ada|Caravaggio/);
+  // nella catena restano solo impronte e firme: niente testo, titoli o nomi (le impronte sono esadecimali: «ada» da solo può capitarci per caso)
+  assert.doesNotMatch(onDisk, /Barocco|Caravaggio|chiaroscuro|"ada"|"nick"|"title"|"text"/);
   assert.equal(fs.readdirSync(path.join(DATA, 'cells')).length, 1);
   await bruno.page.reload();
   await bruno.page.waitForFunction(() => /blocco 3/.test(document.getElementById('status').textContent));
@@ -311,6 +485,24 @@ await step('chi non è l\u2019autore non può ritirare un contributo', async () 
   const res = await api('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, author: 'AAAA', at: Date.now(), sig: 'AAAA' }) });
   assert.equal(res.status, 404);
   assert.equal((await (await api('/api/chain')).json()).head.n, 3);
+});
+
+await step('le monete: una conoscenza caricata paga una volta, e il conto resta sul dispositivo', async () => {
+  const lunga = 'Il Barocco nasce a Roma all\u2019inizio del Seicento. ' + 'Bernini scolpisce il marmo come se fosse carne e stoffa, e mette la luce vera dentro la scena. '.repeat(3);
+  const prima = await coins(ada.page);
+  await addSource(ada.page, { title: 'Appunti sul Barocco', text: lunga });
+  assert.equal(await coins(ada.page), prima + 5);
+  await addSource(ada.page, { title: 'Appunti sul Barocco, di nuovo', text: lunga });
+  assert.equal(await coins(ada.page), prima + 5, 'lo stesso testo non paga due volte');
+  await addSource(ada.page, { title: 'Corta', text: 'Due parole.' });
+  assert.equal(await coins(ada.page), prima + 5, 'una fonte quasi vuota non paga');
+  const ritirata = (await (await api('/api/chain')).json()).blocks[0].id;
+  assert.equal(ritirata in JSON.parse(fs.readFileSync(path.join(DATA, 'uses.json'), 'utf8')), false, 'ritirata la fonte, sparisce anche il suo contatore');
+  const borsa = await ada.page.evaluate(() => new Promise((res) => {
+    const r = indexedDB.open('alveare');
+    r.onsuccess = () => (r.result.transaction('kv').objectStore('kv').get('borsa').onsuccess = (e) => res(e.target.result));
+  }));
+  assert.equal(borsa.monete, await coins(ada.page), 'il conto è salvato sul dispositivo');
 });
 
 await step('una catena manomessa viene scoperta dal telefono', async () => {

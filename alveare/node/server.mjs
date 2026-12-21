@@ -10,14 +10,17 @@
 //   3. fa le ricerche sul web al posto dei telefoni (SearXNG se c'è, altrimenti Wikipedia);
 //   4. passa le domande a un modello più grande che gira su questo PC (Ollama, llama.cpp, LM Studio).
 //
-// Non salva domande, ricerche o indirizzi IP.
+//   5. conta quante volte un contributo è servito a qualcuno (per le monete di chi l'ha condiviso).
+//
+// Non salva domande, ricerche o indirizzi IP. Del punto 5 resta solo un numero per contributo:
+// non chi l'ha usato, né per quale domanda.
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { timingSafeEqual } from 'node:crypto';
-import { GENESIS, blockHash, cellId, verifyCell, verify, delMessage } from '../chain.js';
+import { timingSafeEqual, createHmac, randomBytes } from 'node:crypto';
+import { GENESIS, blockHash, cellId, verifyCell, verify, delMessage, useMessage } from '../chain.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -101,7 +104,38 @@ async function remove(id) {
     fs.unlinkSync(cellFile(id));
   } catch {}
   alive.delete(id);
+  if (uses[id]) {
+    delete uses[id];
+    saveUses();
+  }
   return appendBlock({ type: 'del', id, at: Date.now() });
+}
+
+// ---- quante volte un contributo è servito ------------------------------
+// Su disco resta solo { id: numero }. Per non contare due volte la stessa persona nello stesso giorno
+// si tiene in memoria un'impronta (non la chiave) che sparisce a mezzanotte o al riavvio.
+const USES_FILE = path.join(DATA, 'uses.json');
+let uses = {};
+try {
+  uses = JSON.parse(fs.readFileSync(USES_FILE, 'utf8'));
+} catch {}
+const saveUses = () => fs.writeFileSync(USES_FILE, JSON.stringify(uses));
+const USE_SALT = randomBytes(16);
+const seenUses = new Set();
+let seenDay = '';
+const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
+function countUse(id, reader, day) {
+  const today = dayOf(Date.now());
+  if (seenDay !== today) {
+    seenUses.clear();
+    seenDay = today;
+  }
+  const mark = createHmac('sha256', USE_SALT).update(`${reader}:${id}:${day}`).digest('base64');
+  if (seenUses.has(mark) || seenUses.size > 200000) return false;
+  seenUses.add(mark);
+  uses[id] = (uses[id] || 0) + 1;
+  saveUses();
+  return true;
 }
 
 // ---- utilità HTTP ------------------------------------------------------
@@ -265,6 +299,29 @@ async function api(req, res, url) {
     if (!(await verify(author, delMessage(id, at), sig))) return send(res, 400, { error: 'Firma non valida.' });
     const block = await remove(id);
     return send(res, 200, { id, n: block.n });
+  }
+
+  if (route === 'POST /api/use') {
+    const { id, reader, day, sig } = await readJson(req);
+    if (!isStr(id, 64) || !/^[0-9a-f]{64}$/.test(id) || !isStr(reader, 100) || !isStr(day, 10) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !isStr(sig, 200)) {
+      return send(res, 400, { error: 'Richiesta non valida.' });
+    }
+    // il giorno è quello del telefono: può differire di un fuso, non di più
+    const near = [-1, 0, 1].map((d) => dayOf(Date.now() + d * 86400000));
+    if (!near.includes(day)) return send(res, 400, { error: 'Richiesta scaduta: controlla l\u2019orologio del dispositivo.' });
+    const cell = alive.has(id) ? readCell(id) : null;
+    if (!cell) return send(res, 404, { error: 'Contributo non trovato.' });
+    if (cell.author === reader) return send(res, 200, { counted: false }); // le proprie fonti non pagano
+    if (!(await verify(reader, useMessage(id, day), sig))) return send(res, 400, { error: 'Firma non valida.' });
+    return send(res, 200, { counted: countUse(id, reader, day) });
+  }
+
+  if (route === 'POST /api/uses') {
+    const { ids } = await readJson(req);
+    if (!Array.isArray(ids) || ids.length > 200) return send(res, 400, { error: 'Richiesta non valida.' });
+    const counts = {};
+    for (const id of ids) if (typeof id === 'string' && alive.has(id) && uses[id]) counts[id] = uses[id];
+    return send(res, 200, { counts });
   }
 
   if (route === 'GET /api/search') {

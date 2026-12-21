@@ -1,12 +1,12 @@
 {
-  "name": "Alveare",
-  "short_name": "Alveare",
-  "description": "Risposte dalle tue fonti e da quelle condivise, sul tuo telefono.",
+  "name": "Bar 3000",
+  "short_name": "Bar 3000",
+  "description": "Lo shuttlegrill degli artisti: risposte dalle tue fonti e da quelle condivise, sul tuo telefono.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf8f3",
-  "theme_color": "#faf8f3",
+  "background_color": "#0b0d1c",
+  "theme_color": "#0b0d1c",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
