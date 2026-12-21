@@ -1,0 +1,26 @@
+# Controllo automatico: a ogni modifica rilancia tutte le prove. Se qualcosa si rompe, GitHub avvisa.
+name: Prove
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Controllo della sintassi
+        run: for f in alveare/*.js alveare/node/*.mjs alveare/test/*.mjs; do node --check "$f"; done
+      - name: Prove delle parti interne
+        run: node --test alveare/test/unit.mjs
+      - name: Browser per le prove
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: App intera nel browser
+        run: node alveare/test/e2e.mjs

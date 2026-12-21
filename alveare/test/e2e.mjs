@@ -123,7 +123,7 @@ async function ask(page, question) {
 
 const shot = async (page, name) => {
   if (!SHOTS) return;
-  await page.waitForTimeout(450); // aspetta la fine delle animazioni
+  await page.waitForTimeout(1200); // aspetta la fine delle animazioni
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 };
 
@@ -262,6 +262,21 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await p.click('#sheet-history [data-close]');
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('.spot-till')]);
   assert.equal(file.suggestedFilename(), 'alveare-archivio.json');
+});
+
+await step('il delfino racconta curiosità e, se resti fermo, i contorni si accendono', async () => {
+  const p = bruno.page;
+  await toBar(p);
+  await p.click('.spot-dolphin');
+  const first = await p.textContent('#curio-text');
+  assert.ok(first.length > 30);
+  await shot(p, '11-delfino');
+  await p.click('.spot-dolphin');
+  assert.notEqual(await p.textContent('#curio-text'), first);
+  await p.mouse.click(8, 8);
+  assert.equal(await p.locator('#curio').isVisible(), false);
+  await p.waitForFunction(() => document.getElementById('face').classList.contains('hints'), null, { timeout: 12000 });
+  await shot(p, '12-contorni');
 });
 
 await step('Ada ritira la fonte: sparisce dal nodo e da Bruno, la catena resta valida', async () => {

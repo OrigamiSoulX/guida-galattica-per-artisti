@@ -16,7 +16,8 @@ gli altri hanno **condiviso nell'alveare**, e dice sempre da dove l'ha saputo. P
   Nella catena non ci sono testi, nomi o chiavi: solo impronte. Un contributo ritirato si cancella davvero.
 - **Barista che reagisce:** ascolta, cerca, festeggia, ammette quando non sa, e ti porge una tazza se scrivi che sei in ansia. Le animazioni si possono fermare.
 - **Al banco:** quando fai una domanda la scena si avvicina e ti siedi di fronte al barista, con la sua risposta accanto. «Torna al bar» riporta alla vista dall'alto.
-- **Nessun pulsante:** l'interfaccia è la scena. Gli oggetti si illuminano e mostrano un piccolo titolo: la libreria apre l'archivio, la bacheca di sughero la cronologia, il quadro elettrico le impostazioni (e dove cerca il barista), l'insegna al neon l'alveare, la cassa scarica l'archivio. Toccando il barista ci si siede al banco. Un tocco sul vuoto fa brillare gli oggetti per un momento.
+- **Il bar è l'interfaccia:** un bar di alieni, senza pulsanti né scritte. Se resti fermo si accendono i contorni di ciò che si può toccare: libreria (archivio), bacheca (cronologia), pannello dei comandi (impostazioni), insegna al neon (alveare), registratore di cassa (scarica l'archivio), il barista (ci si siede al banco) e il delfino (curiosità sull'arte, scritte e controllate a mano in `curios.js`).
+- **Se qualcosa si rompe**, l'app lo dice a schermo; niente viene spedito fuori dal telefono.
 
 ## Provarlo
 
@@ -53,6 +54,8 @@ Non aprire mai la porta del nodo su internet.
 Amministrazione, con `Authorization: Bearer <ADMIN_TOKEN>`: `GET /api/admin/pending`, `POST /api/admin/approve`, `/reject`, `/remove` con `{"id": "…"}`.
 
 ## Prove
+
+Partono da sole a ogni modifica su GitHub (`.github/workflows/prove.yml`).
 
 ```bash
 node --test test/unit.mjs   # ricerca, stile, catena

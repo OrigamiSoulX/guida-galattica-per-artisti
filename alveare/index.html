@@ -21,7 +21,7 @@
       <div class="scene">
         <div class="photo">
           <div class="art">
-          <img class="base" src="assets/bar.webp" alt="Un bar di notte visto dall'alto, con il barista dietro il banco" width="1376" height="768">
+          <img class="base" src="assets/bar.webp" alt="Un bar di alieni visto dall'alto: il barista dietro il banco, un delfino al tavolino" width="768" height="1376">
           <img class="pose" data-pose="listen" src="assets/barista-listen.webp" alt="">
           <img class="pose" data-pose="think" src="assets/barista-think.webp" alt="">
           <img class="pose" data-pose="happy" src="assets/barista-happy.webp" alt="">
@@ -29,12 +29,26 @@
           <img class="pose" data-pose="care" src="assets/barista-care.webp" alt="">
           <span class="glow"></span>
           </div>
-          <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"><span>Archivio</span></button>
-          <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"><span>Cronologia</span></button>
-          <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"><span>Impostazioni</span></button>
-          <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"><span>Alveare</span></button>
-          <button class="spot spot-till" type="button" data-act="download" aria-label="Scarica l'archivio"><span>Scarica</span></button>
-          <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"><span>Barista</span></button>
+          <svg class="outlines" viewBox="0 0 768 1376" aria-hidden="true">
+            <path data-for="sources" d="M3 392 L118 346 L138 382 L132 800 L92 842 L86 690 L3 660 Z"/>
+            <path data-for="history" d="M124 438 L264 366 L268 566 L127 648 Z"/>
+            <path data-for="you" d="M284 462 L398 408 L408 650 L332 724 L284 698 Z"/>
+            <path data-for="hive" d="M188 242 L356 164 L360 276 L194 358 Z"/>
+            <path data-for="download" d="M420 688 L476 664 L528 736 L522 762 L466 792 L420 764 Z"/>
+            <path data-for="talk" d="M528 650 L578 555 L598 515 L662 522 L692 570 L678 640 L716 700 L705 815 L650 850 L560 815 L540 750 L522 715 Z"/>
+            <path data-for="curio" d="M100 940 L142 862 L205 838 L262 878 L228 915 L256 990 L240 1070 L268 1122 L210 1132 L190 1108 L118 1052 L94 995 Z"/>
+          </svg>
+          <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
+          <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
+          <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"></button>
+          <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"></button>
+          <button class="spot spot-till" type="button" data-act="download" aria-label="Scarica l'archivio"></button>
+          <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"></button>
+          <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità al delfino"></button>
+          <div id="curio" class="curio" role="status" hidden>
+            <p id="curio-when" class="curio-when"></p>
+            <p id="curio-text" class="curio-text"></p>
+          </div>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { kv, sources, wipe } from './db.js';
 import { Index, chunkText, sanitize } from './search.js';
 import { learnStyle, styleInstruction, describeStyle, detectMood } from './style.js';
 import { createCinema } from './cinema.js';
+import { nextCurio } from './curios.js';
 import * as hive from './hive.js';
 import * as llm from './llm.js';
 import { searchWeb, hostOf } from './web.js';
@@ -536,12 +537,36 @@ function talk(on) {
   if (!on) $('thread').scrollTop = $('thread').scrollHeight;
 }
 
+// Se resti fermo per un po', i contorni degli oggetti si accendono: così si capisce cosa si può toccare.
 let hintTimer = 0;
+let idleTimer = 0;
 function hint() {
-  face.wake();
   $('face').classList.add('hints');
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => $('face').classList.remove('hints'), 3200);
+  hintTimer = setTimeout(() => $('face').classList.remove('hints'), 3600);
+}
+function restartIdle(first) {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    const busy = document.querySelector('.app').classList.contains('talking') || document.querySelector('dialog[open]') || !$('curio').hidden;
+    if (!busy && !document.hidden) hint();
+    restartIdle(false);
+  }, first ? 7000 : 24000);
+}
+
+// Il delfino: una curiosità sull'arte a ogni tocco.
+let lastCurio = -1;
+function curio() {
+  const c = nextCurio(lastCurio);
+  lastCurio = c.index;
+  const box = $('curio');
+  $('curio-when').textContent = c.when;
+  $('curio-text').textContent = c.text;
+  box.hidden = false;
+  box.classList.remove('pop');
+  void box.offsetWidth; // fa ripartire l'animazione
+  box.classList.add('pop');
+  if (navigator.vibrate) navigator.vibrate(8);
 }
 
 // Zoom della scena verso un oggetto mentre la sua scheda è aperta.
@@ -596,6 +621,7 @@ const ACTIONS = {
     $('node-url').scrollIntoView({ block: 'center' });
   },
   download: downloadArchive,
+  curio,
   talk: () => {
     talk(true);
     $('q').focus();
@@ -629,8 +655,13 @@ function wire() {
       ACTIONS[spot.dataset.act]();
     });
   }
-  // Un tocco sul vuoto fa brillare per un momento gli oggetti che si possono usare.
-  $('face').addEventListener('click', hint);
+  // Un tocco sul vuoto chiude la curiosità del delfino, oppure accende i contorni degli oggetti.
+  $('face').addEventListener('click', () => {
+    face.wake();
+    if (!$('curio').hidden) $('curio').hidden = true;
+    else hint();
+  });
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => restartIdle(true), { passive: true });
   $('archive-download').addEventListener('click', downloadArchive);
   $('history-clear').addEventListener('click', async () => {
     state.thread = [];
@@ -732,6 +763,21 @@ function wire() {
   setInterval(() => !document.hidden && doSync(), 90000);
 }
 
+// ---- errori ------------------------------------------------------------
+// Se qualcosa si rompe, lo si dice. Niente viene spedito fuori dal telefono.
+let complained = false;
+function oops(what) {
+  console.error('Alveare:', what);
+  if (complained) return;
+  complained = true;
+  $('curio-when').textContent = 'Guasto al bar';
+  $('curio-text').textContent = 'Qualcosa è andato storto. Ricarica la pagina: le tue fonti restano sul telefono.';
+  $('curio').hidden = false;
+  face.pulse('unsure', 4000);
+}
+addEventListener('error', (e) => oops(e.message || e.error));
+addEventListener('unhandledrejection', (e) => oops(e.reason));
+
 // ---- avvio -------------------------------------------------------------
 async function start() {
   wire();
@@ -747,7 +793,7 @@ async function start() {
   renderThread();
   renderStatus();
 
-  setTimeout(hint, 900); // all'apertura gli oggetti si presentano da soli
+  restartIdle(true);
 
   state.identity = await hive.getIdentity();
   state.node = await hive.detectLocalNode();

@@ -6,6 +6,7 @@ import { Index, chunkText, tokenize, sanitize, bestSentences } from '../search.j
 import { learnStyle, styleInstruction, describeStyle, detectMood, stripFiller } from '../style.js';
 import { GENESIS, newIdentity, signCell, verifyCell, cellId, blockHash, checkBlock, checkCell } from '../chain.js';
 import { buildMessages, cleanOutput, extractive } from '../llm.js';
+import { CURIOS, nextCurio } from '../curios.js';
 
 test('i brani restano entro la misura e non perdono testo', () => {
   const text = Array.from({ length: 40 }, (_, i) => `Frase numero ${i} sul Futurismo e il dinamismo.`).join(' ');
@@ -121,4 +122,15 @@ test('catena: firma, impronta e manomissioni', async () => {
   assert.notEqual(await cellId(twin), id);
   // Nel blocco non c'è nessun dato della persona.
   assert.deepEqual(Object.keys(b1).sort(), ['at', 'hash', 'id', 'n', 'prev', 'type']);
+});
+
+test('le curiosità del delfino sono complete e non si ripetono due volte di fila', () => {
+  assert.ok(CURIOS.length >= 25);
+  assert.ok(CURIOS.every((c) => c.when && c.text.length > 30));
+  let last = -1;
+  for (let i = 0; i < 300; i++) {
+    const c = nextCurio(last);
+    assert.notEqual(c.index, last);
+    last = c.index;
+  }
 });

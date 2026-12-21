@@ -45,38 +45,41 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.app { position: fixed; inset: 0; overflow: hidden; }
+.app { position: fixed; inset: 0; overflow: clip; }
 
 /* ---- la scena è tutta l'interfaccia ---- */
 .stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: radial-gradient(80% 60% at 50% 50%, #1a1420, #0b0908 75%);
+  background: #0b0d1c;
   transition: opacity 0.4s ease, transform 0.5s ease;
-  transform-origin: 62% 46%;
+  transform-origin: 74% 50%;
+  
 }
 /* L'immagine è larga più dello schermo stretto: così la stanza lo riempie e i bordi scuri restano fuori. */
 .scene {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(128vw, 168dvh);
-  transform: translate(-54%, -52%);
+  width: min(108vw, 55.81dvh);
+  transform: translate(-50%, -50%);
   line-height: 0;
+  animation: arrive 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
 }
+@keyframes arrive { from { opacity: 0; transform: translate(-50%, -46%) scale(1.18); } }
 .photo { position: relative; transform-origin: 50% 50%; }
 /* solo l'immagine respira: gli oggetti restano fermi sotto il dito */
 .art { position: relative; transition: filter 1.2s ease; animation: breathe 9s ease-in-out infinite; }
 .photo .base { display: block; width: 100%; height: auto; }
 .photo .pose {
   position: absolute;
-  left: 52.035%;
-  top: 19.531%;
-  width: 28.198%;
-  height: 46.875%;
+  left: 46.875%;
+  top: 32.703%;
+  width: 50.781%;
+  height: 34.884%;
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.3s ease;
   pointer-events: none;
 }
 .stage[data-state='listen'] .pose[data-pose='listen'],
@@ -89,8 +92,9 @@ button { cursor: pointer; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(22% 30% at 61% 22%, rgb(255 190 110 / 0.22), transparent 70%),
-    radial-gradient(18% 26% at 70% 28%, rgb(255 170 80 / 0.18), transparent 70%);
+    radial-gradient(26% 14% at 36% 19%, rgb(255 180 60 / 0.3), transparent 70%),
+    radial-gradient(16% 9% at 74% 33%, rgb(255 190 110 / 0.3), transparent 70%),
+    radial-gradient(16% 9% at 93% 38%, rgb(255 190 110 / 0.26), transparent 70%);
   mix-blend-mode: screen;
   animation: flicker 5.5s steps(1, end) infinite;
   pointer-events: none;
@@ -111,64 +115,83 @@ button { cursor: pointer; }
 .stage.still .art, .stage.still .glow { animation: none; }
 .stage.still .pose, .stage.still .art { transition: none; }
 
-/* Oggetti: nessun pulsante disegnato. Si illuminano, e mostrano un piccolo titolo. */
-.spot {
-  position: absolute;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 40%;
-  background: radial-gradient(closest-side, rgb(255 210 140 / 0.8), rgb(255 179 71 / 0.3) 60%, transparent);
-  line-height: 1.2;
+/* Oggetti: nessun pulsante disegnato e nessuna scritta. Se ne accende il contorno. */
+.spot { position: absolute; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 30%; background: none; }
+.spot:focus-visible { outline: none; }
+.spot-books { left: 0; top: 26%; width: 18%; height: 35%; }
+.spot-board { left: 17%; top: 27.5%; width: 18%; height: 19%; }
+.spot-panel { left: 37%; top: 30%; width: 16.5%; height: 22%; }
+.spot-neon { left: 24.5%; top: 12%; width: 22.5%; height: 14%; }
+.spot-till { left: 54.5%; top: 48.5%; width: 14%; height: 9%; }
+.spot-barista { left: 70%; top: 37.5%; width: 22%; height: 24%; }
+.spot-dolphin { left: 12.5%; top: 61%; width: 23%; height: 21%; }
+
+.outlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.outlines path {
+  fill: rgb(255 214 130 / 0.1);
+  stroke: #ffe3a1;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 18 12;
+  filter: drop-shadow(0 0 7px #ffb347);
   opacity: 0;
-  transition: opacity 0.35s ease;
-  mix-blend-mode: screen;
+  transition: opacity 0.4s ease;
 }
-.spot:hover, .spot:focus-visible, .stage.hints .spot { opacity: 1; }
-.stage.hints .spot { animation: shine 1.6s ease-in-out infinite; }
-.spot:not(:hover):not(:focus-visible) span { opacity: 0; transition: opacity 0.3s; }
-.stage.hints .spot span { opacity: 1 !important; }
-@keyframes shine { 50% { opacity: 0.55; } }
-.spot span {
+.stage.hints .outlines path { opacity: 1; animation: march 1.2s linear infinite, swell 1.8s ease-in-out infinite; }
+.stage.hints .outlines path:nth-child(2) { animation-delay: 0s, 0.15s; }
+.stage.hints .outlines path:nth-child(3) { animation-delay: 0s, 0.3s; }
+.stage.hints .outlines path:nth-child(4) { animation-delay: 0s, 0.45s; }
+.stage.hints .outlines path:nth-child(5) { animation-delay: 0s, 0.6s; }
+.stage.hints .outlines path:nth-child(6) { animation-delay: 0s, 0.75s; }
+.stage.hints .outlines path:nth-child(7) { animation-delay: 0s, 0.9s; }
+@keyframes march { to { stroke-dashoffset: -60; } }
+@keyframes swell { 50% { opacity: 0.45; stroke-width: 7; } }
+.photo:has(.spot-books:is(:hover, :focus-visible)) [data-for='sources'],
+.photo:has(.spot-board:is(:hover, :focus-visible)) [data-for='history'],
+.photo:has(.spot-panel:is(:hover, :focus-visible)) [data-for='you'],
+.photo:has(.spot-neon:is(:hover, :focus-visible)) [data-for='hive'],
+.photo:has(.spot-till:is(:hover, :focus-visible)) [data-for='download'],
+.photo:has(.spot-barista:is(:hover, :focus-visible)) [data-for='talk'],
+.photo:has(.spot-dolphin:is(:hover, :focus-visible)) [data-for='curio'] { opacity: 1; }
+
+/* la curiosità del delfino esce come un fumetto */
+.curio {
   position: absolute;
-  left: 50%;
-  top: -6px;
-  transform: translate(-50%, -100%);
-  padding: 2px 8px;
-  border-radius: 3px;
-  background: rgb(10 8 6 / 0.82);
-  color: #f4ead2;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  mix-blend-mode: normal;
-  pointer-events: none;
+  left: 7%;
+  bottom: 41%;
+  width: 66%;
+  max-width: 320px;
+  padding: 12px 14px;
+  border: 3px solid #14111c;
+  border-radius: 20px 20px 20px 4px;
+  background: #f3ecda;
+  color: #221c2b;
+  line-height: 1.4;
+  box-shadow: 5px 6px 0 rgb(0 0 0 / 0.45);
+  transform-origin: 8% 100%;
+  z-index: 3;
 }
-.spot-books { left: 16%; top: 33%; width: 9%; height: 36%; }
-.spot-board { left: 28%; top: 21%; width: 8%; height: 12%; }
-.spot-panel { left: 41%; top: 12%; width: 6%; height: 14%; }
-.spot-neon { left: 69.5%; top: 18%; width: 10%; height: 13%; }
-.spot-till { left: 69%; top: 53%; width: 8%; height: 12%; }
-.spot-barista { left: 61%; top: 33%; width: 8%; height: 24%; }
-.spot-books span { top: 30%; left: 0; transform: translate(0, -100%); }
-.spot-barista span { top: auto; bottom: -4px; transform: translate(-50%, 100%); }
-.spot-till span { top: auto; bottom: -6px; transform: translate(-50%, 100%); }
+.curio[hidden] { display: none; }
+.curio p { margin: 0; }
+.curio-when { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8a3f8f; }
+.curio-text { font-size: 15px; margin-top: 4px !important; }
+.curio.pop { animation: pop 0.45s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+@keyframes pop { from { opacity: 0; transform: scale(0.3) rotate(-8deg); } }
 
 /* zoom sull'oggetto mentre la sua scheda è aperta */
 .stage[data-zoom] .art { animation: none; }
-.photo { transition: transform 0.45s cubic-bezier(0.3, 0.9, 0.3, 1); }
-.stage[data-zoom='books'] .photo { transform: scale(2.2); transform-origin: 19% 50%; }
-.stage[data-zoom='board'] .photo { transform: scale(2.6); transform-origin: 33% 30%; }
-.stage[data-zoom='panel'] .photo { transform: scale(2.8); transform-origin: 46% 20%; }
-.stage[data-zoom='neon'] .photo { transform: scale(2.4); transform-origin: 74% 24%; }
-.stage[data-zoom] .spot { display: none; }
+.photo { transition: transform 0.55s cubic-bezier(0.3, 1.1, 0.3, 1); }
+.stage[data-zoom='books'] .photo { transform: scale(2); transform-origin: 6% 44%; }
+.stage[data-zoom='board'] .photo { transform: scale(2.4); transform-origin: 25% 37%; }
+.stage[data-zoom='panel'] .photo { transform: scale(2.4); transform-origin: 45% 41%; }
+.stage[data-zoom='neon'] .photo { transform: scale(2.4); transform-origin: 36% 19%; }
+.stage[data-zoom] :is(.spot, .outlines, .curio) { display: none; }
 
 /* ---- al banco: il barista in primo piano, la risposta accanto ---- */
-.app.talking .stage { opacity: 0; transform: scale(2.4); pointer-events: none; }
+.app.talking .stage { opacity: 0; transform: scale(2.6); pointer-events: none; }
 .room {
+  overflow: clip;
   position: absolute;
   inset: 0;
   display: flex;
@@ -179,9 +202,11 @@ button { cursor: pointer; }
 }
 .app.talking .room { opacity: 1; pointer-events: auto; }
 .pov { position: absolute; inset: 0; overflow: hidden; }
-.pov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 40%; }
+.pov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; transform: translateX(6%) scale(1.14); transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s ease; }
+.app.talking .pov img { transform: none; }
+.pov { background: #14121f; }
 .pov-pose { opacity: 0; transition: opacity 0.35s ease; }
-.pov-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(12 10 8 / 0.9) 0%, rgb(12 10 8 / 0.72) 46%, transparent 66%), linear-gradient(0deg, rgb(12 10 8 / 0.85), transparent 28%); }
+.pov-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(12 10 8 / 0.82) 0%, rgb(12 10 8 / 0.55) 24%, transparent 42%), linear-gradient(0deg, rgb(12 10 8 / 0.85), transparent 24%); }
 html[data-barista='think'] .pov-pose[data-pose='think'],
 html[data-barista='happy'] .pov-pose[data-pose='happy'],
 html[data-barista='unsure'] .pov-pose[data-pose='unsure'],
@@ -297,7 +322,7 @@ html[data-barista='sleep'] .pov { filter: brightness(0.6); }
 .cite span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cite small { color: var(--amber); }
 
-.thread { position: relative; z-index: 1; width: 60%; max-width: 520px; padding: calc(64px + env(safe-area-inset-top)) 0 16px 16px; }
+.thread { position: relative; z-index: 1; width: 84%; max-width: 520px; padding: calc(64px + env(safe-area-inset-top)) 0 16px 16px; }
 .turn:not(:last-child) { display: none; } /* al banco si vede l'ultimo scambio: il resto è nella cronologia */
 .a { font-size: 15px; }
 @media (min-width: 620px) { .a { font-size: 17px; } }
@@ -451,6 +476,24 @@ button:disabled { opacity: 0.5; cursor: default; }
 .list .title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list .meta { margin: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list button { min-height: 36px; padding: 0 10px; font-size: 11px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- movimento: quello che esce sullo schermo entra con un gesto ---- */
+.composer { transform: translateY(120%); transition: transform 0.55s cubic-bezier(0.2, 1.3, 0.35, 1) 0.2s; }
+.app.talking .composer { transform: none; }
+.q { animation: from-left 0.35s ease-out backwards; }
+.a { animation: print 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 0.08s backwards; }
+.cite { animation: pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.cite:nth-child(2) { animation-delay: 0.1s; }
+.cite:nth-child(3) { animation-delay: 0.2s; }
+.cite:nth-child(4) { animation-delay: 0.3s; }
+.tag { animation: from-left 0.35s ease-out 0.15s backwards; }
+.sheet[open] { animation: rise 0.4s cubic-bezier(0.2, 1.2, 0.35, 1); }
+@keyframes from-left { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes print { from { clip-path: inset(0 0 100% 0); transform: translateY(-14px) rotate(-1.5deg); } to { clip-path: inset(-20px -20px -20px -20px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
