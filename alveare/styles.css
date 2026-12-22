@@ -57,7 +57,7 @@ button { cursor: pointer; }
 .stage {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip; /* non «hidden»: mettendo a fuoco un oggetto fuori quadro il browser farebbe scorrere la scena */
   background: #080a18;
   transition: opacity 0.4s ease, transform 0.5s ease;
   transform-origin: 74% 50%;
@@ -155,9 +155,9 @@ button { cursor: pointer; }
 /* ---- Briciola, il cane: seduto, addormentato, oppure fuori nello spazio ---- */
 .s-b-cane, .s-b-cane-dorme { visibility: hidden; }
 .stage[data-dog='siede'] .s-b-cane, .stage[data-dog='dorme'] .s-b-cane-dorme { visibility: visible; }
-.s-b-cane img { transform-origin: 55% 100%; animation: scodinzola 0.9s ease-in-out infinite; }
+.s-b-cane :is(img, canvas) { transform-origin: 55% 84%; animation: scodinzola 0.9s ease-in-out infinite; }
 @keyframes scodinzola { 0%, 100% { transform: rotate(-0.7deg); } 50% { transform: rotate(0.9deg) scale(1, 1.012); } }
-.stage.dog-leap .s-b-cane img { animation: salto 0.62s cubic-bezier(0.4, 0, 0.8, 0.5) forwards; }
+.stage.dog-leap .s-b-cane :is(img, canvas) { animation: salto 0.62s cubic-bezier(0.4, 0, 0.8, 0.5) forwards; }
 @keyframes salto { 0% { transform: none; } 28% { transform: scale(1.06, 0.86); } 60% { opacity: 1; } 100% { transform: translate(150%, -120%) rotate(24deg) scale(0.7); opacity: 0; } }
 .s-b-cane-dorme img { transform-origin: 50% 100%; animation: fusa 3.2s ease-in-out infinite; }
 .s-b-cane-dorme .zzz { left: 24%; top: 6%; }
@@ -896,7 +896,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 #crit-lavoro h3 { margin-top: 12px; }
 
 /* Briciola fa festa per un biscotto */
-.stage.dog-festa .s-b-cane img { animation: festa 0.52s ease-in-out 5; }
+.stage.dog-festa .s-b-cane :is(img, canvas) { animation: festa 0.52s ease-in-out 5; }
 @keyframes festa { 0%, 100% { transform: none; } 30% { transform: translateY(-9%) rotate(-5deg) scale(1.04, 0.97); } 60% { transform: translateY(0) rotate(4deg) scale(0.98, 1.03); } }
 @media (prefers-reduced-motion: reduce) { .respiro span { transition: none; } .stage.dog-festa .s-b-cane img { animation: none; } }
 
@@ -959,3 +959,10 @@ dialog.mano[open] .menu { animation: porgi 0.45s cubic-bezier(0.2, 1.2, 0.35, 1)
 .orecchia { position: absolute; right: -3px; bottom: -3px; width: 56px; height: 56px; padding: 0; border: 0; background: linear-gradient(135deg, #0000 50%, #c9bd9c 50%, #e2d6ba 72%, #b8ab88); border-radius: 0 0 6px 0; filter: drop-shadow(-2px -2px 2px rgb(0 0 0 / 0.3)); }
 .orecchia:focus-visible { outline: 3px solid #ffb347; }
 @media (prefers-reduced-motion: reduce) { dialog.mano[open] .scontrino, dialog.mano[open] .menu { animation: none; } .menu-in { transition: none; } }
+
+/* ---- le figure 3D (figure3d.js): una tela al posto del disegno. Il respiro e i gesti li fa il modello. ---- */
+.ly canvas.tre { position: absolute; display: block; }
+.stage.tre .s-barista-idle { opacity: 1; }
+.stage.tre[data-state='care'] .s-tazza { opacity: 1; } /* la tazza resta sul banco: il modello non la prende in mano */
+.stage.tre .s-b-cane canvas { animation: none; }
+.stage.still .ly canvas { animation: none !important; }

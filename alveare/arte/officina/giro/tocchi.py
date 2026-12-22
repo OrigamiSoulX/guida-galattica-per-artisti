@@ -3,10 +3,12 @@
 import json,subprocess,numpy as np,cv2,os
 from PIL import Image
 A=os.environ.get('ALVEARE','../..')
-js="import {MONDO} from './mondo.js';import {ordine,posa,presenza,inquadra,angoloDi} from './giro.js';console.log(JSON.stringify({m:MONDO,o:[0,1,2,3].map(q=>ordine(MONDO,q)),q:[0,1,2,3].map(q=>inquadra(MONDO,q*90,1536,2752)),v:[0,1,2,3].map(q=>MONDO.pezzi.map(p=>{const g=q*90-angoloDi(p.s);return presenza(p,g)>.5?posa(MONDO,p,g):null}))}))"
+TRE=json.load(open('giro/tre/dove.json')) if os.environ.get('TRE') else {} # con le figure 3D: le sagome sono quelle fotografate da figure.cjs, e il css vale solo con .stage.tre
+js="import {MONDO} from './mondo.js';const T=%s;for(const p of MONDO.pezzi){if(T[p.n])delete p.viste;if(Object.values(T).some(t=>t.via.includes(p.n)))p.via=true}"%json.dumps(TRE)+"import {ordine,posa,presenza,inquadra,angoloDi} from './giro.js';console.log(JSON.stringify({m:MONDO,o:[0,1,2,3].map(q=>ordine(MONDO,q)),q:[0,1,2,3].map(q=>inquadra(MONDO,q*90,1536,2752)),v:[0,1,2,3].map(q=>MONDO.pezzi.map(p=>{const g=q*90-angoloDi(p.s);return presenza(p,g)>.5?posa(MONDO,p,g):null}))}))"
 D=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=A,capture_output=True,text=True,check=True).stdout); P=D['m']['pezzi']; W,H=D['m']['w'],D['m']['h']
 LATI='adbc'; F=1300 # la vista di lato e' piu' larga della scena: margine attorno
 def figura(p,q): # il disegno che si vede da quel lato, e dove sta
+    if p['n'] in TRE: r=TRE[p['n']]['r']; return np.asarray(Image.open(f"giro/tre/{p['n']}-{(q-(2 if p['s']=='b' else 0))%4}.png").getchannel('A').resize((round(r[2]),round(r[3])))),r
     v=p['viste'][(q-(2 if p['s']=='b' else 0))%4] if 'viste' in p else p; r=v['r']; a=np.asarray(Image.open(f"{A}/assets/sprite/{v['f']}.webp").convert('RGBA').getchannel('A').resize((round(r[2]),round(r[3])))); return (a[:,::-1].copy() if v.get('sp') else a),r
 def vista(lato,via=()): # chi si vede in ogni punto, e quanto sarebbe grande ogni pezzo se niente lo coprisse
     q=LATI.index(lato); own=np.full((H+2*F,W+2*F),-1,np.int16); cx,cy=D['q'][q]['x'],D['q'][q]['y']; intero={}
@@ -43,4 +45,5 @@ from multiprocessing import Pool
 if __name__=='__main__':
     with Pool(4) as p:
         for r,d in p.map(lato,LATI): R+=r; print('\n'.join(d))
-    open(A+'/scena.css','w').write("/* Generato da arte/officina/giro/tocchi.py: dove si tocca. Ogni zona segue la sagoma visibile del suo oggetto. */\n"+'\n'.join(R)+'\n')
+    R=[x.replace('.stage[','.stage.tre[') for x in R] if TRE else R
+    open(A+('/scena3d.css' if TRE else '/scena.css'),'w').write("/* Generato da arte/officina/giro/tocchi.py: dove si tocca"+(' con le figure 3D' if TRE else '')+". Ogni zona segue la sagoma visibile del suo oggetto. */\n"+'\n'.join(R)+'\n')

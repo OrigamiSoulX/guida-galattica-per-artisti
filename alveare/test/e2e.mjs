@@ -17,8 +17,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SHOTS = process.env.SHOTS || '';
-const PORT = 8791;
-const LLM_PORT = 8792;
+const PORT = Number(process.env.PORTA || 8791); // due corse insieme (PORTA=8801 e SOLO=…) dimezzano l'attesa
+const LLM_PORT = PORT + 1;
 const KEY = 'codice-di-prova';
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'alveare-test-'));
 const BASE = `http://localhost:${PORT}`;
@@ -120,7 +120,7 @@ async function person(browser, nick, opts = {}) {
   const problems = [];
   page.on('pageerror', (e) => problems.push(`errore: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && !/401|Failed to load resource/.test(m.text()) && problems.push(`console: ${m.text()}`));
-  await page.goto(BASE + '/');
+  await page.goto(BASE + '/?piatto'); // queste prove usano i disegni; le figure 3D hanno la loro
   await page.waitForFunction(() => document.getElementById('status').textContent.length > 0);
   await openYou(page);
   await page.fill('#nick', nick);
@@ -760,7 +760,7 @@ await step('il tabellone delle partenze: una scadenza, il semaforo con i suoi mo
 
 await step('il tempo di un caffè: un esercizio a tempo, e alla fine una pagina di diario con la foto', async () => {
   const p = ada.page;
-  await p.goto(BASE + '/?caffe=1'); // nelle prove il tempo dura un secondo
+  await p.goto(BASE + '/?piatto&caffe=1'); // nelle prove il tempo dura un secondo
   await p.waitForFunction(() => /alveare: blocco/.test(document.getElementById('status').textContent)); // le monete in arrivo dall'alveare sono già entrate
   const prima = await coins(p);
   await daGuida(p, 'La tazza');
@@ -935,6 +935,55 @@ await step('musica e suoni: il motore suona davvero, senza tacere e senza gracch
   await openYou(p);
   assert.equal(await p.isChecked('#suoni'), false, 'la scelta resta');
   await p.click('#sheet-you [data-close]');
+});
+
+await step('i personaggi in 3D: prendono il posto dei disegni, girano con la sala, si toccano, e si possono spegnere', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  const guai = [];
+  p.on('pageerror', (e) => guai.push(e.message));
+  p.on('console', (m) => m.type() === 'error' && !/401|Failed to load resource/.test(m.text()) && guai.push(m.text()));
+  await p.goto(BASE + '/');
+  await p.waitForSelector('.stage.tre', { timeout: 20000 });
+  const foto = () => p.evaluate(() => [...document.querySelectorAll('canvas.tre')].map((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let pieni = 0, somma = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { pieni++; somma = (somma * 31 + d[i] + d[i + 1] * 3) % 1e9; }
+    return { pieni: pieni / (d.length / 4), somma, visto: c.parentElement.style.display !== 'none' };
+  }));
+  await p.waitForTimeout(400);
+  const a = await foto();
+  assert.equal(a.length, 5);
+  for (const f of a) assert.ok(f.pieni > 0.04 && f.pieni < 0.7 && f.visto, JSON.stringify(f));
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa, .s-barista-schiena')].filter((x) => x.style.display !== 'none').length), 0, 'dei disegni del barista non ne resta nessuno');
+  // un quarto di giro alla volta: il barista c'è sempre, ed è sempre diverso
+  const viste = new Set([a[0].somma]);
+  for (const l of ['d', 'b', 'c']) {
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((t) => document.getElementById('face').dataset.side === t && !document.getElementById('face').classList.contains('turning'), l);
+    await p.waitForTimeout(150);
+    const f = (await foto())[0];
+    assert.ok(f.visto && f.pieni > 0.04, `barista da ${l}`);
+    viste.add(f.somma);
+    await shot(p, `30-tre-${l}`);
+  }
+  assert.equal(viste.size, 4);
+  await p.keyboard.press('ArrowRight');
+  await p.waitForFunction(() => document.getElementById('face').dataset.side === 'a' && !document.getElementById('face').classList.contains('turning'));
+  await shot(p, '30-tre-a');
+  await p.click('.spot-barista');
+  await p.waitForFunction(() => document.querySelector('.app').classList.contains('talking'));
+  await p.click('#talk-close');
+  await p.waitForTimeout(700);
+  // spente dalle impostazioni, tornano i disegni
+  await p.click('.spot-panel');
+  await Promise.all([p.waitForEvent('load'), p.uncheck('#tre')]);
+  await p.waitForFunction(() => document.getElementById('status').textContent.length > 0);
+  await p.waitForTimeout(800);
+  assert.equal(await p.locator('canvas.tre').count(), 0);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.posa').length), 6);
+  assert.deepEqual(guai, []);
+  await ctx.close();
 });
 
 await step('nessun errore nella pagina e nessuna violazione delle regole di sicurezza', async () => {

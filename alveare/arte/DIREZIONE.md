@@ -67,13 +67,13 @@ abbiamo una sala che gira, e si serve conoscenza, non da bere.
 **Tutto sul banco.** Sei seduto al banco e gli oggetti stanno davanti a te; la sala resta sullo sfondo. Sul
 telefono le cose sono più grandi e si fa prima. Si perde la sala che gira, che finora è la cosa più riconoscibile.
 
-## La sala: disegni piatti o 3D
+## I personaggi in 3D
 
-Su un telefono, a metà giro, la sala a disegni piatti si rimpicciolisce, i muri davanti spariscono e le figure si
-coprono. La prova fatta (`prova3d.html`): Zio Tris come disegno piatto e come modello 3D, sullo stesso pavimento.
-Il modello viene da tre disegni approvati (davanti, fianco, schiena) passati a un generatore immagine-3D (Tripo
-H3.5 a più viste): 29.888 facce, 1,6 MB. Regge a ogni angolo. Perde il contorno a inchiostro, che la pagina gli
-ridà con un guscio nero; il ghigno è più piccolo di quello disegnato.
+Decisione del 22 dicembre 2026, dopo una prova con Zio Tris: i cinque personaggi sono modelli 3D dentro la sala dipinta.
+Vengono dai nostri disegni (davanti, fianco, schiena) passati a un generatore immagine-3D (Tripo H3.5 a più viste).
+Il generatore perde tre cose, che l'app rimette: il contorno a inchiostro (una copia nera più gonfia), la testa grande
+(ingrandita sul collo) e il contrasto. Si guardano da più in basso della sala, come erano disegnati.
+Come si rifanno: `arte/officina/LEGGIMI.md`.
 
 ## Dove cercare materiali liberi
 

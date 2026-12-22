@@ -188,10 +188,40 @@ export function createCinema(el) {
     });
   }
 
+  // ---- le figure 3D: si caricano dopo, con calma. Finché non ci sono (o se il dispositivo non può) restano i disegni ----
+  let ultima = 0; // l'ultima volta che si sono mosse
+  let visto = '';
+  function vive(now) {
+    requestAnimationFrame(vive);
+    if (document.hidden) return;
+    // girando seguono il dito a ogni fotogramma; da ferme bastano venti al secondo, e niente se la sala è coperta
+    const chiave = `${giro.angolo}|${state}|${el.dataset.dog}`;
+    const coperta = document.querySelector('.app.talking, .app.at-den');
+    if (!turning && (coperta || (quieto() && chiave === visto) || now - ultima < 50)) return;
+    ultima = now;
+    visto = quieto() ? chiave : '';
+    giro.anima(state, now / 1000, quieto());
+  }
+  async function tre() {
+    try {
+      const m = await import('./figure3d.js');
+      const motore = await m.createFigure();
+      if (!motore) return false;
+      giro.monta(motore, m.FIGURE, m.gestoDi, m);
+      giro.anima(state, performance.now() / 1000, quieto());
+      el.classList.add('tre');
+      requestAnimationFrame(vive);
+      return true;
+    } catch (e) {
+      console.warn('Figure 3D non disponibili, restano i disegni:', e.message);
+      return false;
+    }
+  }
+
   arriva(0);
   apply('sleep');
   setTimeout(() => set('idle'), 400);
-  return { set, pulse, wake, still, turn, passo, setCounts() {}, look() {}, get state() { return state; }, get side() { return side; }, get turning() { return turning; } };
+  return { set, pulse, wake, still, turn, passo, tre, setCounts() {}, look() {}, get state() { return state; }, get side() { return side; }, get turning() { return turning; } };
 }
 
 export { POSES };

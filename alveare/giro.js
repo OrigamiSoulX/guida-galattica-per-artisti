@@ -64,7 +64,7 @@ export function posa(mondo, pezzo, gradi) {
   if (pezzo.t === 'x' || pezzo.t === 'y') {
     if (pezzo.retro ? a > -0.02 : a < 0.02) return null; // di taglio, o girato dall'altra parte
   }
-  if (!presenza(pezzo, gradi) || (pezzo.viste && !pezzo.viste[vista(gradi)])) return null;
+  if (pezzo.via || !presenza(pezzo, gradi) || (pezzo.viste && !pezzo.viste[vista(gradi)])) return null;
   const [x, y] = proietta(mondo, pezzo.p, gradi);
   return [a, b, cc, d, x, y];
 }
@@ -125,6 +125,7 @@ export function ordine(mondo, quarto) {
 
 // ---- la parte che sta nella pagina --------------------------------------------------
 export function createGiro(scena, arte, mondo, tocchi) {
+  mondo = { ...mondo, pezzi: mondo.pezzi.map((p) => ({ ...p })) }; // una copia: con le figure 3D alcuni pezzi cambiano
   const parti = mondo.pezzi.map((p) => {
     const el = document.createElement('div');
     el.className = `ly ${p.c || ''}`;
@@ -182,8 +183,55 @@ export function createGiro(scena, arte, mondo, tocchi) {
   let k = 1;
   let largo = 0, alto = 0;
   const ordini = [];
+
+  // ---- le figure 3D (figure3d.js): prendono il posto dei disegni piatti, nello stesso punto della sala ----
+  let tre = null; // il motore, quando è pronto
+  let figure = []; // { nome, o (il pezzo che la ospita), tela }
+  let gesto = () => ({});
+  function monta(motore, FIGURE, gestoDi, { LATO, PIEDI }) {
+    tre = motore;
+    gesto = gestoDi;
+    const di = (n) => parti.find((o) => o.p.n === n);
+    for (const [nome, f] of Object.entries(FIGURE)) {
+      const o = di(f.ospite);
+      for (const n of f.via) di(n).p.via = true;
+      const [x, y, w, h] = o.p.r;
+      const R = f.alto * LATO;
+      const tela = document.createElement('canvas');
+      tela.className = 'tre';
+      // il punto d'appoggio della tela cade sul punto della pianta dove poggiava il disegno
+      tela.style.left = `${((o.p.k[0] - R / 2 - x) / w) * 100}%`;
+      tela.style.top = `${((o.p.k[1] - R * (1 - PIEDI) - y) / h) * 100}%`;
+      tela.style.width = `${(R / w) * 100}%`;
+      tela.style.height = `${(R / h) * 100}%`;
+      delete o.p.viste;
+      o.el.querySelectorAll('.vista, .visore').forEach((v) => v.remove());
+      o.el.classList.remove('posa');
+      o.el.append(tela);
+      figure.push({ nome, o, tela, R });
+    }
+    ordini.length = 0;
+    quarto = -1;
+    misura();
+    disegna();
+  }
+  // Disegna le figure com'è la scena adesso. stato: quello del barista · t: secondi · ferma: senza gesti
+  let ora = null; // l'ultimo gesto chiesto: quando la finestra cambia misura le tele si svuotano e si ridisegna quello
+  function anima(stato, t, ferma) {
+    if (!tre) return;
+    ora = [stato, t, ferma];
+    for (const f of figure) {
+      if (!f.o.vista || getComputedStyle(f.o.el).visibility === 'hidden') continue;
+      tre.disegna(f.nome, f.tela, angolo - f.o.giro, ferma ? {} : gesto(f.nome, stato, t));
+    }
+  }
   function misura() {
     k = scena.clientWidth / mondo.w;
+    const fitto = Math.min(2, globalThis.devicePixelRatio || 1);
+    for (const f of figure) {
+      const px = Math.max(64, Math.min(640, Math.round(f.R * k * fitto)));
+      if (f.tela.width !== px) f.tela.width = f.tela.height = px;
+    }
     largo = scena.parentElement.clientWidth / k;
     alto = scena.parentElement.clientHeight / k;
   }
@@ -224,6 +272,7 @@ export function createGiro(scena, arte, mondo, tocchi) {
   new ResizeObserver(() => {
     misura();
     disegna();
+    if (ora) anima(...ora);
   }).observe(scena);
   misura();
   disegna();
@@ -235,6 +284,9 @@ export function createGiro(scena, arte, mondo, tocchi) {
     pronto: prepara(),
     prepara,
     vai(g) { angolo = g; disegna(); },
+    monta,
+    anima,
+    get tre() { return !!tre && !tre.morto; },
     get angolo() { return angolo; },
   };
 }

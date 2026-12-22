@@ -30,7 +30,7 @@ const el = (tag, cls, text) => {
 
 const MAX_FILE = 2 * 1024 * 1024;
 const MIN_COIN_TEXT = 200; // una fonte vale monete solo se dentro c'è qualcosa da leggere
-const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true, suoni: true };
+const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true, suoni: true, tre: true };
 // Su iPhone e iPad il browser chiude le pagine che usano molta memoria: i modelli grandi non partono.
 // La copia di prova (strumenti/artefatto.mjs) gira dove non c'è un nodo né la rete: usa un nodo di prova nel browser.
 const PROVA = !!document.querySelector('meta[name="alveare:prova"]');
@@ -923,6 +923,7 @@ function openSheet(id) {
     $('slang').disabled = !state.settings.adapt;
     $('still').checked = state.settings.still;
     $('suoni').checked = state.settings.suoni;
+    $('tre').checked = state.settings.tre;
     $('receipts').checked = state.settings.receipts;
     const prova = state.node.url === hive.PROVA;
     $('node-url').value = prova ? '' : state.node.url;
@@ -1102,6 +1103,10 @@ function wire() {
     dog.still(state.settings.still);
     saveSettings();
   });
+  $('tre').addEventListener('change', (e) => {
+    state.settings.tre = e.target.checked;
+    saveSettings().then(() => location.reload()); // la sala si rimonta da capo
+  });
   $('suoni').addEventListener('change', (e) => {
     state.settings.suoni = e.target.checked;
     suono.accendi(state.settings.suoni);
@@ -1178,6 +1183,8 @@ async function start() {
   state.borsa = { ...nuovaBorsa(), ...(await kv.get('borsa', {})) };
   Object.assign(state.carte, await kv.get('carte', {}));
   renderCoins();
+  // i personaggi in 3D arrivano appena pronti; «?piatto» o l'interruttore nelle impostazioni tengono i disegni
+  if (state.settings.tre && !new URLSearchParams(location.search).has('piatto')) face.tre();
   await loadSources();
   renderThread();
   renderStatus();

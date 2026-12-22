@@ -668,3 +668,28 @@ test('suoni: ogni effetto usa voci che esistono, e il giro ha sedici passi', () 
   for (const [, nome] of usati.matchAll(/suono\.fai\('([a-z_]+)'\)/g)) assert.ok(suonoMod.EFFETTI[nome], `l’effetto «${nome}» non esiste`);
   assert.ok(!/\.(mp3|wav|ogg)/.test(fs.readFileSync(new URL('../suono.js', import.meta.url), 'utf8')), 'nessun file audio: tutto è costruito al momento');
 });
+
+// ---- le figure 3D ----
+import { FIGURE, GESTI, vistaDi, gestoDi } from '../figure3d.js';
+test('figure 3D: ognuna ha il suo modello, sta al posto giusto e gira nello stesso verso dei disegni', () => {
+  const nomi = new Set(MONDO.pezzi.map((p) => p.n));
+  for (const [n, f] of Object.entries(FIGURE)) {
+    for (const x of [f.ospite, ...f.via]) assert.ok(nomi.has(x), `${n}: nella sala non c'è ${x}`);
+    const m = JSON.parse(fs.readFileSync(new URL(`../assets/figure/${f.modello}.json`, import.meta.url), 'utf8'));
+    const lungo = (k) => Buffer.from(m[k], 'base64').length;
+    assert.ok(m.facce <= 15000 && m.vertici < 65536, `${n}: troppo pesante per un telefono`);
+    assert.deepEqual([lungo('pos'), lungo('uv'), lungo('nor'), lungo('idx')], [m.vertici * 6, m.vertici * 4, m.vertici * 3, m.facce * 6], n);
+    // il davanti del modello è +x: a 0 gradi verso chi guarda, poi a sinistra, di spalle, a destra (come i disegni piatti)
+    const g = { ...f, verso: 0 };
+    const davanti = (gradi) => { const v = vistaDi(g, gradi, 500); return [v[0], v[2]].map((x) => (Math.abs(x) < 1e-5 ? 0 : Math.sign(x))); };
+    assert.deepEqual([0, 90, 180, 270].map(davanti), [[0, -1], [-1, 0], [0, 1], [1, 0]], n);
+  }
+  assert.equal(new Set(Object.values(FIGURE).map((f) => f.ospite)).size, 5);
+});
+test('figure 3D: il barista ha un gesto per ogni stato, e nessuno si torce il collo', () => {
+  for (const s of ['idle', 'sleep', 'listen', 'think', 'happy', 'unsure', 'care']) assert.ok(GESTI[s], s);
+  for (const n of Object.keys(FIGURE)) for (const s of Object.keys(GESTI)) for (let t = 0; t < 60; t += 0.7) {
+    const g = gestoDi(n, s, t);
+    assert.ok(g.testa.every((x) => Math.abs(x) <= 32) && Math.abs(g.salto) < 0.03 && Math.abs(g.respiro) < 0.02, `${n} ${s} ${t}`);
+  }
+});

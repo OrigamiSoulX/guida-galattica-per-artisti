@@ -28,3 +28,12 @@ python giro/tocchi.py     # calcola le sagome da toccare, scrive scena.css
 - `monta.py`: gli attrezzi. Muri raddrizzati alla stessa altezza, scacchiera ridisegnata esatta, mobili divisi in facce, ombre a terra.
 
 `piani.py` e `vuoto.py` servono solo per la sagoma esterna della stanza e per i primi tentativi di pulizia (LaMa).
+
+## I personaggi in 3D
+
+1. Viste dritte di ogni personaggio (`giro/viste-dritte.webp`: barista e delfino) → Tripo H3.5 a più viste → un `.glb`.
+2. `node giro/modello.mjs entrata.glb ../../assets/figure nome facce`: alleggerisce e scrive `nome.json` (forma) e `nome.webp` (colori). Servono `@gltf-transform/core`, `extensions`, `functions`, `meshoptimizer`, `sharp`.
+3. `python giro/vetro.py`: i due strati dell'ampolla vuota, davanti e dietro al delfino.
+4. `node giro/figure.cjs && TRE=1 python giro/tocchi.py`: le sagome da toccare con le figure 3D (`scena3d.css`).
+
+Misure, tinta, testa e gesti di ognuno stanno in cima a `figure3d.js`. Se si cambiano, rifare il punto 4.
