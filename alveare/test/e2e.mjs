@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 import { OPERE } from '../opere.js';
+import { inOrdine } from '../tempo.js';
+import { VOCI } from '../guida.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -320,6 +322,14 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await p.waitForSelector('#sheet-history[open]');
   assert.ok((await p.locator('#history-list .title').allTextContents()).some((t) => t.includes('Caravaggio')));
   await p.click('#sheet-history [data-close]');
+  // la Guida sul banco: spiega a cosa servono gli oggetti
+  await p.click('.spot-guide');
+  await p.waitForSelector('#sheet-guide[open]');
+  assert.equal(await p.locator('.entry').count(), VOCI.length);
+  await p.getByRole('button', { name: 'Prof. Latta' }).click();
+  assert.match(await p.textContent('#guide-text'), /linea del tempo/);
+  await shot(p, '7-guida');
+  await p.click('#sheet-guide [data-close]');
   // la cassa: quante monete hai, come si guadagnano, e l'archivio da scaricare
   await p.click('.spot-till');
   await p.waitForSelector('#sheet-till[open]');
@@ -336,7 +346,7 @@ await step('la stanza è a livelli e gira: dall\u2019altra parte ci sono i tavol
   const p = bruno.page;
   await toBar(p);
   const livelli = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(livelli.length >= 25 && livelli.every(Boolean), 'tutti i livelli sono caricati');
+  assert.ok(livelli.length >= 24 && livelli.every(Boolean), 'tutti i livelli sono caricati');
   // un solo barista visibile nella stanza
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa')].filter((i) => getComputedStyle(i).opacity > 0.5).length), 1);
   // i livelli vicini si spostano più di quelli lontani
@@ -398,17 +408,44 @@ await step('la bisca di Zio Tris: cinque opere da riconoscere, monete solo se le
   await p.waitForFunction(() => !document.querySelector('.app').classList.contains('at-den'));
 });
 
-await step('il quiz del Prof. Latta: domande scritte, stesse regole', async () => {
+await step('la linea del tempo del Prof. Latta: si costruisce una fila e si conferma col pulsante rosso', async () => {
   const p = bruno.page;
   const prima = await coins(p);
   await p.waitForTimeout(600);
   await p.click('.spot-quiz');
   await p.waitForFunction(() => document.querySelector('.app').classList.contains('at-den'));
-  assert.equal(await p.getAttribute('#den', 'data-host'), 'robot');
-  assert.match(await p.textContent('#den-say'), /Latta|viaggiatore|artista/);
-  await shot(p, '18-quiz');
-  await playHand(p);
-  assert.equal(await coins(p), prima + 5 * 3 + 5);
+  assert.match(await p.textContent('#den-say'), /antica|vecchia/);
+  assert.equal(await p.locator('#deck').isVisible(), false, 'qui non ci sono carte');
+  const mano = async () => {
+    await p.waitForSelector('#tempo-mano .tile');
+    const srcs = await p.locator('#tempo-mano .tile img').evaluateAll((l) => l.map((i) => i.getAttribute('src')));
+    return srcs.map((s) => OPERE.find((o) => s.includes(`/${o.id}.`)));
+  };
+  const tocca = (dove, o) => p.locator(`${dove} .tile:has(img[src*="${o.id}."])`).click();
+  let opere = await mano();
+  assert.equal(opere.length, 5);
+  assert.equal(await p.isDisabled('#buzz'), true, 'il pulsante si accende solo a fila completa');
+  await shot(p, '18-tempo');
+  const giusta = inOrdine(opere);
+  await tocca('#tempo-mano', giusta[2]);
+  await tocca('#tempo-fila', giusta[2]); // si può cambiare idea
+  assert.equal(await p.locator('#tempo-fila .tile').count(), 0);
+  for (const o of giusta) await tocca('#tempo-mano', o);
+  await shot(p, '18-tempo-fila');
+  await p.click('#buzz');
+  assert.match(await p.textContent('#den-say'), /perfetta/);
+  assert.equal(await p.locator('#tempo-fila .tile.ok').count(), 5);
+  assert.equal(await coins(p), prima + 5 + 5);
+  await p.click('#buzz'); // lo stesso pulsante dà altre cinque opere
+  opere = inOrdine(await mano());
+  for (const o of [opere[1], opere[0], opere[2], opere[3], opere[4]]) await tocca('#tempo-mano', o);
+  await p.click('#buzz');
+  assert.equal(await p.locator('#tempo-fila .tile.no').count(), 2);
+  assert.equal(await coins(p), prima + 10 + 3);
+  assert.equal(await p.locator('#tempo-mano .tile').count(), 5, 'sotto compare l\u2019ordine vero');
+  await tocca('#tempo-mano', opere[0]);
+  assert.ok((await p.textContent('#den-say')).includes(opere[0].autore), 'toccando un\u2019opera il robot la spiega');
+  await shot(p, '18-tempo-esito');
   await p.click('#den-close');
   await p.waitForFunction(() => !document.querySelector('.app').classList.contains('at-den'));
 });

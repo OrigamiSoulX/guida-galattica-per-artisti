@@ -11,6 +11,7 @@ import * as llm from './llm.js';
 import { searchWeb, hostOf } from './web.js';
 import { REGOLE, nuovaBorsa, guadagna, minuto, attinte, impronta } from './monete.js';
 import { createDen } from './bisca.js';
+import { APERTURA, VOCI } from './guida.js';
 import * as scintilla from './scintilla.js';
 
 const $ = (id) => document.getElementById(id);
@@ -326,6 +327,27 @@ function earn(tipo, opts) {
   const n = guadagna(state.borsa, tipo, opts);
   if (n) showGain(n);
   return n;
+}
+
+// La Guida sul banco: le voci spiegano a cosa serve ogni cosa del bar.
+function renderGuide() {
+  const text = $('guide-text');
+  const index = $('guide-index');
+  text.textContent = APERTURA;
+  index.textContent = '';
+  for (const [name, body] of VOCI) {
+    const li = el('li');
+    const b = el('button', 'entry', name);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      for (const x of index.querySelectorAll('.entry')) x.setAttribute('aria-pressed', String(x === b));
+      text.textContent = body;
+      text.scrollIntoView({ block: 'nearest' });
+    });
+    li.append(b);
+    index.append(li);
+  }
 }
 
 function renderTill() {
@@ -770,6 +792,7 @@ const ACTIONS = {
     $('node-url').scrollIntoView({ block: 'center' });
   },
   till: () => (zoomTo('till'), openSheet('sheet-till')),
+  guide: () => (zoomTo('guide'), openSheet('sheet-guide')),
   curio,
   talk: () => {
     talk(true);
@@ -790,6 +813,7 @@ function openSheet(id) {
   if (id === 'sheet-sources') renderSources();
   if (id === 'sheet-history') renderHistory();
   if (id === 'sheet-till') renderTill();
+  if (id === 'sheet-guide') renderGuide();
   if (id === 'sheet-you') {
     $('nick').value = state.settings.nick;
     $('adapt').checked = state.settings.adapt;

@@ -32,7 +32,7 @@ riferimento di stile: quando serve una posa nuova si parte dalla scheda, non da 
   pelle, strofinaccio bianco sulla spalla. **Quattro braccia, sempre quattro.**
 - **Misure**: alto e magro, circa 7 teste; in piedi 3,3 sgabelli.
 - **Nell'app**: risponde dalle fonti (vista dal banco), tiene la cassa delle monete.
-- **File**: `schede/quattro.jpg` (scheda), `pov-*.webp` (banco), `assets/sprite/barista-*.webp` (stanza), `quattro_braccia.py`.
+- **File**: `schede/quattro.jpg` (scheda), `pov-*.webp` (banco), `sorgenti/posa-*.jpg` e `assets/sprite/barista-*.webp` (stanza), `quattro_braccia.py`.
 
 ## Agente Sonar — il delfino
 
@@ -42,7 +42,7 @@ riferimento di stile: quando serve una posa nuova si parte dalla scheda, non da 
 - **Segni fissi**: visiera a striscia rossa con la luce che scorre, sorriso largo, cocktail con l'ombrellino.
 - **Misure**: 2 teste e mezza fuori dall'acqua; l'ampolla è larga 2,5 sgabelli e la coda ci sta tutta.
 - **Nell'app**: una curiosità d'arte a ogni tocco.
-- **File**: `schede/agente-sonar.jpg` (scheda), `sorgenti/lato-banco-ampolla.jpg` (lui nella stanza). I vecchi disegni di prova sono in `disegni/`.
+- **File**: `schede/agente-sonar.jpg` (scheda), `sorgenti/ampolla.jpg` (lui nella stanza).
 
 ## Zio Tris — il losco della bisca
 
@@ -55,26 +55,30 @@ riferimento di stile: quando serve una posa nuova si parte dalla scheda, non da 
 - **Nell'app**: flash card delle opere. Si vince solo sapere: niente soldi, niente azzardo.
 - **File**: `schede/zio-tris.jpg` (scheda), `sorgenti/tavolo-tris.jpg` (al suo tavolo), `sorgenti/retro.jpg` (nella stanza).
 
-## Prof. Latta — il robot del quiz
+## Prof. Latta — il robot della linea del tempo
 
 - **Chi è**: ex audioguida di museo. Licenziato perché correggeva i visitatori ad alta voce.
 - **Carattere**: pedante, preciso, in fondo tenero. Dichiara le emozioni che simula.
 - **Voce**: a rapporti. «Corretto. Elaboro stupore.», «Risultato: 3 su 5.» Niente giri di parole.
-- **Segni fissi**: latta grigia ammaccata e arrugginita, faccia a schermo con occhi gialli tondi e bocca a griglia,
-  antenna rossa, **papillon rosso**, targa d'ottone con il punto di domanda, una cartolina in mano.
+- **Segni fissi**: latta grigia pulita con i ribattini, faccia a schermo con occhi gialli tondi e bocca a griglia,
+  antenna rossa, cuffie da audioguida, **papillon rosso**, targa d'ottone con il punto di domanda, una cartolina in mano.
   È il fratello grande del robottino delle mance sul banco.
 - **Misure**: 3 teste e mezza; in piedi 2,6 sgabelli con l'antenna. Più basso del barista.
-- **Nell'app**: quiz di storia dell'arte (movimenti, musei, secoli).
+- **Nell'app**: linea del tempo. Cinque opere da mettere in ordine; poi le spiega una per una.
 - **File**: `schede/prof-latta.jpg` (scheda), `sorgenti/tavolo-latta.jpg` (al suo leggio), `sorgenti/retro.jpg` (nella stanza).
 
 ## Comparse
 
+- **Il tappeto**: un tappeto volante fuori servizio. Dorme sdraiato a terra, arrotolato a cuscino, e russa. Non ha faccia:
+  si capisce che dorme da come sta. Prugna e arancio, bordo e nappe d'oro, un sole al centro.
 - **Neutrino**, il gatto: dorme sul tappeto. Nessuno l'ha mai visto sveglio.
+- **La Guida**: il libro elettronico sul banco, con scritto «Niente panico». È l'aiuto dell'app.
 - **Spiccio**, il robottino delle mance: sta sul banco, saluta quando entra una moneta.
 - **La Scintilla**: il globo nel retro. Non è un personaggio e non ha idee: fa partire un metodo per trovarle.
 
 ## Influenze
 
-Guida galattica per autostoppisti (il tono: asciutto, assurdo, gentile), Futurama (scenografia e dettagli:
+Guida galattica per autostoppisti (il tono: asciutto, assurdo, gentile; e le citazioni nella scenografia: 42, balena e
+petunie, topi bianchi, asciugamani, «Niente panico»), Futurama (scenografia e dettagli:
 neon, tubi, distributori, cartelli), gli autogrill veri (tabellone, pittogrammi, distributore).
 Nessun personaggio o marchio è copiato.

@@ -9,7 +9,7 @@ Il progetto è in fase di prototipo. Non è ancora pronto per utenti veri.
 
 | Cartella | Contenuto |
 |---|---|
-| [`alveare/`](alveare/) | Il prototipo: il Bar 3000, uno shuttlegrill illustrato dove il barista risponde alle domande, con flash card, quiz, monete e un metodo per trovare idee. App per il telefono più nodo per il PC di casa. Si avvia con `node alveare/node/server.mjs`; i dettagli sono nel suo README. |
+| [`alveare/`](alveare/) | Il prototipo: il Bar 3000, uno shuttlegrill illustrato dove il barista risponde alle domande, con flash card, linea del tempo, monete e un metodo per trovare idee. App per il telefono più nodo per il PC di casa. Si avvia con `node alveare/node/server.mjs`; i dettagli sono nel suo README. |
 | [`ricerca/rapporti/`](ricerca/rapporti/) | I tre rapporti di ricerca: analisi di mercato, funzioni fattibili per la rete tra studenti, e come costruire Alveare. |
 | [`ricerca/note/`](ricerca/note/) | Le note con le fonti dietro ogni rapporto. |
 

@@ -1,16 +1,15 @@
-// I tavoli del retro: la bisca delle flash card (il losco) e il quiz (il robot).
+// I tavoli del retro: la bisca delle flash card (Zio Tris). La linea del tempo del Prof. Latta sta in tempo.js.
 // Non si gioca a soldi: si vince solo sapere. Le monete le decide monete.js, il mazzo quiz.js.
 
 import { pesca, segna, domanda, OPERE, IMPARATA } from './quiz.js';
+import { createTempo } from './tempo.js';
 
 const uno = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Chi tiene il tavolo: che mazzo usa e come parla (il carattere di ognuno sta in arte/PERSONAGGI.md).
-// Zio Tris sussurra e ti chiama «nipote». Il Prof. Latta fa rapporto e dichiara le emozioni che simula.
+// Zio Tris sussurra e ti chiama «nipote».
 const BANCHI = {
   losco: {
-    mazzo: 'quadri',
-    paga: 'carta',
     img: 'assets/bisca/tris.webp',
     ciao: ['Psst, nipote. Da Zio Tris non si gioca a soldi: si gioca a chi ne sa di più. Tocca il mazzo.', 'Siediti, nipote. Cinque carte, cinque opere. Nessuno ti ha visto entrare.', 'Carte pulite, parola di Zio Tris. Le opere sono vere, il resto non chiedere.'],
     giusta: ['Occhio fino, nipote.', 'Questa la sapevi. Non mi piace.', 'Giusta. Tieni, e non dire chi te le ha date.', 'Il terzo occhio conferma. Parla piano però.'],
@@ -19,23 +18,12 @@ const BANCHI = {
     fine: (n) => `${n} su 5. ${n >= 3 ? 'Non male, per uno di passaggio.' : 'Il mazzo oggi ti ha guardato storto.'} Un\u2019altra mano?`,
     vuoto: 'Oggi le hai già viste tutte: le carte ripagano domani. Ma ripassare è gratis.',
   },
-  robot: {
-    mazzo: 'domande',
-    paga: 'quiz',
-    img: 'assets/bisca/latta.webp',
-    ciao: ['BZZ. Prof. Latta, ex audioguida. Cinque domande di storia dell\u2019arte. Tocca il mazzo.', 'Benvenuto, viaggiatore. Durata media della sosta: cinque domande.', 'Rilevo un artista. Mi hanno licenziato perché correggevo i visitatori. Tocca il mazzo.'],
-    giusta: ['Corretto. Elaboro stupore.', 'Risposta esatta. BIP.', 'Giusto. Aggiorno la stima su di te.'],
-    sbagliata: ['Errore. Non è grave: la richiedo più avanti.', 'Sbagliato. Gira la carta: lì c\u2019è la risposta.', 'Negativo. Registro e ripropongo.'],
-    piena: 'Cinque su cinque. Percentuale: cento. Emozione simulata: orgoglio.',
-    fine: (n) => `Risultato: ${n} su 5. ${n >= 3 ? 'Sopra la media di questa stazione.' : 'Consiglio: un\u2019altra mano.'}`,
-    vuoto: 'Limite di monete del giorno raggiunto. Il sapere invece non ha limite: continuo.',
-  },
 };
 
 // earn(tipo, opzioni) -> monete entrate · progressi: oggetto che resta salvato · save(): lo salva
 export function createDen({ $, el, earn, progressi, save, onClose }) {
   const box = $('den');
-  let banco = BANCHI.losco;
+  const banco = BANCHI.losco;
   let mano = [];
   let i = 0;
   let giuste = 0;
@@ -65,10 +53,12 @@ export function createDen({ $, el, earn, progressi, save, onClose }) {
   }
 
   function open(chi) {
-    banco = BANCHI[chi] || BANCHI.losco;
     box.dataset.host = chi;
-    $('den-scene').src = banco.img;
+    $('den-scene').src = chi === 'robot' ? 'assets/bisca/latta.webp' : banco.img;
     box.setAttribute('aria-hidden', 'false');
+    $('tempo').hidden = $('buzz').hidden = chi !== 'robot';
+    $('bisca').hidden = chi === 'robot';
+    if (chi === 'robot') return tempo.open();
     idle();
     say(uno(banco.ciao));
   }
@@ -88,15 +78,11 @@ export function createDen({ $, el, earn, progressi, save, onClose }) {
 
   function show() {
     const o = mano[i];
-    q = domanda(o, banco.mazzo);
+    q = domanda(o);
     risposto = false;
     const card = $('card');
-    const front = card.querySelector('.card-front');
-    // nel quiz «quale di queste è di…» la figura darebbe via la risposta: si vede il dorso
-    const nascosta = q.tipo === 'opera';
-    front.classList.toggle('blank', nascosta);
-    $('card-img').src = nascosta ? 'assets/bisca/dorso.svg' : `assets/opere/${o.id}.webp`;
-    $('card-img').alt = nascosta ? '' : 'L\u2019opera da riconoscere';
+    $('card-img').src = `assets/opere/${o.id}.webp`;
+    $('card-img').alt = 'L\u2019opera da riconoscere';
     $('card-title').textContent = o.titolo;
     $('card-meta').textContent = `${o.autore} · ${o.anno}\n${o.movimento} · ${o.museo}`;
     $('card-eye').textContent = o.occhio;
@@ -129,7 +115,7 @@ export function createDen({ $, el, earn, progressi, save, onClose }) {
     let monete = 0;
     if (ok) {
       giuste += 1;
-      monete += earn(banco.paga, { ref: banco.mazzo === 'quadri' ? o.id : `${o.id}:${q.tipo}`, nota: o.titolo });
+      monete += earn('carta', { ref: o.id, nota: o.titolo });
     }
     if (segna(progressi, o.id, ok).imparata) monete += earn('imparata', { ref: o.id, nota: o.titolo });
     save();
@@ -146,11 +132,12 @@ export function createDen({ $, el, earn, progressi, save, onClose }) {
     if (i < mano.length) return show();
     idle();
     if (giuste === mano.length) {
-      earn('mano', { nota: banco.mazzo === 'quadri' ? 'Bisca' : 'Quiz' });
+      earn('mano', { nota: 'Bisca' });
       say(banco.piena);
     } else say(banco.fine(giuste));
   }
 
+  const tempo = createTempo({ $, el, earn, say });
   $('deck').addEventListener('click', deal);
   $('card-next').addEventListener('click', next);
   $('card').addEventListener('click', () => risposto && next());

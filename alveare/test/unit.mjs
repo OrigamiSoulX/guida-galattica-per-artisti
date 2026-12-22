@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import { REGOLE, nuovaBorsa, guadagna, minuto, attinte, impronta, MINUTI } from '../monete.js';
 import { pesca, segna, domanda, OPERE, IMPARATA } from '../quiz.js';
 import * as scintilla from '../scintilla.js';
+import { annoDi, pescaTempo, inOrdine, controlla, QUANTE } from '../tempo.js';
+import { VOCI } from '../guida.js';
 import { useMessage, sign, verify } from '../chain.js';
 
 test('i brani restano entro la misura e non perdono testo', () => {
@@ -155,7 +157,10 @@ test('monete: tetti al giorno, cose che pagano una volta sola, niente da regole 
   assert.equal(guadagna(b, 'imparata', { ref: 'Q1', adesso: T0 }), 5);
   assert.equal(guadagna(b, 'imparata', { ref: 'Q1', adesso: T0 + 9 * GIORNO }), 0, 'un’opera si impara una volta sola');
   assert.equal(guadagna(b, 'regalo', {}), 0);
-  assert.ok(b.diario.length <= 40 && b.diario[0].tipo === 'imparata', 'in cima al diario c\u2019è l\u2019ultimo incasso');
+  assert.equal(guadagna(b, 'tempo', { volte: 5, adesso: T0 }), 5);
+  for (let i = 0; i < 9; i++) guadagna(b, 'tempo', { volte: 4, adesso: T0 });
+  assert.equal(b.conti.tempo, REGOLE.tempo.tetto, 'anche a gruppi non si supera il tetto');
+  assert.ok(b.diario.length <= 40 && b.diario[0].tipo === 'tempo', 'in cima al diario c\u2019è l\u2019ultimo incasso');
   assert.ok(Object.values(REGOLE).every((r) => r.quanto > 0 && r.testo));
 });
 
@@ -189,16 +194,38 @@ test('flash card: opere complete, immagini presenti, domande con una sola rispos
   let seme = 7;
   const rnd = () => ((seme = (seme * 16807) % 2147483647) - 1) / 2147483646;
   for (const o of OPERE) {
-    for (const mazzo of ['quadri', 'domande']) {
-      for (let i = 0; i < 12; i++) {
-        const q = domanda(o, mazzo, rnd);
-        assert.equal(q.scelte.length, 4, `${o.titolo}: ${q.testo}`);
-        assert.equal(new Set(q.scelte).size, 4);
-        assert.equal(q.scelte.filter((s) => s === q.giusta).length, 1);
-        if (mazzo === 'quadri') assert.ok(['autore', 'titolo'].includes(q.tipo));
-      }
+    for (let i = 0; i < 24; i++) {
+      const q = domanda(o, rnd);
+      assert.equal(q.scelte.length, 4, `${o.titolo}: ${q.testo}`);
+      assert.equal(new Set(q.scelte).size, 4);
+      assert.equal(q.scelte.filter((s) => s === q.giusta).length, 1);
     }
   }
+});
+
+test('linea del tempo: opere lontane tra loro, mai già in fila, e l\u2019ordine giusto è uno solo', () => {
+  let seme = 5;
+  const rnd = () => ((seme = (seme * 16807) % 2147483647) - 1) / 2147483646;
+  for (const o of OPERE) assert.ok(annoDi(o) > 1400 && annoDi(o) < 1960, `${o.titolo}: anno ${o.anno} non letto`);
+  let prima = [];
+  const viste = new Set();
+  for (let i = 0; i < 400; i++) {
+    const mano = pescaTempo(prima, rnd);
+    assert.equal(mano.length, QUANTE);
+    const anni = inOrdine(mano).map(annoDi);
+    for (let k = 1; k < anni.length; k++) assert.ok(anni[k] - anni[k - 1] >= 12, `troppo vicine: ${anni}`);
+    assert.deepEqual(controlla(inOrdine(mano)), [true, true, true, true, true]);
+    assert.ok(controlla(mano).some((x) => !x), 'la mano non esce già in ordine');
+    prima = mano.map((o) => o.id);
+    prima.forEach((id) => viste.add(id));
+  }
+  assert.equal(viste.size, OPERE.length, 'prima o poi escono tutte');
+});
+
+test('la Guida: ogni voce spiega qualcosa, senza doppioni', () => {
+  assert.ok(VOCI.length >= 10);
+  assert.equal(new Set(VOCI.map(([n]) => n)).size, VOCI.length);
+  for (const [n, t] of VOCI) assert.ok(n.length > 3 && t.length > 60 && t.length < 330, n);
 });
 
 test('flash card: il mazzo ripropone prima quello che non sai', () => {

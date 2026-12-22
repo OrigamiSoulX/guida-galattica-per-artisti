@@ -7,8 +7,8 @@ export const REGOLE = {
   domanda: { quanto: 1, tetto: 10, testo: 'Una domanda al barista' },
   curiosita: { quanto: 1, tetto: 5, testo: 'Una curiosità dal delfino' },
   carta: { quanto: 2, una: 'giorno', testo: 'Un\u2019opera riconosciuta' },
-  quiz: { quanto: 3, tetto: 20, una: 'giorno', testo: 'Una domanda del quiz giusta' },
-  mano: { quanto: 5, tetto: 5, testo: 'Una mano perfetta alla bisca' },
+  tempo: { quanto: 1, tetto: 25, testo: 'Un\u2019opera al posto giusto nel tempo' },
+  mano: { quanto: 5, tetto: 5, testo: 'Una mano perfetta a uno dei tavoli' },
   imparata: { quanto: 5, una: 'sempre', testo: 'Un\u2019opera imparata' },
   idea: { quanto: 3, tetto: 3, testo: 'Un metodo creativo finito' },
   fonte: { quanto: 5, tetto: 5, una: 'sempre', testo: 'Una conoscenza caricata' },
@@ -32,6 +32,7 @@ export function guadagna(borsa, tipo, { ref = '', nota = '', volte = 1, adesso =
   if (borsa.giorno !== g) Object.assign(borsa, { giorno: g, conti: {}, oggi: {} });
   const fatte = borsa.conti[tipo] || 0;
   if (r.tetto && fatte >= r.tetto) return 0;
+  if (r.tetto) volte = Math.min(volte, r.tetto - fatte);
   const chiave = `${tipo}:${ref}`;
   if (r.una === 'giorno' && borsa.oggi[chiave]) return 0;
   if (r.una === 'sempre' && borsa.sempre[chiave]) return 0;

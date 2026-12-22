@@ -55,21 +55,19 @@ function quattro(giusta, altre, rnd) {
   return mescola([giusta, ...uniche], rnd);
 }
 
-// mazzo 'quadri': vedi l'opera e dici chi l'ha fatta o come si chiama. mazzo 'domande': domande scritte.
-export function domanda(o, mazzo, rnd = Math.random) {
+// Vedi l'opera e rispondi: quasi sempre chi l'ha fatta o come si chiama, a volte movimento, museo o secolo.
+export function domanda(o, rnd = Math.random) {
   const altre = mescola(OPERE.filter((x) => x.id !== o.id), rnd);
   // le risposte sbagliate vengono prima dallo stesso secolo: così bisogna guardare davvero
   const stesse = [...altre.filter((x) => x.secolo === o.secolo), ...altre.filter((x) => x.secolo !== o.secolo)];
   const di = (campo, da = stesse) => quattro(o[campo], da.map((x) => x[campo]), rnd);
-  if (mazzo === 'quadri') {
-    return rnd() < 0.65
-      ? { tipo: 'autore', testo: 'Chi l\u2019ha dipinta?', giusta: o.autore, scelte: di('autore') }
-      : { tipo: 'titolo', testo: 'Come si chiama?', giusta: o.titolo, scelte: di('titolo') };
-  }
-  const tipi = ['opera'];
+  const caso = rnd();
+  const tipi = [];
   if (!o.dubbio) tipi.push('movimento');
   if (!o.museo.startsWith('Copie')) tipi.push('museo');
   if (o.anno.includes('circa') === false && !/^1[4-9]90/.test(o.anno)) tipi.push('secolo');
+  if (caso < 0.45 || !tipi.length) return { tipo: 'autore', testo: 'Chi l\u2019ha fatta?', giusta: o.autore, scelte: di('autore') };
+  if (caso < 0.7) return { tipo: 'titolo', testo: 'Come si chiama?', giusta: o.titolo, scelte: di('titolo') };
   const tipo = tipi[Math.floor(rnd() * tipi.length)];
   const nome = `«${o.titolo}» di ${o.autore}`;
   if (tipo === 'movimento') {
@@ -77,11 +75,8 @@ export function domanda(o, mazzo, rnd = Math.random) {
     return { tipo, testo: `${nome}: di che movimento parliamo?`, giusta: o.movimento, scelte: di('movimento', lontani) };
   }
   if (tipo === 'museo') return { tipo, testo: `Dove vai per vedere ${nome}?`, giusta: o.museo, scelte: di('museo', altre.filter((x) => !x.museo.startsWith('Copie'))) };
-  if (tipo === 'secolo') {
-    const scelte = quattro(o.secolo, mescola(SECOLI, rnd), rnd).sort((a, b) => SECOLI.indexOf(a) - SECOLI.indexOf(b));
-    return { tipo, testo: `${nome}: di che secolo è?`, giusta: `${o.secolo} secolo`, scelte: scelte.map((s) => `${s} secolo`) };
-  }
-  return { tipo, testo: `Quale di queste è di ${o.autore}?`, giusta: o.titolo, scelte: quattro(o.titolo, stesse.filter((x) => x.autore !== o.autore).map((x) => x.titolo), rnd) };
+  const scelte = quattro(o.secolo, mescola(SECOLI, rnd), rnd).sort((a, b) => SECOLI.indexOf(a) - SECOLI.indexOf(b));
+  return { tipo, testo: `${nome}: di che secolo è?`, giusta: `${o.secolo} secolo`, scelte: scelte.map((s) => `${s} secolo`) };
 }
 
 export { OPERE };
