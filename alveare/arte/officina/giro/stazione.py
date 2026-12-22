@@ -33,7 +33,7 @@ def intera(n,giu,dx,dy):
 # ================= A: il bar
 # i muri lunghi della sala: dopo l'angolo dipinto, un tratto con la porta e uno con il murale (o l'oblo')
 Np,Nt=im('Npista'),im('Nterrazza'); Dx,Dy,Cx,Cy=piano(Np,'d','x'),piano(Np,'d','y'),piano(Nt,'c','x'),piano(Nt,'c','y')
-tratto('a-muro-sx2','a','x',np.concatenate([Dy[:,440:824][:,::-1],Dx[:,::-1]],1),ML); tratto('b-muro-sx2','b','x',np.concatenate([Cy[:,90:474][:,::-1],Cx[:,::-1]],1),ML)
+tratto('a-muro-sx2','a','x',Dx[:,70:275][:,::-1],ML,1); tratto('b-muro-sx2','b','x',Dx[:,275:480][:,::-1],ML,1)
 tratto('a-muro-dx2','a','y',Dx[:,275:480],ML,1); tratto('b-muro-dx2','b','y',Dx[:,70:275],ML,1)
 Na=im('Na'); muro('a-muro-sx',Na,'a','x',luci=[('luce-bacheca','bacheca'),('luce-nido','nido')]); muro('a-muro-dx',Na,'a','y')
 tp=np.asarray(prima('tappeto'))[...,3].astype(np.float32)/255; tr=riq('tappeto')
@@ -131,14 +131,25 @@ f=fronte('b-losco'); mo=pronti['b-losco']; d=disegno('b-losco-lato',tinta(trisl,
 f=fronte('b-robot'); d=disegno('b-robot-lato',lattal,'b-robot',alto=497); v=disegno('b-robot-schiena',latta,'b-robot',alto=497); volta('b-robot',f,d,v,sp(d,'b-robot'))
 # le frecce al neon indicano sempre la strada giusta: una i tavoli, l'altra il banco
 f=fronte('a-freccia'); volta('a-freccia',f,f,sp(f,'a-freccia'),sp(f,'a-freccia')); f=fronte('b-freccia'); volta('b-freccia',sp(f,'b-freccia'),sp(f,'b-freccia'),f,f)
+# ---- cose dipinte sui muri che si toccano (calendario, tabellone, fogli appesi): si ritagliano dal muro finito. Punti sul muro alto 1000
+ritagli_muro=[('luce-calendario','a-muro-dx',[(70,580),(135,605),(133,708),(71,684)]),('luce-tabellone','b-muro-dx',[(215,422),(418,533),(418,665),(215,554)]),('luce-fogli','b-muro-sx',[(106,624),(158,602),(192,658),(188,716),(158,718),(116,702)])]
+for n,mu,ps in ritagli_muro:
+    p=trova(mu); k=p['r'][3]/1000; xs=[x*k for x,_ in ps]; ys=[y*k for _,y in ps]; x0,y0=int(min(xs)),int(min(ys)); w,h=int(max(xs))-x0+1,int(max(ys))-y0+1
+    pezzi.append(dict(n=n,s=p['s'],t=p['t'],r=[p['r'][0]+x0,p['r'][1]+y0,w,h],k=p['k'],p=p['p'],b=[-1,0,-25,ML,0,ALT] if p['t']=='x' else [-25,ML,-1,0,0,ALT],f=n,c='luce'))
+def incidi(n,mu,ps):
+    p=trova(mu); q_=next(z for z in pezzi if z['n']==n)['r']; k=p['r'][3]/1000; i=Image.open(SP+mu+'.webp').convert('RGBA'); m_=Image.new('L',(i.width*2,i.height*2),0); ImageDraw.Draw(m_).polygon([(x*k*2,y*k*2) for x,y in ps],fill=255); i.putalpha(m_.resize(i.size,Image.LANCZOS)); o=(q_[0]-p['r'][0],q_[1]-p['r'][1]); i.crop((o[0],o[1],o[0]+q_[2],o[1]+q_[3])).save(SP+n+'.webp',quality=88,method=5)
 # ---- quello che si tocca: pezzo -> zona
-ZONE=dict(books=['libreria-x','libreria-y','libreria-z'],board=['luce-bacheca'],neon=['luce-nido'],panel=['pannello-x','pannello-y','pannello-z','tubi'],till=['cassa'],barista=['barista-'+n for n in ('idle','listen','think','happy','unsure','care','schiena')],guide=['guida'],dolphin=['ampolla'],turn=['a-freccia'],den=['b-losco','b-tavolo'],quiz=['b-robot','b-leggio-x','b-leggio-y','b-leggio-z'],spark=['b-globo'],dog=['b-cane','b-cane-dorme'],back=['b-freccia'])
+ZONE=dict(books=['libreria-x','libreria-y','libreria-z'],board=['luce-bacheca'],neon=['luce-nido'],panel=['pannello-x','pannello-y','pannello-z','tubi'],till=['cassa'],barista=['barista-'+n for n in ('idle','listen','think','happy','unsure','care','schiena')],guide=['guida'],dolphin=['ampolla'],turn=['a-freccia'],den=['b-losco','b-tavolo'],quiz=['b-robot','b-leggio-x','b-leggio-y','b-leggio-z'],spark=['b-globo'],dog=['b-cane','b-cane-dorme'],back=['b-freccia'],coffee=['tazza'],diary=['luce-calendario'],bandi=['luce-tabellone'],shop=['distributore-x','distributore-y','distributore-z'],crit=['luce-fogli'])
 di={n:z for z,l in ZONE.items() for n in l}; di.update({n+'r':z for n,z in list(di.items()) if n[-2:] in ('-x','-y')}); assert True,set(di)-{p['n'] for p in pezzi}
 for p in pezzi:
     if p['n'] in di: p['tocco']=di[p['n']]
+# ---- quello che sta sul pavimento si vede solo dal suo lato; quello che sta sui muri segue il suo muro
+for p in pezzi:
+    if 'muro' not in p and p.get('c','') not in ('luce','s-insegna') and p['n']!='insegna' and not re.match(r'^[ab]-(muro|fascia|cima|testa|costola)|^cavi',p['n']): p['solo']=p['s']
 # ---- scrittura
 with ThreadPoolExecutor(4) as ex: list(ex.map(lambda f:f(),lavori))
-usati={p['f'] for p in pezzi}|{v['f'] for p in pezzi for v in p.get('viste',[]) if v}|{'pianeta','navetta','cane-nuota1','cane-nuota2'}
+for z in ritagli_muro: incidi(*z)
+usati={p['f'] for p in pezzi}|{'ampolla-dietro','ampolla-davanti'}|{v['f'] for p in pezzi for v in p.get('viste',[]) if v}|{'pianeta','navetta','cane-nuota1','cane-nuota2'}
 for f in os.listdir(SP):
     if f[:-5] not in usati: os.remove(SP+f); print('tolto',f)
 for p in pezzi:

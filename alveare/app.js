@@ -715,7 +715,7 @@ function dove(nome, dentro) {
   return `${x.toFixed(1)}% ${y.toFixed(1)}%`;
 }
 function talk(on) {
-  if (on) $('face').style.transformOrigin = (face.side !== 'a' && dove('barista', $('face'))) || (face.side === 'b' ? '50% 60%' : '74% 50%');
+  if (on) $('face').style.transformOrigin = dove('barista', $('face')) || '50% 50%';
   app.classList.toggle('talking', on);
   suono.luogo(on ? 'banco' : 'bar');
   if (!on) {
@@ -757,7 +757,7 @@ const attrezzi = createAttrezzi({
 const crit = createCrit({ $, el, kv, earn, face, stato: () => ({ node: state.node, info: state.info, identity: state.identity, nick: state.settings.nick }) });
 
 function sit(chi) {
-  $('face').style.transformOrigin = (face.side !== 'b' && dove(chi === 'robot' ? 'quiz' : 'den', $('face'))) || (chi === 'robot' ? '72% 55%' : '29% 58%');
+  $('face').style.transformOrigin = dove(chi === 'robot' ? 'quiz' : 'den', $('face')) || '50% 50%';
   den.open(chi);
   app.classList.add('at-den');
   suono.luogo('bisca');
@@ -789,8 +789,8 @@ function curio() {
   const box = $('curio');
   $('curio-when').textContent = c.when;
   $('curio-text').textContent = c.text;
-  // il fumetto sta sopra al delfino, da qualunque parte lo si guardi
-  const [x, y] = face.side === 'a' ? [] : dove('dolphin', document.querySelector('.photo')).split('% ').map(parseFloat);
+  // il fumetto sta sopra al delfino
+  const [x, y] = dove('dolphin', document.querySelector('.photo')).split('% ').map(parseFloat);
   box.style.left = x ? `${Math.max(9, Math.min(28, x - 12))}%` : '';
   box.style.bottom = x ? `${Math.min(70, 100 - y + 8)}%` : '';
   box.hidden = false;
@@ -802,14 +802,16 @@ function curio() {
   earn('curiosita');
 }
 
-const STUDIATE = ['books', 'board', 'panel', 'neon', 'guide', 'till'];
-// Zoom della scena verso un oggetto mentre la sua scheda è aperta.
+// Zoom della scena verso un oggetto mentre la sua scheda è aperta: l'oggetto sale nella parte che la scheda lascia libera.
 function zoomTo(name) {
   const stage = $('face');
-  // dal banco alcune inquadrature sono studiate una per una; per il resto si va dritti sull'oggetto
-  const studiata = face.side === 'a' && STUDIATE.includes(name);
-  if (!studiata) stage.style.setProperty('--qui', dove(name, stage.querySelector('.photo')));
-  stage.dataset.zoom = studiata ? name : 'qui';
+  const qui = dove(name, stage.querySelector('.photo'));
+  // aperto dalla Guida mentre si guarda l'altro lato: la sala si gira verso il suo oggetto
+  if (!qui) return void face.turn(face.side === 'a' ? 'b' : 'a');
+  const [x, y] = qui.split('% ').map(parseFloat);
+  stage.style.setProperty('--qui', qui);
+  stage.style.setProperty('--sale', `${((50 - x) * 0.7).toFixed(1)}%, ${(27 - y).toFixed(1)}%`);
+  stage.dataset.zoom = 'qui';
 }
 
 // ---- cronologia e archivio ----------------------------------------------

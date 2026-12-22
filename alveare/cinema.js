@@ -48,7 +48,7 @@ export function createCinema(el) {
     el.classList.toggle('still', fermo);
   }
 
-  // ---- la stazione gira: si trascina col dito e si ferma su una delle quattro viste ----
+  // ---- la stazione gira: si trascina col dito e si ferma su uno dei due lati ----
   const giro = createGiro(el.querySelector('.scene'), el.querySelector('.art'), MONDO, el.querySelector('.tocchi'));
   const nomi = JSON.parse(el.querySelector('.art').dataset.nomi);
   let side = 'a';
@@ -149,7 +149,7 @@ export function createCinema(el) {
     if (!gira) return;
     zitto = performance.now() + 350; // il tocco che segue il trascinamento non deve aprire niente
     const meta = fermata(da, giro.angolo, performance.now() - ut > 90 ? 0 : v);
-    scorri(meta, 380 + Math.min(420, Math.abs(meta - giro.angolo) * 7));
+    scorri(meta, 380 + Math.min(620, Math.abs(meta - giro.angolo) * 6));
   };
   el.addEventListener('pointerup', lascia);
   el.addEventListener('pointercancel', lascia);
@@ -159,10 +159,10 @@ export function createCinema(el) {
       e.preventDefault();
     }
   }, true);
-  // Un quarto di giro in un verso o nell'altro (le frecce della tastiera, in app.js).
+  // Il lato dopo, girando in un verso o nell'altro (le frecce della tastiera, in app.js).
   function passo(verso) {
     if (turning || el.dataset.zoom) return Promise.resolve(false);
-    return scorri(giro.angolo + 90 * Math.sign(verso), 1000);
+    return scorri(giro.angolo + 180 * Math.sign(verso), 1500);
   }
 
   // La luce: si accende l'oggetto stesso, non un contorno. Col dito finché si preme, col mouse passandoci sopra.
@@ -207,7 +207,7 @@ export function createCinema(el) {
       const m = await import('./figure3d.js');
       const motore = await m.createFigure();
       if (!motore) return false;
-      giro.monta(motore, m.FIGURE, m.gestoDi, m);
+      giro.monta(motore, m.TUTTE, m.gestoDi, m);
       giro.anima(state, performance.now() / 1000, quieto());
       el.classList.add('tre');
       requestAnimationFrame(vive);

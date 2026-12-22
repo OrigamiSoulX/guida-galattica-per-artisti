@@ -21,6 +21,32 @@ export const FIGURE = {
   briciola: { modello: 'briciola', ospite: 'b-cane', via: [], alto: 392, verso: 0, occhio: 15, collo: [0.56, 0.12], perno: [0.06, 0], testone: 1.04, tinta: [1, 1, 1], forza: 1.06, ombra: 0.34 },
 };
 
+// Gli oggetti: fermi, visti dall'alto come la sala (isometria vera). Misure e verso vengono dal confronto col disegno
+// (arte/officina/giro/accorda.cjs). sposta: di quanto l'appoggio cade più in là del disegno, a quadro fermo. sfera: una palla è uguale
+// da ogni lato, quindi si usa quella dipinta. foto: i colori, quando più oggetti hanno la stessa forma.
+const ogg = (modello, ospite, alto, verso = 0, altro = {}) => ({ modello, ospite, via: [], alto, verso, occhio: 35.264, collo: [9, 0.1], perno: [0, 0], testone: 1, tinta: [1, 1, 1], forza: 1, fermo: true, ...altro });
+export const OGGETTI = {
+  sgabello1: ogg('sgabello', 'sgabello1', 230, -45, { foto: 'sgabello-blu', lato: 328, piedi: 0.205, sposta: [0, -23] }),
+  sgabello2: ogg('sgabello', 'sgabello2', 232, -45, { foto: 'sgabello-verde', lato: 331, piedi: 0.205, sposta: [0, -23] }),
+  sgabello3: ogg('sgabello', 'sgabello3', 230, -45, { foto: 'sgabello-rosso', lato: 328, piedi: 0.205, sposta: [0, -23] }),
+  sgabello5: ogg('sgabello', 'b-sgabello1', 224, -45, { foto: 'sgabello-bruno', lato: 319, piedi: 0.205, sposta: [0, -25] }),
+  sgabello6: ogg('sgabello', 'b-sgabello2', 224, -45, { foto: 'sgabello-blu', lato: 319, piedi: 0.205, sposta: [0, -25] }),
+  tavolino: ogg('tavolino', 'tavolino', 323, 109, { lato: 481, piedi: 0.169, sposta: [0, -7] }),
+  tavolo: ogg('tavolo-bisca', 'b-tavolo', 227, -91, { lato: 693, piedi: 0.297, sposta: [0, 22] }),
+  tazza: ogg('tazza', 'tazza', 69, 94, { lato: 119, piedi: 0.26, sposta: [7, -5], filo: 2.2 }),
+  robottino: ogg('robottino', 'mancia', 109, 0, { lato: 147, piedi: 0.182, sposta: [0, 0], filo: 2.2 }),
+  cartello1: ogg('cartello-tavoli', 'a-freccia', 331, 0, { lato: 384, piedi: 0.142, sposta: [0, -15] }),
+  cartello2: ogg('cartello-banco', 'b-freccia', 416, 0, { lato: 483, piedi: 0.142, sposta: [0, -18] }),
+  globo: ogg('globo', 'b-globo', 310, 76, { lato: 515, piedi: 0.211, sposta: [2, -20], sfera: { da: 'b-globo', c: [115, 82, 80], z: 0.91, r: 0.25 } }),
+  cassa: ogg('cassa', 'cassa', 186, -46, { lato: 294, piedi: 0.235, sposta: [-3, -3] }),
+  guida: ogg('guida', 'guida', 146, -37, { lato: 243, piedi: 0.249, sposta: [5, -10], filo: 2.6 }),
+  gatto: ogg('gatto', 'gatto', 279, -24, { lato: 367, piedi: 0.297, sposta: [-2, -38] }),
+  petunie: ogg('petunie', 'vaso', 170, 3, { lato: 249, piedi: 0.215, sposta: [1, -8], filo: 2.6 }),
+  valigie: ogg('valigie', 'valigie', 312, -49, { lato: 452, piedi: 0.273, sposta: [8, 3] }),
+  dorme: ogg('briciola-dorme', 'b-cane-dorme', 295, -2, { lato: 390, piedi: 0.297, sposta: [0, -32], ombra: 0.4 }),
+};
+export const TUTTE = { ...FIGURE, ...OGGETTI };
+
 // I gesti: per ogni stato, come si muove la testa (gradi: volta, abbassa, inclina) e il corpo, al secondo t.
 // Non c'è uno scheletro: si piega la testa sul collo, si respira e ci si sposta appena.
 const s = (t, giri, fase = 0) => Math.sin((t * giri + fase) * Math.PI * 2);
@@ -72,7 +98,7 @@ export function vistaDi(f, gradi, R, salto = 0) {
   const e = f.occhio * RAD, c = Math.cos(a), n = Math.sin(a), k = f.alto / R;
   const se = Math.sin(e), ce = Math.cos(e);
   // giro attorno a y: x' = x·c + z·n, z' = −x·n + z·c; poi l'occhio sale di e
-  const base = -1 + 2 * PIEDI + ((f.su || 0) + salto * f.alto) / R;
+  const base = -1 + 2 * (f.piedi || PIEDI) + ((f.su || 0) + salto * f.alto) / R;
   return new Float32Array([
     k * c, k * n * se, k * n * ce * 0.3, 0,
     0, k * ce, -k * se * 0.3, 0,
@@ -80,17 +106,18 @@ export function vistaDi(f, gradi, R, salto = 0) {
     0, base, 0, 1,
   ]);
 }
+export const latoDi = (f) => f.lato || f.alto * LATO; // lato della tela, in unità della sala
 export const PIEDI = 0.16; // a che altezza della tela sta il punto d'appoggio (0 in basso, 1 in alto)
 export const LATO = 1.5; // lato della tela rispetto all'altezza della figura
 
-async function carica(gl, nome) {
+async function carica(gl, nome, colori = nome) {
   const [m, foto] = await Promise.all([
     fetch(`assets/figure/${nome}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`manca ${nome}`)))),
     new Promise((ok, no) => {
       const i = new Image();
       i.onload = () => ok(i);
       i.onerror = no;
-      i.src = `assets/figure/${nome}.webp`;
+      i.src = `assets/figure/${colori}.webp`;
     }),
   ]);
   const metti = (tipo, dati) => {
@@ -137,9 +164,9 @@ export async function createFigure({ lato = 640 } = {}) {
   tela.addEventListener('webglcontextlost', () => (morto = true));
   const { u, a } = programma(gl);
   const modelli = {};
-  await Promise.all(Object.entries(FIGURE).map(async ([n, f]) => (modelli[n] = await carica(gl, f.modello))));
+  await Promise.all(Object.entries(TUTTE).map(async ([n, f]) => (modelli[n] = await carica(gl, f.modello, f.foto))));
   const vetri = {};
-  await Promise.all(Object.values(FIGURE).flatMap((f) => f.vetro || []).map(async (n) => {
+  await Promise.all(Object.values(TUTTE).flatMap((f) => f.vetro || (f.sfera ? [f.sfera.da] : [])).map(async (n) => {
     const i = new Image();
     i.src = `assets/sprite/${n}.webp`;
     await i.decode();
@@ -150,7 +177,7 @@ export async function createFigure({ lato = 640 } = {}) {
   gl.uniform1i(u.foto, 0);
 
   function disegna(nome, qui, gradi, { testa = [0, 0, 0], salto = 0, respiro = 0 } = {}) {
-    const f = FIGURE[nome], m = modelli[nome];
+    const f = TUTTE[nome], m = modelli[nome];
     if (morto || !qui.width) return false;
     const px = Math.min(lato, qui.width);
     gl.viewport(0, lato - px, px, px);
@@ -171,10 +198,10 @@ export async function createFigure({ lato = 640 } = {}) {
     gl.uniform1f(u.testone, f.testone);
     gl.uniform3f(u.testa, testa[0] * RAD, -testa[1] * RAD, testa[2] * RAD);
     gl.uniform1f(u.respiro, respiro);
-    gl.uniformMatrix4fv(u.vista, false, vistaDi(f, gradi, (f.alto * LATO) / 2, salto));
+    gl.uniformMatrix4fv(u.vista, false, vistaDi(f, gradi, latoDi(f) / 2, salto));
     // prima il contorno (le facce di spalle della copia gonfiata), poi i colori
     gl.cullFace(gl.FRONT);
-    gl.uniform1f(u.gonfia, 3.3 / f.alto);
+    gl.uniform1f(u.gonfia, (f.filo || 3.3) / f.alto);
     gl.uniform4f(u.inchiostro, 0.07, 0.06, 0.07, 1);
     gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
     gl.cullFace(gl.BACK);
@@ -184,11 +211,11 @@ export async function createFigure({ lato = 640 } = {}) {
 
     const c = qui.getContext('2d'), w = qui.width;
     c.clearRect(0, 0, w, w);
-    const unita = w / (f.alto * LATO); // pixel per unità della sala
-    const vetro = (n) => { const v = vetri[n]; c.drawImage(v, w / 2 - 250 * unita, w * (1 - PIEDI) - 588 * unita, 499 * unita, 621 * unita); };
+    const unita = w / latoDi(f); // pixel per unità della sala
+    const vetro = (n) => { const v = vetri[n]; c.drawImage(v, w / 2 - 250 * unita, w * (1 - (f.piedi || PIEDI)) - 588 * unita, 499 * unita, 621 * unita); };
     if (f.ombra) {
       c.save();
-      c.translate(w / 2, w * (1 - PIEDI));
+      c.translate(w / 2, w * (1 - (f.piedi || PIEDI)));
       c.scale(1, 0.42);
       const r = f.ombra * f.alto * unita, g = c.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
       g.addColorStop(0, 'rgb(0 0 0 / 0.55)');
@@ -200,6 +227,15 @@ export async function createFigure({ lato = 640 } = {}) {
     if (f.vetro) vetro(f.vetro[0]);
     c.drawImage(tela, 0, 0, px, px, 0, 0, w, w);
     if (f.vetro) vetro(f.vetro[1]);
+    if (f.sfera) {
+      const { da, c: [sx, sy, sr], z, r } = f.sfera, y = w * (1 - (f.piedi || PIEDI)) - z * f.alto * Math.cos(f.occhio * RAD) * unita, q = r * f.alto * unita;
+      c.save();
+      c.beginPath();
+      c.arc(w / 2, y, q, 0, 7);
+      c.clip();
+      c.drawImage(vetri[da], sx - sr, sy - sr, 2 * sr, 2 * sr, w / 2 - q, y - q, 2 * q, 2 * q);
+      c.restore();
+    }
     return true;
   }
   return { disegna, get morto() { return morto; } };
@@ -207,6 +243,7 @@ export async function createFigure({ lato = 640 } = {}) {
 
 // Come sta una figura adesso: il barista segue lo stato della scena, gli altri vivono per conto loro.
 export function gestoDi(nome, stato, t) {
+  if (nome in OGGETTI) return {};
   const g = nome === 'barista' ? (GESTI[stato] || GESTI.idle)(t) : ALTRI[nome](t);
   return { ...g, respiro: 0.012 * s(t, nome === 'barista' ? 0.22 : 0.19, nome.length / 7) };
 }

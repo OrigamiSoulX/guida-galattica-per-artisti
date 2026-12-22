@@ -8,8 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 A=os.environ.get('ALVEARE','../..')+'/'; SP=A+'assets/sprite/'; W,H,M=1536,2752,264; WW=W+2*M; m=.577; ALT=1172; MU=50; ML=912; FA=74
 # spigolo a terra e misure del pavimento di ogni spazio
 P0={'a':(1033,1313),'b':(1026,1421),'d':(1026,1421),'c':(1024,1410)}
-# la sala: il bancone sul muro corto Y=0, la bisca di fronte sull'altro. 'a' misura dall'angolo del bar, 'b' da quello opposto.
-LX,LY=1116,2208
+# la sala e' un cubo: due muri sono del bar ('a', misurati dal suo angolo), i due di fronte dei tavoli ('b', dall'angolo opposto).
+# Sul pavimento c'e' solo l'arredo del lato che si guarda (vedi «solo» in stazione.py e giro.js).
+LX=LY=1116
 DIM={'a':(LX,LY),'b':(LX,LY)}; VEC={'a':(1105,1050),'b':(975,1010)}   # VEC: quanto pavimento c'e' nei disegni
 PER={k:(1033,v[1]) for k,v in P0.items()}   # sullo schermo lo spigolo sta sempre alla stessa x
 DX={k:1033-v[0] for k,v in P0.items()}      # quindi i disegni si spostano di qualche pixel
@@ -70,10 +71,10 @@ def scacchi(campo,U,V,s): # il pavimento a scacchi si ridisegna esatto: stessi c
     else: UU,VV=LX-U,LY-V
     # il motivo e' uno solo per tutta la sala: conta le piastrelle dall'angolo del bar
     t,o,w,gi=FASE; A_=np.floor((UU-o)/t); B_=np.floor((VV-w)/t); par=(((A_+B_)%2)==0)^gi; du=np.abs((UU-o)/t-np.round((UU-o)/t)); dv=np.abs((VV-w)/t-np.round((VV-w)/t)); bo=np.minimum(du,dv)*t
-    k=np.clip((V-(LY/2-420))/400,0,1)[...,None]; k=k*k*(3-2*k); R=[r*(1-k)+c*k for r,c in zip(R,META)]
+    k=np.clip((V-(LY-420))/400,0,1)[...,None]*0; k=k*k*(3-2*k); R=[r*(1-k)+c*k for r,c in zip(R,META)]
     R=np.where(par[...,None],R[0],R[1]); gr=nd.gaussian_filter(np.random.default_rng(5).normal(0,1,U.shape),(1.4,5))*5; R=R+gr[...,None]; l=np.clip((bo-1.3)/1.3,0,1)[...,None]; R=R*(1-.12*np.clip(1-bo/8,0,1)[...,None]); return R*l+np.array([24,21,27.])*(1-l)
 def pavimento(n,img,s,ombre,extra=None,scala=1):
-    X1,Y1=LX,LY//2; px,py=P0[s]; a=arr(img); fx=fy=1
+    X1,Y1=LX,LY; px,py=P0[s]; a=arr(img); fx=fy=1
     x0,x1=int(PER[s][0]-Y1)-2,int(PER[s][0]+X1)+3; y0,y1=int(PER[s][1])-3,int(PER[s][1]+m*(X1+Y1))+4; yy,xx=np.mgrid[y0:y1,x0:x1].astype(np.float32)
     u=((xx-PER[s][0])+(yy-PER[s][1])/m)/2; v=((yy-PER[s][1])/m-(xx-PER[s][0]))/2; U,V=u*fx,v*fy
     # accanto alla testata dei muri il disegno mostra il muro: si riprende il motivo poco piu' in la'
@@ -109,7 +110,7 @@ def struttura(s):
     # le costole che coprono le giunte fra un tratto di muro e l'altro
     g=21; v=lambda f:[f(z) for z in range(70,ALT,206)]
     lastra(f'{s}-costola-0',s,'y',[S(ML-g,0,0),S(ML+g,0,0),S(ML+g,0,ALT),S(ML-g,0,ALT)],S(ML,0),(ML,0,0),(ML-g,ML+g,-2,-1,0,ALT),1.15,v(lambda z:S(ML,0,z)))
-    for n,q in ((1,ML),(2,ML+384)): lastra(f'{s}-costola-{n}',s,'x',[S(0,q-g,0),S(0,q+g,0),S(0,q+g,ALT),S(0,q-g,ALT)],S(0,q),(0,q,0),(-2,-1,q-g,q+g,0,ALT),1.0,v(lambda z:S(0,q,z)))
+    for n,q in ((1,ML),): lastra(f'{s}-costola-{n}',s,'x',[S(0,q-g,0),S(0,q+g,0),S(0,q+g,ALT),S(0,q-g,ALT)],S(0,q),(0,q,0),(-2,-1,q-g,q+g,0,ALT),1.0,v(lambda z:S(0,q,z)))
 # ---- figure e scatole -------------------------------------------------------------------------
 css=open('giro/scena-prima.css').read(); pos={q[0]:[float(v) for v in q[1:]] for q in re.findall(r'\.s-([\w-]+) \{ left: ([-\d.]+)%; top: ([-\d.]+)%; width: ([-\d.]+)%',css)}
 def riq(n): p=pos[n]; w,h=Image.open(f'giro/sprite-prima/{n}.webp').size; return [round(p[0]*W/100),round(p[1]*H/100),w,h]

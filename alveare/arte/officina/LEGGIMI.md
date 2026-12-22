@@ -37,3 +37,7 @@ python giro/tocchi.py     # calcola le sagome da toccare, scrive scena.css
 4. `node giro/figure.cjs && TRE=1 python giro/tocchi.py`: le sagome da toccare con le figure 3D (`scena3d.css`).
 
 Misure, tinta, testa e gesti di ognuno stanno in cima a `figure3d.js`. Se si cambiano, rifare il punto 4.
+
+Gli oggetti: `python giro/oggetti.py` costruisce quelli geometrici; quelli generati passano da `modello.mjs` come i personaggi.
+`node giro/accorda.cjs foglio.png nome1,nome2` trova misura, verso e appoggio che somigliano di più al disegno, e fa un foglio di
+confronto: i numeri vanno copiati in `OGGETTI`. Con le forme rotonde il verso trovato non conta, e i cartelli vanno guardati a occhio.

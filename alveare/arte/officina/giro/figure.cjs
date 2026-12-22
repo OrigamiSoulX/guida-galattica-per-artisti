@@ -1,4 +1,4 @@
-// Fotografa le figure 3D ferme dai quattro lati (giro/tre/<pezzo>-<quarto>.png): servono a tocchi.py per le sagome.
+// Fotografa personaggi e oggetti 3D fermi, da quattro lati (giro/tre/<pezzo>-<quarto>.png): servono a tocchi.py per le sagome.
 // Si lancia da arte/officina, con Playwright: node giro/figure.cjs && TRE=1 python giro/tocchi.py
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const APP = path.resolve(__dirname, '../../..'), T = { '.js': 'text/javascript', '.webp': 'image/webp', '.json': 'application/json' };
@@ -8,15 +8,15 @@ const APP = path.resolve(__dirname, '../../..'), T = { '.js': 'text/javascript',
   await p.goto(`http://localhost:${s.address().port}/`);
   const out = await p.evaluate(async () => {
     const m = await import('/figure3d.js'), { MONDO } = await import('/mondo.js'), f = await m.createFigure(), out = {};
-    for (const [n, x] of Object.entries(m.FIGURE)) {
-      const o = MONDO.pezzi.find((q) => q.n === x.ospite), R = x.alto * m.LATO;
+    for (const [n, x] of Object.entries(m.TUTTE)) {
+      const o = MONDO.pezzi.find((q) => q.n === x.ospite), R = m.latoDi(x), [sx, sy] = x.sposta || [0, 0];
       for (let q = 0; q < 4; q++) {
         const c = document.createElement('canvas');
         c.width = c.height = 640;
         f.disegna(n, c, q * 90, {});
         out[`${x.ospite}-${q}`] = c.toDataURL();
       }
-      out[x.ospite] = { r: [o.k[0] - R / 2, o.k[1] - R * (1 - m.PIEDI), R, R], via: x.via };
+      out[x.ospite] = { r: [o.k[0] + sx - R / 2, o.k[1] + sy - R * (1 - (x.piedi || m.PIEDI)), R, R], via: x.via };
     }
     return out;
   });

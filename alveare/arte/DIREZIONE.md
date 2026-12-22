@@ -75,6 +75,14 @@ Il generatore perde tre cose, che l'app rimette: il contorno a inchiostro (una c
 (ingrandita sul collo) e il contrasto. Si guardano da più in basso della sala, come erano disegnati.
 Come si rifanno: `arte/officina/LEGGIMI.md`.
 
+## La sala a cubo e gli oggetti in 3D
+
+Decisione del 22 dicembre 2026: si vede solo il lato che si guarda, e girando il cubo compare l'altro. Prima la sala era lunga il
+doppio e di lato, sul telefono, diventava minuscola. Nello stesso giorno sono diventati modelli anche gli oggetti.
+Quelli irregolari (gatto, Briciola che dorme, cassa, valigie, Guida, petunie) vengono dal generatore, partendo dai nostri disegni.
+Quelli geometrici (sgabelli, tavoli, tazza, robottino, cartelli, globo) sono costruiti a mano in `giro/oggetti.py`, con le ombre a
+bande piatte dei disegni. Tutti sono messi a registro sul disegno che sostituiscono (`giro/accorda.cjs`).
+
 ## Dove cercare materiali liberi
 
 Verificare sempre la licenza sulla pagina del singolo pacchetto prima di usarlo.

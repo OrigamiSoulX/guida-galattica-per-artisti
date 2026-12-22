@@ -315,20 +315,22 @@ test('Briciola: esce, torna, e dopo due uscite dorme', () => {
 const pezzo = (n) => MONDO.pezzi.find((p) => p.n === n);
 
 test('la sala: dal banco e dai tavoli ogni disegno è esattamente com’è stato dipinto', () => {
+  const primo = {}; // il cubo è centrato sullo schermo: tutto il lato si sposta insieme, e niente rispetto al resto
   for (const p of MONDO.pezzi) {
     if (p.retro || p.n.startsWith('cavi') || (p.viste && !p.viste[0])) continue; // i cavi sono stati spostati sul bordo della sala; la schiena del barista di fronte non c'è
     const [a, b, c, d, x, y] = posa(MONDO, p, 0);
     assert.ok(Math.abs(a - 1) + Math.abs(b) + Math.abs(c) + Math.abs(d - 1) < 1e-9, `${p.n} è deformato`);
     const v = inquadra(MONDO, angoloDi(p.s), 1536, 2752);
-    assert.equal(v.s, 1);
     // gli arrotondamenti della pianta non devono spostare niente che si veda
-    assert.ok(Math.hypot(x + v.x - p.k[0], y + v.y - p.k[1]) < 1.5, `${p.n} è spostato`);
+    const qui = [x + v.x - p.k[0], y + v.y - p.k[1]];
+    primo[p.s] = primo[p.s] || qui;
+    assert.ok(Math.hypot(qui[0] - primo[p.s][0], qui[1] - primo[p.s][1]) < 1.5, `${p.n} è spostato`);
   }
 });
 
 test('girando la sala i personaggi si voltano: di fronte, di fianco, di schiena', () => {
   assert.deepEqual([0, 44, 46, 90, 134, 136, 180, 270, 314, 316, 360, -90].map(vista), [0, 0, 1, 1, 1, 2, 2, 3, 3, 0, 0, 3]);
-  const lato = (n, g) => { const p = pezzo(n); const r = g - angoloDi(p.s); return posa(MONDO, p, r) ? p.viste[vista(r)] : null; };
+  const lato = (n, g) => { const p = { ...pezzo(n), solo: '' }; const r = g - angoloDi(p.s); return posa(MONDO, p, r) ? p.viste[vista(r)] : null; };
   // il barista: dal banco la faccia, dai tavoli la schiena, e mai tutti e due insieme
   for (let g = 0; g < 360; g += 5) assert.equal(!!lato('barista-idle', g) + !!lato('barista-schiena', g), 1, `a ${g} gradi`);
   assert.equal(lato('barista-idle', 0).f, 'barista-idle');
@@ -353,12 +355,31 @@ test('girando la sala i personaggi si voltano: di fronte, di fianco, di schiena'
   }
 });
 
-test('la sala: i tavoli sono di fronte al bancone, dalla parte opposta', () => {
+test('la sala è un cubo: si vede solo l’arredo del lato che si guarda', () => {
   const [W, L] = MONDO.sala;
-  const meta = (n) => { const [x0, x1, y0, y1] = pianta(MONDO, pezzo(n)); return [(x0 + x1) / 2, (y0 + y1) / 2]; };
-  for (const n of ['bancone-y', 'barista-idle', 'scaffale-y', 'ampolla']) assert.ok(meta(n)[1] < L / 2, `${n} sta dalla parte del banco`);
-  for (const n of ['b-losco', 'b-tavolo', 'b-robot', 'b-leggio-y', 'b-globo', 'b-cane']) assert.ok(meta(n)[1] > L / 2, `${n} sta di fronte al banco`);
-  for (const p of MONDO.pezzi.filter((q) => q.t === 'f')) { const [x, y] = meta(p.n); assert.ok(x > 0 && x < W && y > 0 && y < L, `${p.n} è fuori dalla sala`); }
+  assert.equal(W, L, 'la pianta è quadrata');
+  const visto = (n, g) => { const p = pezzo(n); return presenza(p, g - angoloDi(p.s)); };
+  const banco = ['bancone-y', 'barista-idle', 'ampolla', 'gatto', 'cassa', 'sgabello2', 'tavolino', 'tappeto', 'a-pavimento'];
+  const tavoli = ['b-losco', 'b-tavolo', 'b-robot', 'b-leggio-y', 'b-globo', 'b-cane', 'valigie', 'b-pavimento'];
+  for (const n of [...banco, ...tavoli]) assert.equal(pezzo(n).solo, banco.includes(n) ? 'a' : 'b', n);
+  for (const n of banco) assert.deepEqual([visto(n, 0), visto(n, 60), visto(n, 120), visto(n, 180), visto(n, 300)], [1, 1, 0, 0, 1], n);
+  for (const n of tavoli) assert.deepEqual([visto(n, 180), visto(n, 240), visto(n, 300), visto(n, 0), visto(n, 120)], [1, 1, 0, 0, 1], n);
+  // in nessun momento due arredi pieni insieme, e c'è sempre un pavimento sotto i piedi
+  for (let g = 0; g < 360; g += 2) {
+    assert.ok(Math.min(visto('b-tavolo', g), visto('bancone-y', g)) === 0, `due arredi insieme a ${g} gradi`);
+    assert.ok(visto('a-pavimento', g) + visto('b-pavimento', g) > 0.99, `manca il pavimento a ${g} gradi`);
+  }
+  // quello che è appeso ai muri segue il suo muro, non il lato
+  for (const n of ['libreria-x', 'scaffale-y', 'distributore-y']) assert.ok(!pezzo(n).solo && pezzo(n).muro, n);
+  for (const p of MONDO.pezzi.filter((q) => q.t === 'f')) { const [x0, x1, y0, y1] = pianta(MONDO, p), x = (x0 + x1) / 2, y = (y0 + y1) / 2; assert.ok(x > 0 && x < W && y > 0 && y < L, `${p.n} è fuori dalla sala`); }
+});
+
+test('il cubo resta fermo al centro e sempre della stessa misura mentre gira', () => {
+  for (const [largo, alto] of [[1536, 3324], [5000, 2752]]) {
+    const uno = inquadra(MONDO, 0, largo, alto);
+    for (let g = 0; g < 360; g += 15) assert.deepEqual(inquadra(MONDO, g, largo, alto), uno);
+    assert.ok(uno.s > 0.5 && uno.s <= 1);
+  }
 });
 
 test('la sala: un giro intero riporta al punto di partenza, e le due metà stanno sulla stessa pianta', () => {
@@ -380,14 +401,13 @@ test('la sala: da ogni parte si vede dentro, perché i muri davanti si tolgono c
 });
 
 test('la sala: in ogni quarto di giro chi sta davanti copre chi sta dietro', () => {
-  const n = (q, a, b) => { const z = ordine(MONDO, q); return z[MONDO.pezzi.indexOf(pezzo(a))] < z[MONDO.pezzi.indexOf(pezzo(b))]; };
+  const n = (q, a, b, lato) => { const z = ordine(MONDO, q, lato); return z[MONDO.pezzi.indexOf(pezzo(a))] < z[MONDO.pezzi.indexOf(pezzo(b))]; };
   for (let q = 0; q < 4; q++) assert.deepEqual([...ordine(MONDO, q)].sort((a, b) => a - b), MONDO.pezzi.map((_, i) => i + 1));
   assert.ok(n(0, 'scaffale-y', 'barista-idle') && n(0, 'barista-idle', 'bancone-y') && n(0, 'bancone-y', 'sgabello2'), 'scaffale, barista, banco, sgabello');
   assert.ok(n(0, 'tappeto', 'ampolla') && n(0, 'ampolla', 'gatto') && n(0, 'bancone-z', 'cassa'));
   assert.ok(n(2, 'b-losco', 'b-tavolo') && n(2, 'b-robot', 'b-leggio-y'));
-  assert.ok(n(0, 'ampolla', 'b-tavolo') && n(2, 'b-tavolo', 'ampolla'), 'quello che è di fronte passa davanti girando');
-  assert.ok(n(1, 'bancone-yr', 'barista-schiena') && n(2, 'bancone-yr', 'barista-schiena'), 'da dietro, il barista (di schiena) sta davanti al banco');
-  assert.ok(n(3, 'barista-idle', 'bancone-y') || n(3, 'barista-idle', 'bancone-yr'), 'dall’altro lato torna dietro al banco');
+  assert.ok(n(1, 'bancone-yr', 'barista-schiena'), 'di lato, il barista sta davanti al banco');
+  assert.ok(n(3, 'barista-idle', 'bancone-y', 'a') || n(3, 'barista-idle', 'bancone-yr', 'a'), 'dall’altro lato torna dietro al banco');
 });
 
 test('niente passa attraverso qualcos’altro: gli ingombri in pianta non si toccano', () => {
@@ -412,17 +432,15 @@ test('le zone da toccare seguono la sagoma, bastano per un dito e non ci sono co
   const leggi = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const html = leggi('index.html');
   const css = leggi('scena.css');
-  const zone = [...css.matchAll(/data-side='([abcd])'\](?:\[data-dog='dorme'\])? \.spot-([a-z]+) \{ left: (-?[\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; clip-path: polygon\(([^)]*)\)/g)];
+  const zone = [...css.matchAll(/data-side='([ab])'\](?:\[data-dog='dorme'\])? \.spot-([a-z]+) \{ left: (-?[\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; clip-path: polygon\(([^)]*)\)/g)];
   const chi = (l) => new Set(zone.filter((z) => z[1] === l).map((z) => z[2]));
-  for (const n of ['books', 'board', 'neon', 'panel', 'barista', 'till', 'guide', 'dolphin', 'turn']) assert.ok(chi('a').has(n), `${n} dal banco`);
-  for (const n of ['den', 'quiz', 'spark', 'dog', 'back']) assert.ok(chi('b').has(n), `${n} dai tavoli`);
-  for (const l of ['c', 'd']) assert.ok(['barista', 'dolphin', 'den', 'quiz', 'spark', 'dog', 'turn', 'back'].every((n) => chi(l).has(n)), `di lato (${l}) si tocca tutto quello che si vede`);
-  for (const [, lato, nome, l, , w, h, punti] of zone) {
-    // su un telefono da 390 la scena è larga 421 punti e alta 754; di lato si è lontani il doppio, e le zone sono più piccole
-    const m = 'ab'.includes(lato) ? 44 : 26;
-    assert.ok(w * 4.21 * (m === 44 ? 1 : 0.5) >= m - 0.5 && h * 7.54 * (m === 44 ? 1 : 0.5) >= m - 0.5, `${nome} è troppo piccolo per un dito (${lato})`);
-    assert.ok(punti.split(',').length >= 10, `${nome} non è una sagoma`);
-    if (lato === 'a' && ['dolphin', 'turn', 'guide', 'till'].includes(nome) || lato === 'b' && ['dog', 'spark', 'back'].includes(nome)) assert.ok(Number(l) >= 3.6 && Number(l) + Number(w) <= 96.4, `${nome} tocca il bordo`);
+  for (const n of ['books', 'board', 'neon', 'panel', 'barista', 'till', 'guide', 'dolphin', 'turn', 'coffee', 'diary']) assert.ok(chi('a').has(n), `${n} dal banco`);
+  for (const n of ['den', 'quiz', 'spark', 'dog', 'back', 'bandi', 'shop', 'crit']) assert.ok(chi('b').has(n), `${n} dai tavoli`);
+  for (const [, lato, nome, , , w, h, punti] of zone) {
+    // su un telefono da 390 per 844 un'unità della sala vale tanto: le zone devono bastare per un dito
+    const u = (390 / 1536) * inquadra(MONDO, 0, 1536, (844 / 390) * 1536).s;
+    assert.ok((w / 100) * 1536 * u >= 43.5 && (h / 100) * 2752 * u >= 43.5, `${nome} è troppo piccolo per un dito (${lato})`);
+    assert.ok(punti.split(',').length >= 8, `${nome} non è una sagoma`);
     assert.ok(html.includes(`spot-${nome}"`), `${nome} non è nella pagina`);
     assert.ok(MONDO.pezzi.some((p) => p.tocco === nome), `${nome} non accende niente`);
   }
@@ -431,11 +449,11 @@ test('le zone da toccare seguono la sagoma, bastano per un dito e non ci sono co
 
 test('il gesto: lasciando il dito ci si ferma sempre su una vista intera', () => {
   assert.equal(fermata(0, 8, 0), 0); // appena mosso: torna
-  assert.equal(fermata(0, 30, 0.1), 90); // deciso: va avanti
-  assert.equal(fermata(0, -30, -0.1), -90);
-  assert.equal(fermata(90, 230, 0), 270);
-  assert.equal(fermata(0, 50, 9), 90); // un colpo velocissimo non fa saltare viste
-  for (let i = -400; i < 400; i += 7) assert.equal(Math.abs(fermata(0, i, 0) % 90), 0);
+  assert.equal(fermata(0, 30, 0.1), 180); // deciso: va sull'altro lato
+  assert.equal(fermata(0, -30, -0.1), -180);
+  assert.equal(fermata(180, 320, 0), 360);
+  assert.equal(fermata(0, 50, 9), 180); // un colpo velocissimo non fa saltare un lato
+  for (let i = -400; i < 400; i += 7) assert.equal(Math.abs(fermata(0, i, 0) % 180), 0);
   assert.equal(manca(270, 0), 90);
   assert.equal(manca(0, 270), -90);
 });

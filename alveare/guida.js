@@ -12,7 +12,7 @@ export const VOCI = [
   ['Il pannello a esagoni', 'L\u2019alveare: la memoria in comune con gli altri artisti. Quello che condividi è firmato da te e si può ritirare.', 'hive'],
   ['La cassa', 'Stampa lo scontrino: tutte le domande che hai fatto, e gli ultimi incassi. Tocca una riga e il barista la rifà. Se lo vuoi buttare, tira la linguetta in fondo e strappalo. Da lì si stacca anche la copia dell\u2019archivio.', 'till'],
   ['Il delfino', 'L\u2019Agente Sonar. A ogni tocco, una curiosità d\u2019arte vera. Ringrazia sempre per il pesce.', 'curio'],
-  ['Le frecce al neon', 'Girano la sala: i tavoli sono di fronte al banco. Se trascini di lato la giri tu, a 360 gradi.'],
+  ['Le frecce al neon', 'Girano la sala: i tavoli sono di fronte al banco. Se trascini di lato la giri tu, come un cubo.'],
   ['Zio Tris', 'La bisca delle flash card: guardi un\u2019opera e dici di chi è. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Si vince solo sapere.', 'den'],
   ['Prof. Latta', 'La linea del tempo: cinque opere da mettere in fila, dalla più antica alla più recente. Serve a riconoscere un\u2019epoca a occhio, come si fa davanti a un quadro che non hai mai visto.', 'quiz'],
   ['Il globo', 'Quando non hai idee. Non te ne dà nessuna: ti fa domande con un metodo, e l\u2019idea resta tua.', 'spark'],
@@ -22,6 +22,6 @@ export const VOCI = [
   ['Il calendario', 'Il tuo diario di lavoro. Una foto, una nota e tre domande al giorno: cosa hai fatto, cosa ti ha sorpreso, cosa cambi. Resta sul telefono. Non conta i giorni che salti: conta quelli che ci sono.', 'diary'],
   ['Il tabellone', 'Le partenze sono le scadenze dei tuoi bandi. Segni cosa c\u2019è da preparare e cosa hai letto nel bando; il semaforo somma i fattori di rischio che hai segnato tu. Non è un verdetto: la navetta la prendi o la lasci tu.', 'bandi'],
   ['Il distributore', 'Qui le monete servono a qualcosa: un biscotto per Briciola, una cartolina per l\u2019album, una lattina di Niente Panico. Niente di quello che vende ti fa studiare meglio. Per quello c\u2019è il resto del bar.', 'shop'],
-  ['La porta', 'Dietro c\u2019è la stanza del crit. Porti un lavoro in corso e una domanda precisa; gli altri rispondono in tre passi: vedo, mi chiedo, e se. Niente voti e niente applausi. Il barista resta fuori: sui lavori degli altri non ha niente da dire.', 'crit'],
+  ['I fogli appesi', 'Sul muro dei tavoli, sotto la carta al neon: è la stanza del crit. Porti un lavoro in corso e una domanda precisa; gli altri rispondono in tre passi: vedo, mi chiedo, e se. Niente voti e niente applausi. Il barista resta fuori: sui lavori degli altri non ha niente da dire.', 'crit'],
   ['L\u2019asciugamano', 'Un artista che sa sempre dov\u2019è il suo asciugamano è un artista da prendere sul serio. Vale anche per il pennello buono.'],
 ];

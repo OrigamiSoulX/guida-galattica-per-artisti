@@ -396,56 +396,63 @@ await step('lo scontrino si strappa: un tocco non basta, tirando la linguetta s�
   await p.keyboard.press('Escape');
 });
 
-await step('la sala gira a 360 gradi: dal banco ai tavoli di fronte, e di nuovo il banco', async () => {
+await step('la sala è un cubo che gira: si vede un lato solo, e girando compare l’altro', async () => {
   const p = bruno.page;
   await toBar(p);
   const pezzi = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
   assert.ok(pezzi.length >= 90 && pezzi.every(Boolean), 'tutti i pezzi sono caricati');
   // un solo barista visibile nella stanza (le pose si danno il cambio in dissolvenza: si aspetta che finisca)
   await p.waitForFunction(() => { const v = [...document.querySelectorAll('.posa')].map((i) => Number(getComputedStyle(i).opacity)); return v.filter((o) => o === 1).length === 1 && v.filter((o) => o === 0).length === v.length - 1; });
-  // si trascina di lato, e il trascinamento non apre niente
   const fermo = (l) => p.waitForFunction((t) => document.getElementById('face').dataset.side === t && !document.getElementById('face').classList.contains('turning'), l);
+  // «posa» è il barista, in qualunque posa si trovi
+  const visibili = () => p.evaluate(() => Object.fromEntries(['posa', 'ampolla', 'bancone', 'b-losco', 'b-robot', 'b-globo', 'libreria', 'distributore', 'a-pavimento', 'b-pavimento'].map((n) => { return [n, [...document.querySelectorAll(`.ly.s-${n}, .ly.${n}`)].some((x) => { const s = getComputedStyle(x); return s.display !== 'none' && Number(s.opacity) > 0.02; })]; })));
+  const banco = { posa: true, ampolla: true, bancone: true, 'b-losco': false, 'b-robot': false, 'b-globo': false, libreria: true, distributore: false, 'a-pavimento': true, 'b-pavimento': false };
+  const tavoli = Object.fromEntries(Object.entries(banco).map(([n, v]) => [n, !v]));
+  assert.deepEqual(await visibili(), banco);
+  // si trascina di lato, e il trascinamento non apre niente
   const trascina = async (dx, meta) => {
     const x = dx < 0 ? 330 : 60;
-    await p.mouse.move(x, 560);
+    await p.mouse.move(x, 700);
     await p.mouse.down();
-    await p.mouse.move(x + dx, 566, { steps: 10 });
+    await p.mouse.move(x + dx, 706, { steps: 10 });
     if (meta) await meta();
     await p.mouse.up();
   };
-  for (const [l, zona, altra] of [['d', 'den', 'barista'], ['b', 'den', 'dolphin'], ['c', 'barista', 'den'], ['a', 'barista', 'books']]) {
+  for (const l of ['b', 'a']) {
     await trascina(-170, async () => {
       assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('turning')));
-      assert.notEqual(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform), '');
+      assert.notEqual(await p.evaluate(() => document.querySelector('.s-a-pavimento, .s-b-pavimento').style.transform), '');
       await shot(p, `13-giro-${l}`);
     });
     await fermo(l);
-    // girando, ognuno si volta: il barista di schiena dai tavoli, Zio Tris di schiena dal banco
-    const visti = await p.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)).display !== 'none'; const f = (s) => [...document.querySelectorAll(`${s} .vista:not(.via) img`)].map((i) => i.src.split('/').pop().replace('.webp', '')); return { faccia: c('.s-barista-idle'), schiena: c('.s-barista-schiena'), tris: f('.s-b-losco'), cassa: f('.s-cassa') }; });
-    assert.deepEqual(visti, { d: { faccia: false, schiena: true, tris: ['b-losco-lato'], cassa: ['cassa'] }, b: { faccia: false, schiena: true, tris: ['b-losco'], cassa: ['cassa-schiena'] }, c: { faccia: true, schiena: false, tris: ['b-losco-lato'], cassa: ['cassa-schiena'] }, a: { faccia: true, schiena: false, tris: ['b-losco-schiena'], cassa: ['cassa'] } }[l], `da ${l}`);
-    assert.equal(await p.locator(`.spot-${zona}`).isVisible(), true);
-    assert.equal(await p.locator(`.spot-${altra}`).isVisible(), true, `da ${l} si tocca anche ${altra}`);
-    if (l === 'b') assert.equal(await p.locator('.spot-barista').isVisible(), false, 'quello che non si vede non si tocca');
+    assert.deepEqual(await visibili(), l === 'a' ? banco : tavoli, `dal lato ${l}`);
+    // quello che non si vede non si tocca
+    const zone = await p.evaluate(() => [...document.querySelectorAll('.spot')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => s.className.replace('spot spot-', '')).sort());
+    assert.deepEqual(zone, l === 'a' ? ['barista', 'board', 'books', 'coffee', 'diary', 'dolphin', 'guide', 'neon', 'panel', 'till', 'turn'] : ['back', 'bandi', 'crit', 'den', 'dog', 'quiz', 'shop', 'spark']);
     await shot(p, `14-lato-${l}`);
   }
-  assert.equal(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform), '', 'tornata al suo posto, la stanza è il disegno originale');
   await trascina(170);
-  await fermo('c');
+  await fermo('b');
   assert.equal(await p.locator('dialog[open]').count(), 0);
   assert.equal(await p.evaluate(() => document.querySelector('.app').className.trim()), 'app');
   await p.waitForTimeout(450); // il tocco subito dopo un trascinamento viene ignorato apposta
   await p.click('.spot-back'); // la freccia al neon riporta al banco
   await fermo('a');
   await p.keyboard.press('ArrowRight');
-  await fermo('d');
-  // anche di lato gli oggetti funzionano, e lo zoom parte da loro
-  await p.waitForTimeout(450);
-  await p.locator('.spot-panel').click();
-  await p.waitForSelector('#sheet-you[open]');
-  assert.equal(await p.evaluate(() => document.getElementById('face').dataset.zoom), 'qui');
-  await p.click('#sheet-you [data-close]');
-  await p.click('.spot-turn');
   await fermo('b');
+  await p.keyboard.press('ArrowLeft');
+  await fermo('a');
+  // ogni attrezzo ha il suo oggetto nella sala, e lo zoom ci va sopra
+  for (const [zona, scheda, lato] of [['coffee', '#sheet-caffe', 'a'], ['diary', '#sheet-diario', 'a'], ['panel', '#sheet-you', 'a'], ['bandi', '#sheet-bandi', 'b'], ['shop', '#sheet-shop', 'b'], ['crit', '#sheet-crit', 'b']]) {
+    if ((await p.getAttribute('#face', 'data-side')) !== lato) await turn(p, lato);
+    await p.click(`.spot-${zona}`);
+    await p.waitForSelector(`${scheda}[open]`);
+    assert.equal(await p.evaluate(() => document.getElementById('face').dataset.zoom), 'qui');
+    await p.waitForTimeout(700);
+    await shot(p, `14-zoom-${zona}`);
+    await p.click(`${scheda} [data-close]`);
+    await p.waitForTimeout(700);
+  }
 });
 
 await step('si tocca la sagoma, non il rettangolo: il personaggio si illumina, il vuoto accanto no', async () => {
@@ -831,7 +838,7 @@ await step('il distributore: le monete si spendono per una lattina, una cartolin
 
 await step('la stanza del crit: Ada porta un lavoro, Bruno risponde in tre passi, nessun voto in vista', async () => {
   const a = ada.page, b = bruno.page;
-  await daGuida(a, 'La porta');
+  await daGuida(a, 'I fogli appesi');
   await a.waitForSelector('#sheet-crit[open]');
   await a.waitForFunction(() => /stanza è vuota/.test(document.getElementById('crit-list').textContent));
   await a.click('#crit-nuovo summary');
@@ -848,7 +855,7 @@ await step('la stanza del crit: Ada porta un lavoro, Bruno risponde in tre passi
   assert.deepEqual(elenco.map((x) => [x.title, x.foto, 'image' in x]), [['Manifesto, bozza 2', true, false]]);
 
   const primaB = await coins(b);
-  await daGuida(b, 'La porta');
+  await daGuida(b, 'I fogli appesi');
   await b.waitForSelector('#crit-list .voce-testa');
   assert.match(await b.textContent('#crit-list'), /Manifesto, bozza 2/);
   assert.doesNotMatch(await b.textContent('#crit-list'), /rispost/, 'quante risposte ha un lavoro lo vede solo chi l’ha portato');
@@ -949,27 +956,28 @@ await step('i personaggi in 3D: prendono il posto dei disegni, girano con la sal
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let pieni = 0, somma = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { pieni++; somma = (somma * 31 + d[i] + d[i + 1] * 3) % 1e9; }
-    return { pieni: pieni / (d.length / 4), somma, visto: c.parentElement.style.display !== 'none' };
+    return { chi: c.parentElement.className, pieni: pieni / (d.length / 4), somma, visto: c.parentElement.style.display !== 'none' };
   }));
   await p.waitForTimeout(400);
   const a = await foto();
-  assert.equal(a.length, 5);
-  for (const f of a) assert.ok(f.pieni > 0.04 && f.pieni < 0.7 && f.visto, JSON.stringify(f));
+  const il = (f, n) => f.find((x) => x.chi.includes(`s-${n}`));
+  assert.equal(a.length, 23, 'cinque personaggi e diciotto oggetti');
+  // si disegna solo quello che sta dal lato che si guarda
+  for (const f of a.filter((x) => x.visto)) assert.ok(f.pieni > 0.04 && f.pieni < 0.75, JSON.stringify(f));
+  assert.ok(a.filter((x) => x.visto).length >= 10 && a.some((x) => !x.visto));
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa, .s-barista-schiena')].filter((x) => x.style.display !== 'none').length), 0, 'dei disegni del barista non ne resta nessuno');
-  // un quarto di giro alla volta: il barista c'è sempre, ed è sempre diverso
-  const viste = new Set([a[0].somma]);
-  for (const l of ['d', 'b', 'c']) {
+  // di là ci sono gli altri, e tornando il barista è di nuovo al suo posto
+  const gira = async (l) => {
     await p.keyboard.press('ArrowRight');
     await p.waitForFunction((t) => document.getElementById('face').dataset.side === t && !document.getElementById('face').classList.contains('turning'), l);
     await p.waitForTimeout(150);
-    const f = (await foto())[0];
-    assert.ok(f.visto && f.pieni > 0.04, `barista da ${l}`);
-    viste.add(f.somma);
-    await shot(p, `30-tre-${l}`);
-  }
-  assert.equal(viste.size, 4);
-  await p.keyboard.press('ArrowRight');
-  await p.waitForFunction(() => document.getElementById('face').dataset.side === 'a' && !document.getElementById('face').classList.contains('turning'));
+    return foto();
+  };
+  const b = await gira('b');
+  assert.equal(il(b, 'barista-idle').visto, false, 'il barista dai tavoli non si vede');
+  assert.ok(il(b, 'b-losco').visto && il(b, 'b-losco').pieni > 0.04, 'Zio Tris c’è');
+  await shot(p, '30-tre-b');
+  assert.equal(il(await gira('a'), 'barista-idle').visto, true);
   await shot(p, '30-tre-a');
   await p.click('.spot-barista');
   await p.waitForFunction(() => document.querySelector('.app').classList.contains('talking'));
