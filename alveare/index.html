@@ -23,6 +23,8 @@
       <div class="sky" aria-hidden="true">
         <img class="sky-planet" src="assets/sprite/pianeta.webp" alt="">
         <img class="sky-ship" src="assets/sprite/navetta.webp" alt="">
+        <!-- Briciola fuori a nuotare: passa sullo sfondo, dietro la stanza, inseguendo la pallina -->
+        <div class="swim"><div class="swim-dir"><img class="swim-ball" src="assets/pallina.svg" alt=""><span class="swim-dog"><img src="assets/sprite/cane-nuota1.webp" alt=""><img src="assets/sprite/cane-nuota2.webp" alt=""></span></div></div>
       </div>
       <div class="scene">
         <div class="photo side-a">
@@ -40,10 +42,11 @@
             <div class="ly s-tazza"><img src="assets/sprite/tazza.webp" alt=""></div>
             <div class="ly s-mancia"><img src="assets/sprite/mancia.webp" alt=""></div>
             <div class="ly s-guida"><img src="assets/sprite/guida.webp" alt=""></div>
-            <div class="ly s-ampolla"><img src="assets/sprite/ampolla.webp" alt=""><span class="visore"></span></div>
             <div class="ly s-a-freccia"><img src="assets/sprite/a-freccia.webp" alt=""></div>
+            <div class="ly s-tappeto"><img src="assets/sprite/tappeto.webp" alt=""><img class="pancia" src="assets/sprite/tappeto.webp" alt=""><span class="zzz"><i></i><i></i><i></i></span></div>
+            <div class="ly s-ampolla"><img src="assets/sprite/ampolla.webp" alt=""><span class="visore"></span></div>
             <div class="ly s-tavolino"><img src="assets/sprite/tavolino.webp" alt=""></div>
-            <div class="ly s-tappeto"><img src="assets/sprite/tappeto.webp" alt=""><span class="zzz"><i></i><i></i><i></i></span></div>
+            <div class="ly s-gatto"><img src="assets/sprite/gatto.webp" alt=""></div>
             <div class="ly s-lampada1"><img src="assets/sprite/lampada1.webp" alt=""></div>
             <div class="ly s-lampada2"><img src="assets/sprite/lampada2.webp" alt=""></div>
             <span class="glow"></span>
@@ -55,9 +58,9 @@
             <path data-for="hive" d="M188 242 L356 164 L360 276 L194 358 Z"/>
             <path data-for="till" d="M417 772 L417 702 L420 693 L424 691 L449 676 L470 663 L472 662 L478 665 L487 669 L488 670 L528 751 L528 762 L527 765 L526 769 L479 799 L473 803 L469 803 L419 773 Z"/>
             <path data-for="talk" d="M678 562 L683 792 L683 801 L682 804 L680 807 L678 811 L676 814 L650 842 L621 861 L617 860 L539 806 L531 798 L531 782 L538 739 L578 596 L586 576 L593 559 L594 556 L596 553 L601 548 L619 539 L627 539 L630 540 L663 552 L672 555 L677 559 Z"/>
-            <path data-for="curio" d="M109 993 L113 931 L143 849 L203 793 L220 780 L227 778 L248 775 L254 776 L291 792 L335 847 L360 906 L366 926 L369 944 L370 962 L367 984 L363 1002 L317 1079 L310 1084 L295 1091 L280 1095 L268 1097 L259 1098 L236 1100 L224 1099 L197 1095 L178 1088 L169 1084 L130 1030 L109 996 Z"/>
+            <path data-for="curio" d="M89 979 L91 919 L98 893 L120 838 L125 831 L200 766 L207 764 L228 762 L234 763 L271 778 L315 832 L319 839 L342 898 L348 920 L349 938 L349 960 L345 981 L341 992 L333 1010 L296 1066 L290 1070 L264 1080 L254 1082 L228 1086 L211 1086 L199 1085 L188 1083 L163 1077 L147 1069 L111 1016 Z"/>
             <path data-for="guide" d="M619 901 L602 900 L598 898 L582 891 L569 885 L565 883 L564 880 L563 870 L562 830 L562 819 L565 815 L567 814 L570 813 L598 803 L604 801 L608 801 L641 812 L645 817 L645 820 L644 875 L641 880 Z"/>
-            <path data-for="turn" d="M66 1056 L41 921 L41 913 L41 873 L41 869 L44 866 L45 865 L48 865 L111 864 L128 864 L133 867 L134 871 L134 875 L134 919 L133 922 L108 1057 L106 1059 L104 1061 L98 1062 L94 1063 L76 1062 L69 1059 Z"/>
+            <path data-for="turn" d="M114 845 L114 885 L93 998 L86 1002 L68 1002 L64 1001 L62 1000 L61 999 L59 996 L39 887 L38 880 L38 847 L39 843 L46 840 L70 839 L96 839 L109 839 L112 839 L113 841 Z"/>
           </svg>
           <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
           <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
@@ -82,19 +85,24 @@
             <div class="ly s-b-robot"><img src="assets/sprite/b-robot.webp" alt=""></div>
             <div class="ly s-b-leggio"><img src="assets/sprite/b-leggio.webp" alt=""></div>
             <div class="ly s-b-sgabello2"><img src="assets/sprite/b-sgabello2.webp" alt=""></div>
-            <div class="ly s-b-globo"><img src="assets/sprite/b-globo.webp" alt=""></div>
             <div class="ly s-b-freccia"><img src="assets/sprite/b-freccia.webp" alt=""></div>
+            <div class="ly s-b-globo"><img src="assets/sprite/b-globo.webp" alt=""></div>
+            <div class="ly s-b-cane"><img src="assets/sprite/b-cane.webp" alt=""></div>
+            <div class="ly s-b-cane-dorme"><img src="assets/sprite/b-cane-dorme.webp" alt=""><span class="zzz"><i></i><i></i><i></i></span></div>
             <div class="ly s-b-lampada"><img src="assets/sprite/b-lampada.webp" alt=""></div>
           </div>
           <svg class="outlines" viewBox="0 0 768 1376" aria-hidden="true">
-            <path data-for="den" d="M339 857 L344 890 L342 897 L340 905 L335 912 L260 975 L253 979 L251 980 L248 981 L234 985 L154 947 L143 940 L133 935 L114 920 L105 910 L104 907 L102 899 L100 888 L100 874 L101 866 L103 859 L172 656 L175 649 L186 634 L191 629 L193 627 L198 623 L203 620 L206 618 L212 616 L215 615 L220 614 L226 615 L231 617 L239 620 L244 623 L246 625 L251 630 L258 639 L260 643 L262 646 L266 654 Z"/>
-            <path data-for="quiz" d="M465 953 L465 863 L468 796 L476 697 L478 693 L495 671 L532 640 L535 638 L539 638 L542 638 L630 688 L630 689 L611 930 L602 959 L601 960 L586 970 L578 972 L514 980 L502 978 L494 973 L468 959 L466 957 Z"/>
-            <path data-for="spark" d="M357 938 L374 998 L374 1017 L373 1021 L371 1028 L340 1080 L335 1085 L329 1088 L325 1089 L319 1090 L312 1090 L306 1089 L299 1086 L296 1084 L294 1082 L291 1079 L262 1030 L260 1026 L257 1015 L256 1008 L256 1004 L256 1001 L258 993 L277 932 L279 929 L283 921 L288 916 L292 913 L299 910 L308 907 L310 907 L314 906 L320 907 L324 907 L330 909 L338 912 L341 914 L345 918 L349 923 L352 927 L354 930 Z"/>
-            <path data-for="turn" d="M693 988 L666 1120 L662 1125 L660 1126 L658 1127 L654 1128 L649 1128 L642 1128 L638 1128 L629 1124 L627 1122 L625 1119 L600 986 L599 964 L599 938 L600 931 L602 928 L608 926 L653 926 L686 926 L692 929 L693 932 L693 947 L693 980 Z"/>
+            <path data-for="den" d="M266 652 L340 858 L343 888 L341 899 L333 915 L261 973 L251 980 L239 983 L211 984 L184 976 L175 970 L112 917 L105 908 L100 890 L102 860 L172 655 L186 633 L192 626 L203 618 L211 615 L220 613 L231 616 L244 622 L250 629 L260 641 Z"/>
+            <path data-for="quiz" d="M465 955 L465 863 L468 796 L476 696 L478 693 L495 671 L532 640 L535 638 L539 638 L541 638 L630 688 L630 689 L612 949 L611 956 L600 964 L585 973 L551 993 L542 998 L540 998 L536 997 L471 961 L468 958 Z"/>
+            <path data-for="spark" d="M300 1177 L291 1171 L263 1124 L259 1116 L256 1105 L255 1098 L255 1091 L256 1087 L275 1025 L278 1018 L280 1014 L283 1010 L287 1007 L289 1005 L292 1003 L298 999 L303 998 L306 997 L309 997 L316 997 L325 998 L333 1000 L339 1004 L344 1008 L347 1012 L350 1016 L352 1019 L355 1027 L356 1030 L372 1089 L373 1092 L373 1107 L371 1114 L370 1118 L367 1122 L338 1172 L335 1175 L333 1176 L324 1178 L320 1179 L317 1180 L313 1180 L308 1179 Z"/>
+            <path class="nap" data-for="dog" d="M47 1064 L38 1057 L41 1050 L252 937 L255 936 L262 938 L563 1117 L570 1129 L568 1132 L372 1259 L370 1259 L367 1259 L361 1258 Z"/>
+            <path data-for="dog" d="M443 975 L494 985 L496 989 L532 1113 L533 1117 L534 1120 L534 1142 L534 1162 L531 1166 L527 1169 L524 1170 L508 1175 L498 1177 L494 1177 L485 1178 L471 1178 L464 1178 L449 1176 L440 1175 L429 1171 L425 1170 L421 1168 L418 1165 L407 1150 L405 1147 L404 1141 L404 1141 L421 1035 L438 982 L439 980 L441 977 Z"/>
+            <path data-for="turn" d="M694 929 L694 951 L694 977 L693 984 L668 1115 L666 1118 L661 1122 L659 1122 L651 1124 L643 1124 L640 1124 L632 1121 L630 1120 L627 1117 L601 982 L601 927 L605 923 L612 922 L655 921 L689 921 L691 922 L691 922 L693 925 Z"/>
           </svg>
           <button class="spot spot-den" type="button" data-act="den" aria-label="La bisca di Zio Tris: riconosci le opere"></button>
           <button class="spot spot-quiz" type="button" data-act="quiz" aria-label="La linea del tempo del Prof. Latta: metti in ordine le opere"></button>
           <button class="spot spot-spark" type="button" data-act="spark" aria-label="Il globo delle idee: un metodo per trovarne una"></button>
+          <button class="spot spot-dog" type="button" data-act="dog" aria-label="Lancia la pallina a Briciola, il cane"></button>
           <button class="spot spot-back" type="button" data-act="turn" aria-label="Gira la stanza: torna al banco"></button>
         </div>
       </div>

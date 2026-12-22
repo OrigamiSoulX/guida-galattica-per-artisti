@@ -67,14 +67,29 @@ riferimento di stile: quando serve una posa nuova si parte dalla scheda, non da 
 - **Nell'app**: linea del tempo. Cinque opere da mettere in ordine; poi le spiega una per una.
 - **File**: `schede/prof-latta.jpg` (scheda), `sorgenti/tavolo-latta.jpg` (al suo leggio), `sorgenti/retro.jpg` (nella stanza).
 
+## Briciola — il cane
+
+- **Chi è**: il cugino alieno di Crumb, il cane della serie per bambini. Arrivato inseguendo una pallina, mai ripartito.
+- **Carattere**: iperattivo, affettuoso, educato finché non vede qualcosa che rotola. O corre o dorme, niente in mezzo.
+- **Voce**: non parla. Parlano le sopracciglia, le orecchie e la coda.
+- **Segni fissi** (gli stessi di Crumb): orecchie alte, maschera scura, sopracciglia chiare, zampe fulve, collare di corda.
+  Da alieno: dorso blu notte con le stelle, due antenne e punta della coda che fanno luce. Fuori mette il casco a bolla.
+  **Quattro zampe, una coda, due antenne.**
+- **Misure**: seduto è alto 1 sgabello e mezzo.
+- **Nell'app**: sta nel retro. Lo tocchi e gli lanci la pallina: salta fuori, nuota nello spazio dietro la stazione e torna
+  con la pallina in bocca. Dopo due uscite crolla acciambellato. È uno solo: quando è fuori, nella stanza non c'è.
+- **File**: `schede/briciola.jpg` (scheda), `sorgenti/cane-*.webp` (seduto, dorme, nuota), `assets/sprite/b-cane*.webp`, `cane.js`.
+
 ## Comparse
 
-- **Il tappeto**: un tappeto volante fuori servizio. Dorme sdraiato a terra, arrotolato a cuscino, e russa. Non ha faccia:
+- **Il tappeto**: un tappeto volante fuori servizio. Dorme sdraiato a terra sotto l'ampolla e il tavolino, arrotolato a cuscino, e russa. Non ha faccia:
   si capisce che dorme da come sta. Prugna e arancio, bordo e nappe d'oro, un sole al centro.
 - **Neutrino**, il gatto: dorme sul tappeto. Nessuno l'ha mai visto sveglio.
 - **La Guida**: il libro elettronico sul banco, con scritto «Niente panico». È l'aiuto dell'app.
 - **Spiccio**, il robottino delle mance: sta sul banco, saluta quando entra una moneta.
 - **La Scintilla**: il globo nel retro. Non è un personaggio e non ha idee: fa partire un metodo per trovarle.
+
+Dove mettere personaggi e oggetti, e perché: `COMPOSIZIONE.md`.
 
 ## Influenze
 

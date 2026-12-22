@@ -1,5 +1,6 @@
 // Prove delle parti che non hanno bisogno del browser: ricerca, stile, catena.
 //   node --test test/unit.mjs
+import { prossimo, FUORI } from '../cane.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Index, chunkText, tokenize, sanitize, bestSentences } from '../search.js';
@@ -299,3 +300,49 @@ test('offline: la lista dei file da tenere in memoria combacia con quelli che ci
   const css = fs.readFileSync(new URL('../scena.css', import.meta.url), 'utf8');
   for (const m of html.matchAll(/class="ly (s-[a-z0-9-]+)/g)) assert.ok(css.includes(`.${m[1]} {`), `${m[1]} non ha posizione in scena.css`);
 });
+
+test('Briciola: esce, torna, e dopo due uscite dorme', () => {
+  const visti = [];
+  let s = { stato: 'siede', giri: 0 };
+  for (let i = 0; i < 6; i++) { s = prossimo(s.stato, s.giri, () => 0.5); visti.push(s.stato); assert.ok(s.dura > 5000); }
+  assert.deepEqual(visti, ['fuori', 'siede', 'fuori', 'dorme', 'siede', 'fuori']);
+  const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes(`giro ${FUORI / 1000}s`), 'la nuotata nel CSS e in cane.js durano uguale');
+});
+
+test('composizione: isole, profondità e margini del telefono (arte/COMPOSIZIONE.md)', () => {
+  const leggi = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const L = {};
+  for (const m of leggi('scena.css').matchAll(/\.s-([a-z0-9-]+) \{ left: ([\d.-]+)%; top: ([\d.-]+)%; width: ([\d.]+)%; --z: ([\d.]+)/g)) {
+    const b = fs.readFileSync(new URL(`../assets/sprite/${m[1]}.webp`, import.meta.url));
+    const [w, h] = misuraWebp(b);
+    const [x, y, l] = [m[2], m[3], m[4]].map((v) => v / 100);
+    L[m[1]] = { x: x * 768, y: y * 1376, w: l * 768, h: (l * 768 * h) / w, z: Number(m[5]) };
+  }
+  // sul tappeto: il punto d'appoggio cade dentro il tappeto e la profondità è quasi la stessa
+  const t = L.tappeto;
+  for (const n of ['ampolla', 'tavolino', 'gatto']) {
+    const o = L[n]; const cx = o.x + o.w / 2; const cy = o.y + o.h - 10;
+    assert.ok(cx > t.x && cx < t.x + t.w && cy > t.y && cy < t.y + t.h, `${n} è fuori dal tappeto`);
+    assert.ok(Math.abs(o.z - t.z) <= 0.03, `${n} scivolerebbe sul tappeto`);
+  }
+  // un oggetto davanti non copre troppo un personaggio (rettangoli: stima per eccesso, quindi il limite è più largo del decimo scritto nelle regole)
+  const copre = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)) / (b.w * b.h);
+  for (const [a, b] of [['tavolino', 'ampolla'], ['gatto', 'ampolla'], ['b-globo', 'b-cane'], ['b-cane', 'b-freccia'], ['b-globo', 'b-losco'], ['b-cane', 'b-robot']]) assert.ok(copre(L[a], L[b]) < 0.2, `${a} copre ${b}`);
+  // quello che si tocca: dentro i margini e grande almeno 44 punti su un telefono da 390
+  const css = leggi('styles.css');
+  let n = 0;
+  for (const m of css.matchAll(/\n(?:\.stage\[data-dog='dorme'\] )?\.spot-([a-z]+) \{ left: ([\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; \}/g)) {
+    const [l, , w, h] = m.slice(2).map(Number); n++;
+    assert.ok(w * 3.9 >= 44 && h * 6.98 >= 44, `${m[1]} è troppo piccolo per un dito`);
+    if (['dolphin', 'dog', 'spark', 'turn', 'back', 'guide', 'till'].includes(m[1])) assert.ok(l >= 3.6 && l + w <= 96.4, `${m[1]} tocca il bordo`);
+  }
+  assert.ok(n >= 11, `zone trovate: ${n}`);
+});
+
+function misuraWebp(b) {
+  const tipo = b.toString('ascii', 12, 16);
+  if (tipo === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (tipo === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}

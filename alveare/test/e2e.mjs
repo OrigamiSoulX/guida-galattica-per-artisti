@@ -479,6 +479,31 @@ await step('il globo delle idee: il barista dice che non è creativo e dà un me
   assert.match(onesto.text, /non sono creativo/);
 });
 
+await step('Briciola: un tocco e nuota nello spazio, poi torna; con le animazioni ferme resta dentro', async () => {
+  const p = bruno.page;
+  const stato = () => p.evaluate(() => document.querySelector('.stage').dataset.dog);
+  const visibile = (s) => p.evaluate((q) => getComputedStyle(document.querySelector(q)).visibility, s);
+  const tocca = () => p.evaluate(() => document.querySelector('.spot-dog').click());
+  // animazioni ferme (scelte prima in «Tu»): il tocco lo fa solo sedere o dormire
+  assert.equal(await stato(), 'siede');
+  await tocca();
+  assert.equal(await stato(), 'dorme');
+  assert.equal(await visibile('.s-b-cane-dorme'), 'visible');
+  await tocca();
+  await openYou(p);
+  await p.uncheck('#still');
+  await p.click('#sheet-you [data-close]');
+  assert.equal(await stato(), 'siede');
+  await tocca();
+  await p.waitForFunction(() => document.querySelector('.stage').dataset.dog === 'fuori', null, { timeout: 4000 });
+  assert.equal(await visibile('.swim'), 'visible');
+  assert.equal(await visibile('.s-b-cane'), 'hidden'); // è uno solo
+  assert.equal(await visibile('.s-b-cane-dorme'), 'hidden');
+  assert.equal(await p.evaluate(() => document.querySelector('.spot-dog').disabled), true);
+  await p.waitForFunction(() => document.querySelector('.stage').dataset.dog !== 'fuori', null, { timeout: 20000 });
+  assert.equal(await visibile('.swim'), 'hidden');
+});
+
 await step('il delfino racconta curiosità e, se resti fermo, i contorni si accendono', async () => {
   const p = bruno.page;
   await toBar(p);

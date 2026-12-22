@@ -14,6 +14,7 @@ export const VOCI = [
   ['Zio Tris', 'La bisca delle flash card: guardi un\u2019opera e dici di chi è. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Si vince solo sapere.'],
   ['Prof. Latta', 'La linea del tempo: cinque opere da mettere in fila, dalla più antica alla più recente. Serve a riconoscere un\u2019epoca a occhio, come si fa davanti a un quadro che non hai mai visto.'],
   ['Il globo', 'Quando non hai idee. Non te ne dà nessuna: ti fa domande con un metodo, e l\u2019idea resta tua.'],
-  ['Il tappeto', 'È un tappeto volante, fuori servizio. Dorme. Il gatto si chiama Neutrino e nessuno l\u2019ha mai visto sveglio.'],
+  ['Il tappeto', 'È un tappeto volante, fuori servizio. Dorme sotto l\u2019ampolla, e russa. Il gatto si chiama Neutrino e nessuno l\u2019ha mai visto sveglio.'],
+  ['Briciola', 'Il cane, alieno anche lui. Non sta fermo: esce a nuotare nello spazio dietro alla pallina, e se guardi il cielo lo vedi passare. Toccalo per lanciargliela. Dopo un po\u2019 crolla e dorme nel retro.'],
   ['L\u2019asciugamano', 'Un artista che sa sempre dov\u2019è il suo asciugamano è un artista da prendere sul serio. Vale anche per il pennello buono.'],
 ];

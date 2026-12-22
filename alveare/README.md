@@ -21,6 +21,7 @@ nell'alveare**, e dice sempre da dove l'ha saputo. Prototipo, non ancora per ute
 - **Stanza in 2.5D che gira.** La scena è fatta di livelli separati (cielo, stanza, banco, personaggi, lampade): quelli vicini si spostano più di quelli lontani quando muovi il dito o il mouse. Toccando la freccia al neon, trascinando di lato o con le frecce della tastiera la stanza gira e mostra il **retro**, con i tavoli. «Ferma le animazioni» spegne tutto questo.
 - **La bisca di Zio Tris.** Flash card di 51 opere famose (immagini in pubblico dominio, dati controllati su Wikidata): guardi l'opera e dici chi l'ha fatta o come si chiama, a volte movimento, museo o secolo. La carta si gira e ti dice titolo, autore, anno, movimento, museo e cosa guardare. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Non si gioca a soldi.
 - **La linea del tempo del Prof. Latta.** Cinque opere da mettere in fila, dalla più antica alla più recente, e si conferma col pulsante rosso del robot (`tempo.js`). Allena a riconoscere un'epoca a occhio. Le opere di una mano distano sempre almeno 12 anni, così un «circa» non rende falsa la risposta. Dopo, ogni opera si tocca e il robot la spiega.
+- **Briciola, il cane.** Nel retro: toccalo e gli lanci la pallina. Esce a nuotare nello spazio dietro la stazione, torna, e quando è stanco dorme (`cane.js`). Con le animazioni ferme resta nella stanza.
 - **La Guida.** Il libro elettronico sul banco («Niente panico») spiega a cosa serve ogni oggetto del bar (`guida.js`).
 - **Citazioni.** La scenografia omaggia la *Guida galattica per autostoppisti*: il 42 in bacheca, la balena e il vaso di petunie fuori dall'oblò, i topi bianchi, gli asciugamani, l'avviso per la strada che passa attraverso il pianeta, la Terra «cancellata» sul tabellone. Sono disegni originali.
 - **Il globo delle idee.** Il barista dichiara che **non è creativo** (rimescola quello che conosce) e non consegna idee: sceglie un metodo (binomio fantastico, vincolo, SCAMPER, rovesciamento, sei cappelli…), fa le domande una alla volta e alla fine ti restituisce le tue parole. Non passa dal modello e funziona offline. Parte anche scrivendo «mi serve un'idea».
@@ -93,7 +94,7 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 ## File
 
 `index.html`, `styles.css`, `app.js` interfaccia · `cinema.js` movimento della scena (pose, profondità, giro) · `scena.css` posizione e profondità di ogni livello ·
-`assets/sprite/` livelli della stanza · `monete.js` regole delle monete · `quiz.js`, `opere.js`, `bisca.js` flash card · `tempo.js` linea del tempo · `guida.js` voci della Guida · `scintilla.js` modalità idee ·
-`arte/` schede dei personaggi, disegni di partenza e attrezzi usati per fare i livelli · `search.js` ricerca · `llm.js` risposte ·
+`assets/sprite/` livelli della stanza · `monete.js` regole delle monete · `quiz.js`, `opere.js`, `bisca.js` flash card · `tempo.js` linea del tempo · `guida.js` voci della Guida · `cane.js` Briciola · `scintilla.js` modalità idee ·
+`arte/` schede dei personaggi, regole di composizione, disegni di partenza e attrezzi usati per fare i livelli · `search.js` ricerca · `llm.js` risposte ·
 `style.js` stile di scrittura · `chain.js` firme e catena · `hive.js` sincronizzazione · `web.js` ricerca web ·
 `node/server.mjs` nodo · `vendor/web-llm.js` libreria WebLLM (Apache-2.0).

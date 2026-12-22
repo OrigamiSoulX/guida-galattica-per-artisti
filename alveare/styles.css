@@ -112,9 +112,11 @@ button { cursor: pointer; }
 .visore::after { content: ''; position: absolute; top: -30%; left: 0; width: 26%; height: 160%; border-radius: 50%; background: #ffd9cf; box-shadow: 0 0 5px 3px #ff3b2e; opacity: 0.8; animation: scansione 2.6s ease-in-out infinite alternate; }
 @keyframes scansione { from { transform: translateX(-40%); } to { transform: translateX(330%); } }
 /* il tappeto volante dorme a terra e russa: si gonfia piano, si sgonfia di colpo, e partono le zeta */
-.s-tappeto img { transform-origin: 50% 92%; animation: russa 4.4s ease-in-out infinite; }
-@keyframes russa { 0%, 100% { transform: scale(1, 1); } 55% { transform: scale(1.012, 1.04); } 66% { transform: scale(1.012, 1.036) rotate(0.3deg); } 78% { transform: scale(1, 0.992); } }
-.zzz { position: absolute; left: 50%; top: 2%; width: 0; height: 0; font: italic 800 clamp(11px, 2.1dvh, 20px)/1 var(--mono); color: #ffe7b0; text-shadow: 0 0 3px #14111c, 0 0 6px #14111c; }
+.s-tappeto .pancia { position: absolute; inset: 0; transform-origin: 62% 74%; -webkit-mask: radial-gradient(24% 26% at 61% 56%, #000 45%, transparent 100%); mask: radial-gradient(24% 26% at 61% 56%, #000 45%, transparent 100%); animation: russa 4.4s ease-in-out infinite; }
+@keyframes russa { 0%, 100% { transform: scale(1); } 55% { transform: translateY(-1.6%) scale(1.045, 1.07); } 66% { transform: translateY(-1.4%) scale(1.045, 1.06); } 78% { transform: scale(1, 0.995); } }
+.s-gatto img { transform-origin: 50% 100%; animation: fusa 3.8s ease-in-out infinite; }
+@keyframes fusa { 50% { transform: scale(1.01, 1.03); } }
+.zzz { position: absolute; left: 88%; top: 44%; width: 0; height: 0; font: italic 800 clamp(11px, 2.1dvh, 20px)/1 var(--mono); color: #ffe7b0; text-shadow: 0 0 3px #14111c, 0 0 6px #14111c; }
 .zzz i { position: absolute; opacity: 0; animation: zeta 4.4s ease-out infinite; }
 .zzz i::before { content: 'z'; }
 .zzz i:nth-child(1) { animation-delay: 2.5s; }
@@ -138,6 +140,40 @@ button { cursor: pointer; }
 .s-cassa.incasso img { transform-origin: 50% 100%; animation: incasso 0.5s ease-out; }
 @keyframes incasso { 20% { transform: rotate(-3deg) scale(1.04); } 55% { transform: rotate(2.4deg); } }
 
+/* ---- Briciola, il cane: seduto, addormentato, oppure fuori nello spazio ---- */
+.s-b-cane, .s-b-cane-dorme { visibility: hidden; }
+.stage[data-dog='siede'] .s-b-cane, .stage[data-dog='dorme'] .s-b-cane-dorme { visibility: visible; }
+.s-b-cane img { transform-origin: 55% 100%; animation: scodinzola 0.9s ease-in-out infinite; }
+@keyframes scodinzola { 0%, 100% { transform: rotate(-0.7deg); } 50% { transform: rotate(0.9deg) scale(1, 1.012); } }
+.stage.dog-leap .s-b-cane img { animation: salto 0.62s cubic-bezier(0.4, 0, 0.8, 0.5) forwards; }
+@keyframes salto { 0% { transform: none; } 28% { transform: scale(1.06, 0.86); } 60% { opacity: 1; } 100% { transform: translate(150%, -120%) rotate(24deg) scale(0.7); opacity: 0; } }
+.s-b-cane-dorme img { transform-origin: 50% 100%; animation: fusa 3.2s ease-in-out infinite; }
+.s-b-cane-dorme .zzz { left: 24%; top: 6%; }
+/* La nuotata: attraversa il cielo in basso verso destra, poi torna in alto verso sinistra con la pallina in bocca. */
+.swim { position: absolute; left: 0; top: 0; width: clamp(104px, 15dvh, 190px); visibility: hidden; }
+.stage[data-dog='fuori'] .swim { visibility: visible; animation: giro 17s linear both; }
+@keyframes giro {
+  0% { transform: translate(-60vw, 88dvh) rotate(-6deg); }
+  12% { transform: translate(-4vw, 86dvh) rotate(5deg); }
+  24% { transform: translate(34vw, 90dvh) rotate(-7deg); }
+  36% { transform: translate(70vw, 87dvh) rotate(-4deg); }
+  48%, 52% { transform: translate(125vw, 78dvh) rotate(-10deg); }
+  52.01% { transform: translate(125vw, 10dvh) rotate(6deg); }
+  66% { transform: translate(66vw, 3dvh) rotate(-3deg); }
+  82% { transform: translate(8vw, 7dvh) rotate(5deg); }
+  100% { transform: translate(-60vw, 2dvh) rotate(-4deg); }
+}
+.swim-dir { position: relative; }
+.stage[data-dog='fuori'] .swim-dir { animation: verso 17s steps(1, end) both; }
+@keyframes verso { 0% { transform: none; } 51% { transform: scaleX(-1); } 100% { transform: scaleX(-1); } }
+.swim-dog { position: relative; display: block; }
+.sky .swim-dog img { display: block; width: 100%; position: static; animation: zampate 0.56s steps(1, end) infinite; }
+.sky .swim-dog img + img { position: absolute; inset: 0; animation-delay: -0.28s; }
+@keyframes zampate { 0% { opacity: 1; } 50% { opacity: 0; } }
+.sky .swim-ball { left: 142%; top: 22%; width: 17%; z-index: 1; }
+.stage[data-dog='fuori'] .swim-ball { animation: pallina 17s linear both; }
+@keyframes pallina { 0% { transform: translate(260%, -60%) rotate(0); } 24% { transform: translate(120%, 60%) rotate(500deg); } 44% { transform: translate(20%, 0) rotate(900deg); } 51%, 100% { transform: translate(-350%, 82%) rotate(900deg); } }
+
 .glow {
   position: absolute;
   inset: 0;
@@ -158,6 +194,7 @@ button { cursor: pointer; }
   78% { opacity: 0.92; }
   80% { opacity: 1; }
 }
+.stage.still .swim { visibility: hidden; }
 .stage.still :is(.ly img, .glow, .sky img, .visore::after, .zzz i) { animation: none; }
 .stage.still :is(.posa, .art, .s-tazza) { transition: none; }
 
@@ -170,14 +207,17 @@ button { cursor: pointer; }
 .spot-neon { left: 24.5%; top: 12%; width: 22.5%; height: 14%; }
 .spot-till { left: 54.3%; top: 48.1%; width: 14.4%; height: 10.2%; }
 .spot-barista { left: 69.1%; top: 39.2%; width: 19.9%; height: 23.4%; }
-.spot-guide { left: 73.2%; top: 58.2%; width: 10.7%; height: 7.2%; }
-.spot-dolphin { left: 14.2%; top: 56.4%; width: 33.9%; height: 23.6%; }
-.spot-turn { left: 5.3%; top: 62.8%; width: 12.2%; height: 14.5%; }
-.spot-den { left: 13.1%; top: 44.6%; width: 31.7%; height: 26.9%; }
-.spot-quiz { left: 60.5%; top: 46.4%; width: 21.5%; height: 24.9%; }
-.spot-spark { left: 33.3%; top: 65.9%; width: 15.4%; height: 13.4%; }
-.spot-back { left: 78.0%; top: 67.3%; width: 12.2%; height: 14.7%; }
+.spot-guide { left: 72.7%; top: 58.2%; width: 11.8%; height: 7.2%; }
+.spot-dolphin { left: 11.5%; top: 55.3%; width: 34.0%; height: 23.6%; }
+.spot-turn { left: 4.0%; top: 61.0%; width: 11.8%; height: 11.8%; }
+.spot-den { left: 13.1%; top: 44.5%; width: 31.7%; height: 27.0%; }
+.spot-quiz { left: 60.6%; top: 46.3%; width: 21.5%; height: 26.2%; }
+.spot-dog { left: 52.6%; top: 70.9%; width: 17.0%; height: 14.8%; }
+.stage[data-dog='dorme'] .spot-dog { left: 5.0%; top: 68.0%; width: 69.2%; height: 23.5%; }
+.spot-spark { left: 33.2%; top: 72.4%; width: 15.4%; height: 13.3%; }
+.spot-back { left: 78.2%; top: 67.0%; width: 12.2%; height: 14.7%; }
 
+.stage[data-dog='fuori'] .outlines [data-for='dog'], .stage[data-dog='dorme'] .outlines [data-for='dog']:not(.nap), .stage:not([data-dog='dorme']) .outlines .nap { display: none; }
 .outlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .outlines path {
   fill: rgb(255 214 130 / 0.1);
@@ -212,6 +252,7 @@ button { cursor: pointer; }
 .photo:has(.spot-den:is(:hover, :focus-visible)) [data-for='den'],
 .photo:has(.spot-quiz:is(:hover, :focus-visible)) [data-for='quiz'],
 .photo:has(.spot-spark:is(:hover, :focus-visible)) [data-for='spark'],
+.photo:has(.spot-dog:is(:hover, :focus-visible)) [data-for='dog'],
 .photo:has(:is(.spot-turn, .spot-back):is(:hover, :focus-visible)) [data-for='turn'] { opacity: 1; }
 
 /* la curiosità del delfino esce come un fumetto */

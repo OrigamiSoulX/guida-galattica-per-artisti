@@ -11,6 +11,7 @@ import * as llm from './llm.js';
 import { searchWeb, hostOf } from './web.js';
 import { REGOLE, nuovaBorsa, guadagna, minuto, attinte, impronta } from './monete.js';
 import { createDen } from './bisca.js';
+import { createDog } from './cane.js';
 import { APERTURA, VOCI } from './guida.js';
 import * as scintilla from './scintilla.js';
 
@@ -50,6 +51,7 @@ const state = {
 };
 
 const face = createCinema($('face'));
+const dog = createDog($('face'));
 
 // ---- indice ------------------------------------------------------------
 function indexSource(src) {
@@ -805,6 +807,7 @@ const ACTIONS = {
   den: () => sit('losco'),
   quiz: () => sit('robot'),
   spark: () => startSpark(),
+  dog: () => dog.tocca(),
 };
 
 // ---- schede ------------------------------------------------------------
@@ -927,6 +930,7 @@ function wire() {
   $('still').addEventListener('change', (e) => {
     state.settings.still = e.target.checked;
     face.still(state.settings.still);
+    dog.still(state.settings.still);
     saveSettings();
   });
   $('receipts').addEventListener('change', (e) => {
@@ -984,6 +988,7 @@ async function start() {
   state.settings = { ...DEFAULTS, ...(await kv.get('settings', {})) };
   state.scopes = { ...state.scopes, ...(await kv.get('scopes', {})) };
   face.still(state.settings.still);
+  if (state.settings.still) dog.still(true);
   for (const chip of document.querySelectorAll('.chip')) chip.setAttribute('aria-pressed', String(!!state.scopes[chip.dataset.scope]));
   state.myMessages = await kv.get('myMessages', []);
   state.profile = learnStyle(state.myMessages);
