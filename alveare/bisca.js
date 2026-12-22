@@ -11,7 +11,7 @@ const BANCHI = {
   losco: {
     mazzo: 'quadri',
     paga: 'carta',
-    img: 'assets/bisca/losco.webp',
+    img: 'assets/bisca/tris.webp',
     ciao: ['Psst, nipote. Da Zio Tris non si gioca a soldi: si gioca a chi ne sa di più. Tocca il mazzo.', 'Siediti, nipote. Cinque carte, cinque opere. Nessuno ti ha visto entrare.', 'Carte pulite, parola di Zio Tris. Le opere sono vere, il resto non chiedere.'],
     giusta: ['Occhio fino, nipote.', 'Questa la sapevi. Non mi piace.', 'Giusta. Tieni, e non dire chi te le ha date.', 'Il terzo occhio conferma. Parla piano però.'],
     sbagliata: ['No. Guardala bene: te la rimetto nel mazzo.', 'Sbagliata. Capita, la rivedi presto.', 'Macché. Gira la carta e impara, offre la casa.'],
@@ -22,7 +22,7 @@ const BANCHI = {
   robot: {
     mazzo: 'domande',
     paga: 'quiz',
-    img: 'assets/bisca/robot.webp',
+    img: 'assets/bisca/latta.webp',
     ciao: ['BZZ. Prof. Latta, ex audioguida. Cinque domande di storia dell\u2019arte. Tocca il mazzo.', 'Benvenuto, viaggiatore. Durata media della sosta: cinque domande.', 'Rilevo un artista. Mi hanno licenziato perché correggevo i visitatori. Tocca il mazzo.'],
     giusta: ['Corretto. Elaboro stupore.', 'Risposta esatta. BIP.', 'Giusto. Aggiorno la stima su di te.'],
     sbagliata: ['Errore. Non è grave: la richiedo più avanti.', 'Sbagliato. Gira la carta: lì c\u2019è la risposta.', 'Negativo. Registro e ripropongo.'],
@@ -67,7 +67,7 @@ export function createDen({ $, el, earn, progressi, save, onClose }) {
   function open(chi) {
     banco = BANCHI[chi] || BANCHI.losco;
     box.dataset.host = chi;
-    $('den-host').src = banco.img;
+    $('den-scene').src = banco.img;
     box.setAttribute('aria-hidden', 'false');
     idle();
     say(uno(banco.ciao));

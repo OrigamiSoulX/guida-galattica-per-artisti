@@ -83,9 +83,9 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 - Un contributo falso ma scritto bene non viene riconosciuto da nessun controllo automatico: serve la revisione di una persona.
 - Il nodo ordina i blocchi da solo: non è una blockchain pubblica e non usa token.
 - **Monete «qualcuno attinge da te».** Quando una fonte dell'alveare ti serve in una risposta, il telefono manda al nodo una riga firmata («questa fonte mi è servita oggi»), mai la domanda. Il nodo salva solo un numero per fonte (`data/uses.json`) e conta ogni persona una volta al giorno per fonte. Si spegne dalle impostazioni. Chi crea tante identità finte può gonfiare il numero: per questo le monete non devono valere niente fuori dal gioco.
-- **Due mani nel disegno.** Il lato del banco è una illustrazione dipinta; il retro (tavoli, Zio Tris, Prof. Latta) è disegnato in vettoriale e poi «dipinto» con un filtro (`arte/officina/pittura.py`): si avvicina, ma non è la stessa mano. Per pareggiarli serve ridipingere i personaggi del retro con un modello di immagini.
+- **Una mano sola nel disegno.** Banco, retro, primi piani ai tavoli e schede dei personaggi sono dipinti dallo stesso modello di immagini, con il barista come riferimento di stile. I pezzi che si muovono sono ritagliati da quelle immagini (`arte/officina/`). Restano disegnati a mano in vettoriale solo insegna, cartelli, robottino delle mance, carte e monete.
 - Il giro della stanza è un effetto (i due lati sono due immagini a livelli), non un modello 3D.
-- La stanza del banco e il barista (cartella `assets`) vengono da immagini generate con Comfy Cloud (Nano Banana 2.1); tutto il resto (retro, ampolla, visiera, insegna, carte, monete) è disegnato e ritagliato in locale, senza servizi a pagamento.
+- Le immagini della scena (banco, retro, tavoli, delfino, schede dei personaggi) sono generate con Comfy Cloud (Nano Banana 2.1 e Nano Banana 3). Ritagli, livelli, insegna, carte e monete sono fatti in locale.
 - I difetti del disegno (braccia in più del barista, coda del delfino che usciva dalla vasca) sono corretti senza rigenerare nulla: gli script sono in `arte/`.
 
 ## File

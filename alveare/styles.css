@@ -108,17 +108,16 @@ button { cursor: pointer; }
 @keyframes respira { 50% { transform: scale(1.004, 1.012); } }
 
 /* vita di sfondo: ognuno si muove per conto suo */
-.s-delfino img { transform-origin: 40% 100%; animation: galleggia 5.2s ease-in-out infinite; }
-@keyframes galleggia { 0%, 100% { transform: translateY(0) rotate(-0.8deg); } 50% { transform: translateY(1.6%) rotate(0.9deg); } }
-.visore { position: absolute; left: 39%; top: 25.2%; width: 46%; height: 5%; overflow: hidden; transform: rotate(7deg); border-radius: 40%; }
+.visore { position: absolute; left: 49.1%; top: 8.0%; width: 21.0%; height: 3.2%; overflow: hidden; transform: rotate(-6.8deg); border-radius: 40%; }
 .visore::after { content: ''; position: absolute; top: -30%; left: 0; width: 26%; height: 160%; border-radius: 50%; background: #ffd9cf; box-shadow: 0 0 5px 3px #ff3b2e; opacity: 0.8; animation: scansione 2.6s ease-in-out infinite alternate; }
 @keyframes scansione { from { transform: translateX(-40%); } to { transform: translateX(330%); } }
 .s-gatto img { transform-origin: 50% 100%; animation: fusa 3.8s ease-in-out infinite; }
 @keyframes fusa { 50% { transform: scale(1.01, 1.035); } }
-:is(.s-lampada1, .s-lampada2, .s-b-lampada, .s-b-lampada2) img { transform-origin: 50% 0; animation: dondola 6.5s ease-in-out infinite; }
+:is(.s-lampada1, .s-lampada2, .s-b-lampada) img { transform-origin: 50% 0; animation: dondola 6.5s ease-in-out infinite; }
 .s-lampada2 img { animation-duration: 7.4s; animation-delay: -2s; }
-.s-b-lampada img { animation-duration: 8.2s; }
-.s-b-lampada2 img { animation-duration: 6.9s; animation-delay: -3s; }
+.s-b-lampada img { animation-duration: 8.2s; transform-origin: 46% 0; }
+/* i personaggi del retro respirano appena, come il barista */
+.s-b-losco img { transform-origin: 50% 100%; animation: respira 5.2s ease-in-out infinite; }
 @keyframes dondola { 0%, 100% { transform: rotate(-0.9deg); } 50% { transform: rotate(0.9deg); } }
 .s-insegna img { animation: neon 6s steps(1, end) infinite; }
 @keyframes neon { 0%, 100% { opacity: 1; } 46% { opacity: 0.72; } 48% { opacity: 1; } 49% { opacity: 0.8; } 51% { opacity: 1; } }
@@ -126,11 +125,8 @@ button { cursor: pointer; }
 @keyframes richiamo { 50% { filter: brightness(1.35); } }
 .s-b-globo img { animation: scarica 1.7s steps(2, jump-none) infinite; }
 @keyframes scarica { 0% { filter: brightness(1); } 100% { filter: brightness(1.3) hue-rotate(-12deg); } }
-.s-b-losco-palpebre img { opacity: 0; animation: palpebre 5.6s steps(1, end) infinite; }
-@keyframes palpebre { 0%, 93% { opacity: 0; } 94%, 97% { opacity: 1; } 98% { opacity: 0; } }
 .s-b-robot img { transform-origin: 50% 100%; animation: ronza 3.4s ease-in-out infinite; }
 @keyframes ronza { 0%, 100% { transform: rotate(-0.5deg); } 50% { transform: rotate(0.6deg); } }
-.s-b-luce img { animation: flicker 5.5s steps(1, end) infinite; }
 .s-cassa.incasso img { transform-origin: 50% 100%; animation: incasso 0.5s ease-out; }
 @keyframes incasso { 20% { transform: rotate(-3deg) scale(1.04); } 55% { transform: rotate(2.4deg); } }
 
@@ -166,12 +162,12 @@ button { cursor: pointer; }
 .spot-neon { left: 24.5%; top: 12%; width: 22.5%; height: 14%; }
 .spot-till { left: 54.5%; top: 48.5%; width: 14%; height: 9%; }
 .spot-barista { left: 70%; top: 37.5%; width: 22%; height: 24%; }
-.spot-dolphin { left: 16.5%; top: 56.5%; width: 31%; height: 23%; }
-.spot-turn { left: 5.2%; top: 62.6%; width: 12.4%; height: 14.6%; }
-.spot-den { left: 13.5%; top: 45%; width: 30.5%; height: 24.5%; }
-.spot-quiz { left: 61%; top: 47%; width: 22.5%; height: 25.5%; }
-.spot-spark { left: 33.5%; top: 65.5%; width: 15.5%; height: 14%; }
-.spot-back { left: 77.9%; top: 67.4%; width: 12.4%; height: 14.6%; }
+.spot-dolphin { left: 14.1%; top: 56.2%; width: 34.2%; height: 23.7%; }
+.spot-turn { left: 5.2%; top: 62.5%; width: 12.3%; height: 14.8%; }
+.spot-den { left: 13.0%; top: 44.5%; width: 31.7%; height: 26.9%; }
+.spot-quiz { left: 60.5%; top: 48.0%; width: 21.4%; height: 23.3%; }
+.spot-spark { left: 33.3%; top: 65.9%; width: 15.4%; height: 13.4%; }
+.spot-back { left: 78.0%; top: 67.1%; width: 12.5%; height: 14.9%; }
 
 .outlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .outlines path {
@@ -605,15 +601,10 @@ button:disabled { opacity: 0.5; cursor: default; }
   background: #0c0a14;
 }
 .app.at-den .den { opacity: 1; pointer-events: auto; }
-.den-bg { position: absolute; inset: 0; }
-.den-bg img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.55) saturate(0.8); }
-.den-cone { position: absolute; left: 50%; top: -6%; width: 130%; height: 80%; transform: translateX(-50%); background: radial-gradient(50% 60% at 50% 0%, rgb(255 233 168 / 0.34), transparent 72%); mix-blend-mode: screen; }
-.den-host { position: absolute; left: 50%; bottom: 50%; width: min(74vw, 38dvh); transform: translate(-50%, 16%) scale(0.9); transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.2, 1.2, 0.35, 1) 0.2s; }
-.app.at-den .den-host { transform: translate(-50%, 16%); }
-.den-host img { display: block; width: 100%; height: auto; }
-.den-host .lids { position: absolute; inset: 0; opacity: 0; animation: palpebre 5.6s steps(1, end) infinite; }
-.den[data-host='robot'] .den-host { width: min(52vw, 27dvh); }
-.den[data-host='robot'] .lids { display: none; }
+/* La scena del tavolo è un'immagine sola, alta quanto lo schermo: su quelli stretti si tagliano i lati, su quelli larghi resta al centro. */
+.den-bg { position: absolute; top: 0; bottom: 0; left: 50%; width: 56.25dvh; transform: translateX(-50%) scale(1.12); transform-origin: 50% 36%; transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.app.at-den .den-bg { transform: translateX(-50%); }
+.den-bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .say {
   position: relative;
   z-index: 2;
@@ -637,18 +628,19 @@ button:disabled { opacity: 0.5; cursor: default; }
   position: relative;
   z-index: 1;
   margin-top: auto;
-  height: 54%;
+  height: 46%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   padding: 0 14px calc(12px + env(safe-area-inset-bottom));
-  background: url(assets/bisca/tavolo.webp) top center / 100% 100% no-repeat;
+  width: min(100%, 56.25dvh);
+  align-self: center;
   transform: translateY(40%);
   transition: transform 0.55s cubic-bezier(0.2, 1.2, 0.35, 1) 0.15s;
 }
 .app.at-den .felt { transform: none; }
-.deck { position: relative; width: min(34vw, 17dvh); aspect-ratio: 200 / 280; margin-top: 9dvh; padding: 0; border: 0; background: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.55)); }
+.deck { position: relative; width: min(34vw, 17dvh); aspect-ratio: 200 / 280; margin-top: 10dvh; padding: 0; border: 0; background: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.55)); }
 .deck[hidden], .card[hidden], .next[hidden] { display: none; }
 .deck img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .deck img:nth-child(1) { transform: translate(-7%, 5%) rotate(-7deg); }
@@ -656,7 +648,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* si muove solo la carta in cima: il mazzo resta fermo sotto il dito */
 .deck img:nth-child(3) { animation: invita 2s ease-in-out infinite; }
 @keyframes invita { 50% { transform: translateY(-6px) rotate(-1.5deg); filter: drop-shadow(0 0 10px #ffb347); } }
-.card { width: min(52vw, 25dvh); aspect-ratio: 3 / 4; margin-top: -7dvh; perspective: 900px; flex: none; }
+.card { width: min(46vw, 21.5dvh); aspect-ratio: 3 / 4; margin-top: -3dvh; perspective: 900px; flex: none; }
 .card-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1); }
 .card.flipped .card-in { transform: rotateY(180deg); }
 .card.deal { animation: deal 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }

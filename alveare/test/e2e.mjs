@@ -336,7 +336,7 @@ await step('la stanza è a livelli e gira: dall\u2019altra parte ci sono i tavol
   const p = bruno.page;
   await toBar(p);
   const livelli = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(livelli.length >= 30 && livelli.every(Boolean), 'tutti i livelli sono caricati');
+  assert.ok(livelli.length >= 25 && livelli.every(Boolean), 'tutti i livelli sono caricati');
   // un solo barista visibile nella stanza
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa')].filter((i) => getComputedStyle(i).opacity > 0.5).length), 1);
   // i livelli vicini si spostano più di quelli lontani

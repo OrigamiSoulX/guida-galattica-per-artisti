@@ -23,7 +23,7 @@ Il progetto è in fase di prototipo. Non è ancora pronto per utenti veri.
 ## Stato e limiti
 
 Cosa è stato provato e cosa no è scritto nel [README del prototipo](alveare/README.md).
-In `alveare/assets` la stanza del banco e il barista sono generati con un modello di immagini (Nano Banana 2.1 su Comfy Cloud); il resto è disegnato in locale.
+Le immagini della scena in `alveare/assets` e le schede dei personaggi in `alveare/arte/schede` sono generate con un modello di immagini (Nano Banana su Comfy Cloud); ritagli e livelli sono fatti in locale.
 Le 51 opere delle flash card sono in pubblico dominio e vengono da Wikimedia Commons (elenco e dati in `alveare/opere.js`).
 La libreria `alveare/vendor/web-llm.js` è di terzi, con licenza Apache-2.0.
 La licenza del progetto non è ancora stata scelta: finché non c'è un file `LICENSE`, il codice non è riutilizzabile da altri.

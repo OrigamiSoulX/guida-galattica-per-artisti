@@ -1,4 +1,4 @@
-# Livelli finali dei due lati della stanza: ogni pezzo e' un'immagine ritagliata; scena.css dice dove sta e a che profondita'.
+# Livelli finali dei due lati della stanza (terza versione: il retro e il delfino sono dipinti dal modello di immagini): ogni pezzo e' un'immagine ritagliata; scena.css dice dove sta e a che profondita'.
 import os,glob,shutil,sys
 from pittura import *
 import numpy as np; from PIL import ImageDraw,ImageFilter
@@ -37,28 +37,34 @@ taglio('tavolino','delf',np.maximum(mt,np.array(o.resize((W,H),Image.BOX)).astyp
 for n,(cx,top) in dict(lampada1=(565,190),lampada2=(713,275)).items():
     b=B[n]; top-=40; bulbo=met(Image.open(f'su/{n}.png'),al(M(n),b)); L=Image.new('RGBA',((b[2]-b[0])*2,(b[3]-top)*2),(0,0,0,0)); yb=(b[1]-top)*2; bb=bulbo.getchannel('A').point(lambda v:255 if v>120 else 0).getbbox()
     x=int(np.where(np.array(bulbo.getchannel('A'))[bb[1]+3]>120)[0].mean()); ImageDraw.Draw(L).line([(x,0),(x,yb+bb[1]+5)],fill=(24,21,28,255),width=6); L.alpha_composite(bulbo,(0,yb)); salva(n,L,(b[0],top))
-# delfino con la visiera: testa sopra il bordo, il corpo sta dentro l'ampolla
-b=B['delf']; D=Image.open('su/delf.png').convert('RGBA'); v=Image.open('vet/visore.png').convert('RGBA').resize((320,320),Image.LANCZOS); t=Image.new('RGBA',D.size,(0,0,0,0)); t.paste(v.crop((0,(b[1]-820)*2,320,320)),((140-b[0])*2,0)); D.alpha_composite(t)
-visa=np.zeros((H,W)); visa[820:980,140:300]=np.array(v.getchannel('A').resize((160,160)))>127
-P=Image.new('L',(W,H),0); ImageDraw.Draw(P).polygon([(144,820),(290,820),(290,900),(262,905),(251,931),(239,921),(222,922),(205,928),(176,928),(174,968),(163,972),(154,960),(146,925),(146,905),(144,880)],fill=255)
-testa=nd.binary_fill_holes((np.array(P)>0)&((M('delfino')>.5)|(visa>0))); lab,n=nd.label(testa); testa=lab==1+np.argmax(nd.sum(testa,lab,range(1,n+1)))
-salva('delfino',met(D,al(testa.astype(float),b)),b,(46,-48))
-par={'ampolla':(1,.55,.80,.10,(.93,.95,.93)),'insegna':(23,.5,.95,0,(1,1,1)),'mancia':(31,1,.8,.1,(.92,.9,.86)),'cartelli':(41,1,.8,.05,(.62,.62,.62))}
+par={'insegna':(23,.5,.95,0,(1,1,1)),'mancia':(31,1,.8,.1,(.92,.9,.86)),'cartelli':(41,1,.8,.05,(.62,.62,.62))}
 for n,(s,f,sa,l,ti) in par.items(): salva(n,dipingi(Image.open(f'det/{n}.png'),s,f,sa,l,ti),q=90,d=(-26,0) if n=='insegna' else (0,0))
-# i pezzi grandi del retro e le frecce: seconda mano, più cupa e con il volume, per stare accanto alla stanza dipinta
-P2={'b-muro':dict(seme=71,sat=.72,tinta=(.74,.74,.82),volume=.2,cupo=.9),'b-arredo':dict(seme=73,sat=.62,tinta=(.78,.74,.8),volume=.4,cupo=.82),'b-losco':dict(seme=9,sat=.6,tinta=(.80,.80,.88),volume=.5,cupo=.95),
- 'b-losco-palpebre':dict(seme=9,sat=.6,tinta=(.80,.80,.88),volume=0,cupo=.95),'b-tavolo':dict(seme=75,sat=.66,tinta=(.84,.82,.84),volume=.4,cupo=.85),'b-robot':dict(seme=79,sat=.62,tinta=(.74,.76,.84),volume=.5,cupo=.84),
- 'b-leggio':dict(seme=81,sat=.66,tinta=(.82,.78,.8),volume=.4,cupo=.82),'b-globo':dict(seme=83,sat=.85,tinta=(.9,.86,.98),volume=.3,cupo=.92),'b-freccia':dict(seme=61,sat=.85,tinta=(.9,.88,.9),volume=.3,cupo=.9),
- 'a-freccia':dict(seme=61,sat=.85,tinta=(.9,.88,.9),volume=.3,cupo=.9),'b-lampada':dict(seme=77,sat=.75,tinta=(.9,.9,.88),volume=.35,cupo=.9)}
-for n,k in P2.items(): salva(n,dipingi2(Image.open(f'det/{n}.png'),**k),q=90)
-# gli sgabelli del retro sono quelli veri del banco, ritagliati dalla stanza dipinta e spostati
-for n,src,(tx,ty) in (('b-sgabello1','sgabello3',(197,1076)),('b-sgabello2','sgabello1',(545,1046))):
-    m=M(src) if False else np.array(Image.open(f'masch/{src}.png').convert('L')).astype(float)/255; ys,xs=np.where(m>.5); bx=(max(0,xs.min()-6),max(0,ys.min()-6),xs.max()+7,ys.max()+7)
-    im=met(Image.open('su/base.png').crop((bx[0]*2,bx[1]*2,bx[2]*2,bx[3]*2)),al(m,bx)); salva(n,im,bx,(tx-(xs.min()+xs.max())/2,ty-ys.max()))
-salva('b-luce',Image.open('det/b-luce.png').convert('RGBA'),q=80)
-from PIL import ImageOps
-Sb=Image.open('spr/stanza-b.png').convert('RGB').resize((W*2,H*2),Image.LANCZOS).filter(ImageFilter.UnsharpMask(2,60,2))
-salva('b-stanza',met(Sb,bordo('masch/piano-stanza.png')[:,::-1]),q=80)
+# ---- lato banco: ampolla col delfino e freccia, ridipinti dal modello (gen/ampolla.png e' la meta' bassa della stanza, da y=688)
+amp=Image.open('gen/ampolla.png').convert('RGB')
+for n,src in (('ampolla','n-ampolla'),('a-freccia','n-freccia')):
+    a=np.array(Image.open(f'masch/{src}.png')).astype(float)/255; salva(n,met(amp,a),(0,688),q=90)
+# ---- retro: la stanza vuota fa da fondo; luci e ombre delle cose vengono dalla stanza piena, le cose stanno su livelli propri
+NB=['b-losco','b-tavolo','b-sgabello1','b-robot','b-leggio','b-sgabello2','b-globo','b-freccia','b-lampada']
+R=np.array(Image.open('gen/retro-su.png').convert('RGB')).astype(float); V=np.array(Image.open('gen/vuoto-su.png').convert('RGB')).astype(float)
+mk={n:np.array(Image.open(f'masch/{n}.png')).astype(float)/255 for n in NB}; cose=np.maximum.reduce(list(mk.values()))
+D0=nd.binary_dilation(np.array(Image.open('gen/diff.png'))>127,iterations=4)
+tieni=nd.gaussian_filter((D0&~nd.binary_dilation(cose>.15,iterations=7)).astype(float),2.5)[...,None]
+fondo=V*(1-tieni)+R*tieni
+sag=bordo('masch/piano-stanza.png')[:,::-1].copy(); yy,xx=np.mgrid[0:H*2,0:W*2]
+cav=(xx>1036)&(yy>2168+(1536-xx)*.57)&(yy<2490)&(V.max(2)>74); lab,k=nd.label(nd.binary_closing(cav,iterations=3)); s=nd.sum(cav,lab,range(1,k+1)); cav=nd.binary_dilation(np.isin(lab,1+np.where(s>700)[0]),iterations=3)
+sag=np.maximum(sag,nd.gaussian_filter(cav.astype(float),1))
+salva('b-stanza',met(Image.fromarray(fondo.clip(0,255).astype(np.uint8)),sag),q=82)
+Rim=Image.fromarray(R.astype(np.uint8))
+for n in NB: salva(n,met(Rim,mk[n]),q=90)
+# contorni e zone da toccare: si ricavano dalle sagome, cosi' seguono il disegno
+from scipy.spatial import ConvexHull
+def giro(ms,off=(0,0),k=2):
+    m=np.maximum.reduce(ms)>.5; ys,xs=np.where(m^nd.binary_erosion(m)); p=np.c_[xs,ys][::7].astype(float); h=p[ConvexHull(p).vertices]; c=h.mean(0); h=c+(h-c)*1.05
+    h=h/k+np.array(off); x0,y0=h.min(0); x1,y1=h.max(0)
+    return dict(d='M'+' L'.join(f'{x:.0f} {y:.0f}' for x,y in h)+' Z',spot=(x0/W*100,y0/H*100,(x1-x0)/W*100,(y1-y0)/H*100))
+am=lambda n:np.array(Image.open(f'masch/{n}.png')).astype(float)/255
+tocchi={'den':giro([mk['b-losco'],mk['b-tavolo']]),'quiz':giro([mk['b-robot'],mk['b-leggio']]),'spark':giro([mk['b-globo']]),'back':giro([mk['b-freccia']]),'curio':giro([am('n-ampolla')],(0,688)),'turn':giro([am('n-freccia')],(0,688))}
+import json; json.dump(tocchi,open('tocchi.json','w'))
 for n in ('pianeta','navetta'): dipingi(Image.open(f'det/{n}.png'),5,.8,.8,.1,(.9,.9,.95)).save(f'{A}/sprite/{n}.webp',quality=86)
 # cielo
 h,w=1600,1000; rg=np.random.default_rng(3); neb=nd.gaussian_filter(rg.normal(size=(h,w)),90); neb/=neb.std(); ne2=nd.gaussian_filter(rg.normal(size=(h,w)),40); ne2/=ne2.std()
@@ -69,23 +75,20 @@ for _ in range(34):
     y,x=rg.integers(9,h-9),rg.integers(9,w-9); st[y,x]=5; 
 glow=nd.gaussian_filter(st,.75)*5.2+nd.gaussian_filter(st,3)*9
 Image.fromarray((ci+glow.clip(0,1)[...,None]*np.array([225,232,255])).clip(0,255).astype(np.uint8)).save(A+'/cielo.webp',quality=82,method=6)
-css=['/* Generato da arte/esporta2.py: dove sta ogni livello sulla stanza (768x1376) e quanto e\' vicino (--z). */']
+css=['/* Generato da arte/officina/esporta3.py: dove sta ogni livello sulla stanza (768x1376) e quanto e\' vicino (--z). */']
 for n,(x,y,ww,hh) in pos.items(): css.append(f'.s-{n} {{ left: {x/W*100:.3f}%; top: {y/H*100:.3f}%; width: {ww/W*100:.3f}%; --z: {z(n)}; }}')
-css.append('/* una lampadina del banco, appesa anche nel retro */\n.s-b-lampada2 { left: 71.200%; top: 13.000%; width: 3.971%; --z: 1.05; }')
 open(A+'/../scena.css','w').write('\n'.join(css)+'\n')
 if os.path.exists(A+'/bar.webp'): os.remove(A+'/bar.webp')
-# bisca: il losco grande
-for n in ('losco','losco-palpebre'):
-    i=dipingi2(Image.open(f'det/{n}-grande.png'),seme=9,forza=1.6,sat=.62,tinta=(.84,.84,.9),volume=.5 if n=='losco' else 0,cupo=.95); i.save(f'{A}/bisca/{n}.webp',quality=88,method=6)
-dipingi2(Image.open('det/robot-grande.png'),seme=79,forza=1.5,sat=.62,tinta=(.74,.76,.84),volume=.5,cupo=.86).save(f'{A}/bisca/robot.webp',quality=88,method=6)
-i=Image.open('su/den4x.png').convert('RGB').resize((600,1290),Image.LANCZOS); i.save(A+'/bisca/fondo.webp',quality=76,method=6)
-dipingi(Image.open('vet/tavolo.png'),51,1.1,.8,.0,(.82,.82,.84)).save(A+'/bisca/tavolo.webp',quality=82,method=6)
-LA=('insegna','stanza','cartelli','banco','barista-idle','cassa','tazza','mancia','ampolla','delfino','a-freccia','gatto','tavolino','lampada1','lampada2')
-LB=('b-stanza','b-muro','b-arredo','b-losco','b-tavolo','b-luce','b-sgabello1','b-robot','b-leggio','b-sgabello2','b-globo','b-freccia','b-lampada')
+# i due tavoli visti da seduti: una scena dipinta per ciascuno
+for v in ('fondo','losco','losco-palpebre','robot','tavolo'):
+    if os.path.exists(f'{A}/bisca/{v}.webp'): os.remove(f'{A}/bisca/{v}.webp')
+for n in ('tris','latta'): Image.open(f'gen/{n}.png').convert('RGB').resize((1080,1920),Image.LANCZOS).save(f'{A}/bisca/{n}.webp',quality=82,method=6)
+LA=('insegna','stanza','cartelli','banco','barista-idle','cassa','tazza','mancia','ampolla','a-freccia','gatto','tavolino','lampada1','lampada2')
+LB=('b-stanza','b-losco','b-tavolo','b-sgabello1','b-robot','b-leggio','b-sgabello2','b-globo','b-freccia','b-lampada')
 def comp(L,px=0,py=0):
     C=Image.open(A+'/cielo.webp').convert('RGBA').resize((W*2,round(1600*W*2/1000))).crop((0,0,W*2,H*2)); C=Image.alpha_composite(Image.new('RGBA',C.size,(8,10,24,255)),C)
     for n in L:
         x,y,*_=pos[n]; X,Y=round((x+px*z(n))*2),round((y+py*z(n))*2); im=Image.open(f'{A}/sprite/{n}.webp').convert('RGBA'); t=Image.new('RGBA',C.size,(0,0,0,0)); t.paste(im,(X,Y)); C.alpha_composite(t)
     return C.convert('RGB')
-F=Image.new('RGB',(1536,1376)); F.paste(comp(LA).resize((768,1376),Image.LANCZOS),(0,0)); F.paste(comp(LB).resize((768,1376),Image.LANCZOS),(768,0)); F.save('sprite/z3.jpg',quality=90)
-import json; json.dump(pos,open('pos.json','w'))
+F=Image.new('RGB',(1536,1376)); F.paste(comp(LA).resize((768,1376),Image.LANCZOS),(0,0)); F.paste(comp(LB).resize((768,1376),Image.LANCZOS),(768,0)); F.save('sprite/z5.jpg',quality=90)
+json.dump(pos,open('pos.json','w'))
