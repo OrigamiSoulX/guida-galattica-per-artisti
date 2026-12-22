@@ -18,6 +18,7 @@ import { scarica } from './scarica.js';
 import { createAttrezzi } from './attrezzi.js';
 import { createCrit } from './crit.js';
 import { createSuono } from './suono.js';
+import { SCAFFALE } from './negozio.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -199,7 +200,7 @@ async function ask(question) {
   face.set(mood === 'stress' ? 'care' : 'think');
 
   if (!state.thread.length) $('thread').textContent = '';
-  const turn = { q: question, a: '', passages: [], tag: '' };
+  const turn = { q: question, a: '', passages: [], tag: '', t: Date.now() };
   const view = addTurn(turn);
   view.a.classList.add('waiting');
   view.a.textContent = 'Cerco…';
@@ -284,7 +285,7 @@ async function ask(question) {
 async function sayPlain(q, a, pose = 'happy') {
   talk(true);
   if (!state.thread.length) $('thread').textContent = '';
-  const turn = { q, a, passages: [], tag: '' };
+  const turn = { q, a, passages: [], tag: '', t: Date.now() };
   addTurn(turn);
   state.thread.push(turn);
   state.thread = state.thread.slice(-30);
@@ -366,30 +367,27 @@ function renderGuide() {
   }
 }
 
-function renderTill() {
-  $('till-coins').textContent = String(state.borsa.monete);
+// Il menù: la parte dei punti. Davanti quello che si incassa (con i puntini, come sui menù veri), dietro quello che si prende.
+function riga(nome, prezzo, sotto = '') {
+  const li = el('li');
+  const su = el('p', 'piatto');
+  su.append(el('span', 'nome', nome), el('span', 'puntini'), el('span', 'prezzo', prezzo));
+  li.append(su);
+  if (sotto) li.append(el('p', 'sotto', sotto));
+  return li;
+}
+function renderMenu() {
+  $('menu-coins').textContent = String(state.borsa.monete);
+  $('menu').classList.remove('girato');
   const rules = $('till-rules');
   rules.textContent = '';
   for (const [tipo, r] of Object.entries(REGOLE)) {
-    const li = el('li');
-    const info = el('div', 'info');
     const fatte = state.borsa.conti[tipo] || 0;
-    info.append(el('p', 'title', r.testo));
-    if (r.tetto) info.append(el('p', 'meta', `oggi ${Math.min(fatte, r.tetto)} su ${r.tetto}`));
-    li.append(info, el('span', 'n', `+${r.quanto}`));
-    rules.append(li);
+    rules.append(riga(r.testo, `+${r.quanto}`, r.tetto ? `oggi ${Math.min(fatte, r.tetto)} su ${r.tetto}` : ''));
   }
-  const log = $('till-log');
-  log.textContent = '';
-  if (!state.borsa.diario.length) log.append(el('li', '', 'Ancora niente in cassa.'));
-  for (const d of state.borsa.diario.slice(0, 8)) {
-    const li = el('li');
-    const info = el('div', 'info');
-    info.append(el('p', 'title', REGOLE[d.tipo] ? REGOLE[d.tipo].testo : d.tipo === 'spesa' ? 'Al distributore' : d.tipo));
-    if (d.nota) info.append(el('p', 'meta', d.nota));
-    li.append(info, el('span', 'n', d.n > 0 ? `+${d.n}` : String(d.n)));
-    log.append(li);
-  }
+  const spende = $('menu-spende');
+  spende.textContent = '';
+  for (const c of SCAFFALE) spende.append(riga(c.nome, String(c.costo), c.testo));
 }
 
 // Se una fonte dell'alveare è servita, lo si dice al nodo: chi l'ha condivisa prende monete.
@@ -815,23 +813,54 @@ function zoomTo(name) {
 }
 
 // ---- cronologia e archivio ----------------------------------------------
+// Lo scontrino: la cronologia come la stamperebbe la cassa. Ogni riga è una domanda; toccarla la rifà.
+// In fondo gli ultimi incassi e il totale delle monete, come su uno scontrino vero.
 function renderHistory() {
-  const ul = $('history-list');
-  ul.textContent = '';
-  if (!state.thread.length) ul.append(el('li', '', 'Ancora nessuna domanda.'));
-  [...state.thread].reverse().forEach((t) => {
+  const ol = $('history-list');
+  ol.textContent = '';
+  $('scontrino-data').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+  $('scontrino-n').textContent = String(state.thread.length);
+  $('till-coins').textContent = String(state.borsa.monete);
+  if (!state.thread.length) ol.append(el('li', 'vuoto', 'Ancora nessuna domanda: il rotolo è nuovo.'));
+  [...state.thread].reverse().forEach((t, i) => {
     const li = el('li');
-    const b = el('button', 'secondary', 'Rifai');
+    const b = el('button', 'riga');
     b.type = 'button';
+    b.setAttribute('aria-label', `Rifai la domanda: ${t.q}`);
+    const ora = t.t ? new Date(t.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+    b.append(el('span', 'num', String(state.thread.length - i).padStart(2, '0')), el('span', 'title', t.q), el('span', 'ora', ora));
     b.addEventListener('click', () => {
       $('sheet-history').close();
       ask(t.q);
     });
-    const info = el('div', 'info');
-    info.append(el('p', 'title', t.q), el('p', 'meta', t.a.slice(0, 90)));
-    li.append(info, b);
-    ul.append(li);
+    li.append(b);
+    ol.append(li);
   });
+  const log = $('till-log');
+  log.textContent = '';
+  if (!state.borsa.diario.length) log.append(el('li', 'vuoto', 'Ancora niente in cassa.'));
+  for (const d of state.borsa.diario.slice(0, 8)) {
+    const li = el('li', 'riga');
+    const nome = REGOLE[d.tipo] ? REGOLE[d.tipo].testo : d.tipo === 'spesa' ? 'Al distributore' : d.tipo;
+    li.append(el('span', 'title', d.nota ? `${nome}: ${d.nota}` : nome), el('span', 'ora', d.n > 0 ? `+${d.n}` : String(d.n)));
+    log.append(li);
+  }
+  $('history-clear').textContent = 'Tira qui per strappare';
+  $('scontrino').classList.remove('strappato');
+  strappoArmato = false;
+}
+
+// Strappare lo scontrino butta la cronologia. Tirando la linguetta si strappa subito; con un tocco servono due tocchi.
+let strappoArmato = false;
+function strappa() {
+  suono.fai('strappo');
+  $('scontrino').classList.add('strappato');
+  setTimeout(async () => {
+    state.thread = [];
+    await kv.set('thread', []);
+    renderThread();
+    $('sheet-history').close();
+  }, 430);
 }
 
 function downloadArchive() {
@@ -846,14 +875,14 @@ function downloadArchive() {
 // Gli oggetti del bar: ogni oggetto apre una funzione.
 const ACTIONS = {
   sources: () => (zoomTo('books'), openSheet('sheet-sources')),
-  history: () => (zoomTo('board'), openSheet('sheet-history')),
+  menu: () => (zoomTo('board'), openSheet('sheet-menu')),
   you: () => (zoomTo('panel'), openSheet('sheet-you')),
   hive: () => {
     zoomTo('neon');
     openSheet('sheet-you');
     $('node-url').scrollIntoView({ block: 'center' });
   },
-  till: () => (zoomTo('till'), openSheet('sheet-till')),
+  till: () => (zoomTo('till'), suono.fai('stampa'), openSheet('sheet-history')),
   guide: () => (zoomTo('guide'), openSheet('sheet-guide')),
   curio,
   talk: () => {
@@ -885,7 +914,7 @@ function openSheet(id) {
   suono.fai('apri');
   if (id === 'sheet-sources') renderSources();
   if (id === 'sheet-history') renderHistory();
-  if (id === 'sheet-till') renderTill();
+  if (id === 'sheet-menu') renderMenu();
   if (id === 'sheet-guide') renderGuide();
   if (id === 'sheet-you') {
     $('nick').value = state.settings.nick;
@@ -925,11 +954,45 @@ function wire() {
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => restartIdle(true), { passive: true });
   $('archive-download').addEventListener('click', downloadArchive);
   $('till-download').addEventListener('click', downloadArchive);
-  $('history-clear').addEventListener('click', async () => {
-    state.thread = [];
-    await kv.set('thread', []);
-    renderHistory();
-    renderThread();
+  // la linguetta in fondo allo scontrino: tirata giù lo strappa; toccata, chiede un secondo tocco
+  const lingua = $('history-clear');
+  let presa = null;
+  lingua.addEventListener('pointerdown', (e) => {
+    presa = e.clientY;
+    try { lingua.setPointerCapture(e.pointerId); } catch {}
+  });
+  lingua.addEventListener('pointermove', (e) => {
+    if (presa === null) return;
+    const giu = Math.max(0, e.clientY - presa);
+    $('scontrino').style.setProperty('--tira', `${Math.min(70, giu)}px`);
+    if (giu > 64) {
+      presa = null;
+      $('scontrino').style.removeProperty('--tira');
+      strappa();
+    }
+  });
+  const molla = () => {
+    presa = null;
+    $('scontrino').style.removeProperty('--tira');
+  };
+  lingua.addEventListener('pointerup', molla);
+  lingua.addEventListener('pointercancel', molla);
+  lingua.addEventListener('click', () => {
+    if ($('scontrino').classList.contains('strappato')) return;
+    if (strappoArmato) return strappa();
+    strappoArmato = true;
+    lingua.textContent = 'Ancora una volta e lo strappi';
+  });
+  // il menù si gira dall'orecchia in basso, oppure strisciando di lato
+  const menu = $('menu');
+  const gira = () => (menu.classList.toggle('girato'), suono.fai('carta'));
+  $('menu-gira').addEventListener('click', gira);
+  $('menu-rigira').addEventListener('click', gira);
+  let da = null;
+  menu.addEventListener('pointerdown', (e) => (da = e.clientX));
+  menu.addEventListener('pointerup', (e) => {
+    if (da !== null && Math.abs(e.clientX - da) > 60) gira();
+    da = null;
   });
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', (e) => {

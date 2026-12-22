@@ -7,10 +7,10 @@ export const APERTURA = 'Il bar non ha pulsanti: si toccano le cose. Se resti fe
 export const VOCI = [
   ['Il barista', 'Si chiama Quattro, per via delle braccia. Risponde solo da quello che ha sentito dire, e ti dice da chi. Non è creativo: rimescola quello che conosce. Se non sa una cosa, lo ammette, il che lo rende unico in questo settore della galassia.', 'talk'],
   ['La libreria', 'Il tuo archivio. Ci metti appunti, capitoli, articoli: il barista li legge e li cita. Restano sul tuo telefono, finché non decidi di condividerli.', 'sources'],
-  ['La bacheca', 'Le domande che hai già fatto. Il foglio con il 42 è la risposta, ma nessuno ricorda più la domanda: per questo teniamo una cronologia.', 'history'],
+  ['La bacheca', 'C\u2019è appeso il menù. Davanti quello che si incassa, dietro quello che si può prendere: lo giri col dito. Il foglio con il 42 è la risposta, ma nessuno ricorda più la domanda.', 'menu'],
   ['Il quadro comandi', 'Le impostazioni: chi risponde, dove cerca, come ti parla, cosa resta privato. Le altre leve non fanno niente, ma danno soddisfazione.', 'you'],
   ['Il pannello a esagoni', 'L\u2019alveare: la memoria in comune con gli altri artisti. Quello che condividi è firmato da te e si può ritirare.', 'hive'],
-  ['La cassa', 'Le tue monete e il modo di guadagnarle. Non comprano pianeti. Da qui si scarica anche l\u2019archivio.', 'till'],
+  ['La cassa', 'Stampa lo scontrino: tutte le domande che hai fatto, e gli ultimi incassi. Tocca una riga e il barista la rifà. Se lo vuoi buttare, tira la linguetta in fondo e strappalo. Da lì si stacca anche la copia dell\u2019archivio.', 'till'],
   ['Il delfino', 'L\u2019Agente Sonar. A ogni tocco, una curiosità d\u2019arte vera. Ringrazia sempre per il pesce.', 'curio'],
   ['Le frecce al neon', 'Girano la sala: i tavoli sono di fronte al banco. Se trascini di lato la giri tu, a 360 gradi.'],
   ['Zio Tris', 'La bisca delle flash card: guardi un\u2019opera e dici di chi è. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Si vince solo sapere.', 'den'],

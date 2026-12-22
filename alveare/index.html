@@ -33,10 +33,10 @@
           <!-- Le zone da toccare hanno la sagoma esatta degli oggetti (scena.css): niente contorni disegnati, si accende l'oggetto. -->
           <div class="tocchi">
             <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
-            <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
+            <button class="spot spot-board" type="button" data-act="menu" aria-label="Il menù: come si incassano le monete e cosa si può prendere"></button>
             <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"></button>
             <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"></button>
-            <button class="spot spot-till" type="button" data-act="till" aria-label="Cassa: le tue monete"></button>
+            <button class="spot spot-till" type="button" data-act="till" aria-label="La cassa: lo scontrino con le tue domande"></button>
             <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"></button>
             <button class="spot spot-guide" type="button" data-act="guide" aria-label="La Guida: come funziona il bar"></button>
             <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità all’Agente Sonar, il delfino"></button>
@@ -165,21 +165,54 @@
     <ul id="guide-index" class="guide-index"></ul>
   </dialog>
 
-  <!-- Cassa -->
-  <dialog id="sheet-till" class="sheet" aria-labelledby="h-till">
-    <div class="sheet-head">
-      <h2 id="h-till">Cassa</h2>
-      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
-    </div>
-    <p class="purse"><img src="assets/moneta.svg" alt=""><b id="till-coins">0</b><span>monete</span></p>
-    <p class="note">Si guadagnano facendo cose al bar. Non si comprano e non valgono soldi. Si spendono al distributore, vicino ai tavoli. Restano su questo dispositivo.</p>
-    <h3>Come si guadagnano</h3>
-    <ul id="till-rules" class="list tight"></ul>
-    <h3>Ultimi incassi</h3>
-    <ul id="till-log" class="list tight"></ul>
-    <div class="row">
-      <button id="till-download" class="secondary" type="button">Scarica l'archivio</button>
-    </div>
+  <!-- Lo scontrino: esce dalla cassa ed è la tua cronologia. Ogni riga una domanda: la tocchi e il barista la rifà.
+       Non è una scheda: è un oggetto che prendi in mano sotto la lampada. Si strappa per buttarlo. -->
+  <dialog id="sheet-history" class="mano" aria-labelledby="h-history">
+    <div class="bocca" aria-hidden="true"></div>
+    <article id="scontrino" class="scontrino">
+      <header>
+        <h2 id="h-history">Bar 3000</h2>
+        <p>shuttlegrill · settore ZZ9</p>
+        <p id="scontrino-data"></p>
+      </header>
+      <ol id="history-list" class="voci"></ol>
+      <dl class="totali">
+        <div><dt>Domande</dt><dd id="scontrino-n">0</dd></div>
+        <div><dt>Monete in cassa</dt><dd id="till-coins">0</dd></div>
+      </dl>
+      <h3>Incassi</h3>
+      <ul id="till-log" class="voci piccole"></ul>
+      <p class="fondo">Resta solo su questo dispositivo.<br>Niente panico, e grazie per il pesce.</p>
+      <button id="till-download" class="stacca" type="button">Copia dell’archivio</button>
+      <p class="barre" aria-hidden="true"></p>
+      <button id="history-clear" class="strappa" type="button">Tira qui per strappare</button>
+    </article>
+    <button class="sr" type="button" data-close>Posa lo scontrino</button>
+  </dialog>
+
+  <!-- Il menù: la parte dei punti. Davanti quello che si incassa, dietro quello che si può prendere. Si gira col dito. -->
+  <dialog id="sheet-menu" class="mano" aria-labelledby="h-menu">
+    <article id="menu" class="menu">
+      <div class="menu-in">
+        <section class="menu-faccia menu-fronte">
+          <p class="menu-testa">Bar 3000</p>
+          <h2 id="h-menu">Menù</h2>
+          <p class="menu-sotto">Qui non si paga: si incassa.</p>
+          <ul id="till-rules" class="listino"></ul>
+          <p class="menu-conto">Il tuo conto <b id="menu-coins">0</b></p>
+          <button id="menu-gira" class="orecchia" type="button" aria-label="Gira il menù: cosa si può prendere"></button>
+        </section>
+        <section class="menu-faccia menu-retro">
+          <p class="menu-testa">Bar 3000</p>
+          <h2>Da prendere</h2>
+          <p class="menu-sotto">Al distributore, vicino ai tavoli.</p>
+          <ul id="menu-spende" class="listino"></ul>
+          <p class="menu-nota">Le monete non si comprano e non valgono soldi. Niente di quello che vendiamo ti fa studiare meglio: per quello c’è il resto del bar.</p>
+          <button id="menu-rigira" class="orecchia" type="button" aria-label="Rigira il menù: come si incassa"></button>
+        </section>
+      </div>
+    </article>
+    <button class="sr" type="button" data-close>Posa il menù</button>
   </dialog>
 
   <!-- Tabellone delle partenze: le scadenze dei bandi -->
@@ -309,19 +342,6 @@
         <button id="crit-nascondi" class="secondary" type="button">Non mostrarmelo più</button>
         <button id="crit-segnala" class="secondary" type="button">Segnala</button>
       </div>
-    </div>
-  </dialog>
-
-  <!-- Cronologia -->
-  <dialog id="sheet-history" class="sheet" aria-labelledby="h-history">
-    <div class="sheet-head">
-      <h2 id="h-history">Cronologia</h2>
-      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
-    </div>
-    <p class="note">Le tue domande restano solo su questo dispositivo.</p>
-    <ul id="history-list" class="list"></ul>
-    <div class="row">
-      <button id="history-clear" class="danger" type="button">Svuota la cronologia</button>
     </div>
   </dialog>
 

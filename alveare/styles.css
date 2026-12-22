@@ -1,6 +1,10 @@
 /* Bar 3000 — lo shuttlegrill di notte. I comandi sono oggetti: targhette d'ottone, un pannello smaltato
    con interruttori e spie, comande di carta. Un solo tema, scuro e caldo. */
 
+/* Un carattere solo per tutto ciò che è stampato o inciso: Space Mono (licenza OFL, in assets/fonts). */
+@font-face { font-family: 'Space Mono'; src: url(assets/fonts/space-mono-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Space Mono'; src: url(assets/fonts/space-mono-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+
 :root {
   --wall: #14110f;
   --wall-2: #1d1916;
@@ -20,7 +24,7 @@
   --green: #6fd08c;
   --danger: #ff8a80;
   --tap: 44px;
-  --mono: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, 'Courier New', monospace;
+  --mono: 'Space Mono', ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, 'Courier New', monospace;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 17px;
   line-height: 1.45;
@@ -895,3 +899,63 @@ button:disabled { opacity: 0.5; cursor: default; }
 .stage.dog-festa .s-b-cane img { animation: festa 0.52s ease-in-out 5; }
 @keyframes festa { 0%, 100% { transform: none; } 30% { transform: translateY(-9%) rotate(-5deg) scale(1.04, 0.97); } 60% { transform: translateY(0) rotate(4deg) scale(0.98, 1.03); } }
 @media (prefers-reduced-motion: reduce) { .respiro span { transition: none; } .stage.dog-festa .s-b-cane img { animation: none; } }
+
+/* ---- oggetti in mano: niente schede, la cosa viene verso di te sotto la lampada ----
+   Direzione artistica (arte/DIREZIONE.md): buio indaco attorno, luce ambra sull'oggetto, carta per tutto ciò che si legge. */
+dialog.mano { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0 0 calc(28px + env(safe-area-inset-bottom)); border: 0; background: none; color: #2a241c; overflow: hidden auto; overscroll-behavior: contain; }
+dialog.mano[open] { display: flex; flex-direction: column; align-items: center; }
+dialog.mano::backdrop { background: radial-gradient(ellipse 85% 60% at 50% 34%, rgb(255 179 71 / 0.2), rgb(23 20 48 / 0.82) 62%, rgb(12 10 28 / 0.94)); }
+dialog.mano .sr { position: absolute; }
+
+/* lo scontrino esce dalla bocca della cassa, a scatti, e resta appeso */
+.bocca { flex: none; width: min(92vw, 380px); height: 22px; margin-top: max(12px, env(safe-area-inset-top)); border-radius: 6px 6px 3px 3px; background: linear-gradient(#3a332b, #17120f 60%, #000); box-shadow: 0 6px 10px rgb(0 0 0 / 0.6); position: relative; z-index: 2; }
+.scontrino { --dente: 14px; flex: none; width: min(84vw, 340px); margin-top: -6px; padding: 22px 18px calc(var(--dente) + 16px); background: linear-gradient(#f7f2e6, #f1ead9); font: 13px/1.45 var(--mono); color: #2a241c; transform: translateY(var(--tira, 0px)); filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.5));
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--dente) 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--dente) 100%; }
+dialog.mano[open] .scontrino { animation: stampa 0.62s steps(9, end) backwards; }
+@keyframes stampa { from { clip-path: inset(0 0 100% 0); transform: translateY(-18px); } to { clip-path: inset(0 0 0 0); } }
+.scontrino.strappato { animation: strappo 0.42s ease-in forwards !important; }
+@keyframes strappo { 30% { transform: translateY(26px) rotate(-1.5deg); } 100% { transform: translate(-30px, 110vh) rotate(-14deg); } }
+.scontrino header { text-align: center; padding-bottom: 12px; border-bottom: 1px dashed #2a241c; }
+.scontrino h2 { margin: 0; font: 700 22px/1.1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #2a241c; }
+.scontrino header p { margin: 2px 0 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.scontrino h3 { margin: 14px 0 4px; font: 700 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #2a241c; }
+.voci { list-style: none; margin: 10px 0 0; padding: 0; }
+.voci .riga { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 6px; align-items: baseline; width: 100%; min-height: 44px; padding: 6px 0; border: 0; border-bottom: 1px dotted rgb(42 36 28 / 0.35); background: none; color: inherit; font: inherit; text-align: left; }
+.voci .riga .num, .voci .riga .ora { font-variant-numeric: tabular-nums; opacity: 0.7; }
+.voci .riga .title { overflow-wrap: anywhere; }
+.voci button.riga:active { background: rgb(255 179 71 / 0.35); }
+.voci.piccole .riga { grid-template-columns: 1fr auto; min-height: 0; padding: 3px 0; font-size: 12px; border-bottom: 0; }
+.voci .vuoto { padding: 10px 0; opacity: 0.7; }
+.totali { margin: 10px 0 0; padding: 8px 0; border-top: 1px dashed #2a241c; border-bottom: 1px dashed #2a241c; }
+.totali div { display: flex; justify-content: space-between; gap: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+.totali dt, .totali dd { margin: 0; font-weight: 700; }
+.scontrino .fondo { margin: 14px 0 0; text-align: center; font-size: 11px; opacity: 0.75; }
+.stacca { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-top: 1px dashed #2a241c; border-bottom: 1px dashed #2a241c; background: none; color: inherit; font: 700 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.stacca::before { content: '✂  '; }
+.barre { height: 34px; margin: 14px 12% 0; background: repeating-linear-gradient(90deg, #2a241c 0 2px, #0000 2px 5px, #2a241c 5px 6px, #0000 6px 9px, #2a241c 9px 12px, #0000 12px 14px); }
+.strappa { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; background: none; color: #8a2a1e; font: 700 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; touch-action: none; cursor: grab; }
+.strappa::before { content: '▼  '; }
+
+/* il menù: un cartoncino a due facce, che si gira */
+.menu { flex: none; width: min(88vw, 380px); margin-top: max(26px, 6dvh); perspective: 1400px; touch-action: pan-y; }
+dialog.mano[open] .menu { animation: porgi 0.45s cubic-bezier(0.2, 1.2, 0.35, 1) backwards; }
+@keyframes porgi { from { opacity: 0; transform: translateY(60px) rotate(-5deg) scale(0.9); } }
+.menu-in { display: grid; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 1.1, 0.4, 1); }
+.menu.girato .menu-in { transform: rotateY(180deg); }
+.menu-faccia { grid-area: 1 / 1; position: relative; padding: 20px 20px 54px; border: 3px solid #17120f; border-radius: 6px; background: #efe6d0; outline: 1px solid #17120f; outline-offset: -9px; box-shadow: 0 16px 22px rgb(0 0 0 / 0.55); backface-visibility: hidden; -webkit-backface-visibility: hidden; font: 14px/1.4 var(--mono); color: #2a241c; }
+.menu-retro { transform: rotateY(180deg); }
+.menu-testa { margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; }
+.menu h2 { margin: 2px 0 0; text-align: center; font: 700 30px/1.1 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: #2a241c; }
+.menu-sotto { margin: 4px 0 12px; padding-bottom: 10px; text-align: center; font-size: 12px; border-bottom: 3px double #2a241c; }
+.listino { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.piatto { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.piatto .nome { flex: none; max-width: 78%; }
+.piatto .puntini { flex: 1; min-width: 12px; border-bottom: 2px dotted rgb(42 36 28 / 0.55); transform: translateY(-3px); }
+.piatto .prezzo { flex: none; font-weight: 700; }
+.listino .sotto { margin: 0; font-size: 11px; opacity: 0.7; }
+.menu-conto { margin: 14px 0 0; padding-top: 10px; border-top: 3px double #2a241c; display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+.menu-nota { margin: 14px 0 0; font-size: 11px; opacity: 0.8; }
+/* l'orecchia: l'angolo piegato che invita a girare */
+.orecchia { position: absolute; right: -3px; bottom: -3px; width: 56px; height: 56px; padding: 0; border: 0; background: linear-gradient(135deg, #0000 50%, #c9bd9c 50%, #e2d6ba 72%, #b8ab88); border-radius: 0 0 6px 0; filter: drop-shadow(-2px -2px 2px rgb(0 0 0 / 0.3)); }
+.orecchia:focus-visible { outline: 3px solid #ffb347; }
+@media (prefers-reduced-motion: reduce) { dialog.mano[open] .scontrino, dialog.mano[open] .menu { animation: none; } .menu-in { transition: none; } }

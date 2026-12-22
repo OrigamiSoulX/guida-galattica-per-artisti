@@ -324,10 +324,25 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await p.mouse.click(8, 8); // un tocco sul vuoto fa brillare gli oggetti
   assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('hints')));
   await shot(p, '8-oggetti');
+  // la bacheca tiene il menù: davanti quello che si incassa, dietro quello che si prende; si gira col dito
   await p.click('.spot-board');
-  await p.waitForSelector('#sheet-history[open]');
-  assert.ok((await p.locator('#history-list .title').allTextContents()).some((t) => t.includes('Caravaggio')));
-  await p.click('#sheet-history [data-close]');
+  await p.waitForSelector('#sheet-menu[open]');
+  assert.ok((await p.locator('#till-rules li').count()) >= 10);
+  assert.equal(Number(await p.textContent('#menu-coins')), await coins(p));
+  assert.equal(await p.locator('#sheet-menu .sheet-head, #sheet-menu .close').count(), 0, 'è un oggetto in mano, non una scheda');
+  await shot(p, '9a-menu');
+  await p.click('#menu-gira');
+  await p.waitForSelector('#menu.girato');
+  assert.match(await p.textContent('#menu-spende'), /Biscotto per Briciola[\s\S]*Cartolina a sorpresa/);
+  await p.waitForTimeout(700);
+  // strisciando di lato torna davanti
+  const m = await p.locator('#menu').boundingBox();
+  await p.mouse.move(m.x + m.width * 0.3, m.y + 80);
+  await p.mouse.down();
+  await p.mouse.move(m.x + m.width * 0.8, m.y + 84, { steps: 5 });
+  await p.mouse.up();
+  await p.waitForSelector('#menu:not(.girato)');
+  await p.keyboard.press('Escape');
   // la Guida sul banco: spiega a cosa servono gli oggetti
   await p.click('.spot-guide');
   await p.waitForSelector('#sheet-guide[open]');
@@ -336,16 +351,49 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   assert.match(await p.textContent('#guide-text'), /linea del tempo/);
   await shot(p, '7-guida');
   await p.click('#sheet-guide [data-close]');
-  // la cassa: quante monete hai, come si guadagnano, e l'archivio da scaricare
+  // la cassa stampa lo scontrino: è la cronologia. Ogni riga una domanda, in fondo gli incassi e la copia dell'archivio
   await p.click('.spot-till');
-  await p.waitForSelector('#sheet-till[open]');
+  await p.waitForSelector('#sheet-history[open]');
+  assert.ok((await p.locator('#history-list .title').allTextContents()).some((t) => t.includes('Caravaggio')));
   assert.equal(Number(await p.textContent('#till-coins')), await coins(p));
-  assert.ok((await p.locator('#till-rules li').count()) >= 10);
-  assert.ok((await p.locator('#till-log li .title').allTextContents()).some((t) => /domanda al barista/.test(t)));
-  await shot(p, '9-cassa');
+  assert.equal(Number(await p.textContent('#scontrino-n')), await p.locator('#history-list button.riga').count());
+  assert.ok((await p.locator('#till-log .title').allTextContents()).some((t) => /domanda al barista/.test(t)));
+  await shot(p, '9-scontrino');
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('#till-download')]);
   assert.equal(file.suggestedFilename(), 'alveare-archivio.json');
-  await p.click('#sheet-till [data-close]');
+  // toccare una riga rifà la domanda
+  const quante = await p.locator('.turn').count();
+  await p.locator('#history-list button.riga').first().click();
+  await p.waitForFunction((n) => document.querySelectorAll('.turn').length > n && !document.getElementById('send').disabled, quante);
+  await toBar(p);
+});
+
+await step('lo scontrino si strappa: un tocco non basta, tirando la linguetta sì', async () => {
+  const p = bruno.page;
+  await toBar(p);
+  await p.click('.spot-till');
+  await p.waitForSelector('#sheet-history[open]');
+  const righe = await p.locator('#history-list button.riga').count();
+  assert.ok(righe >= 1);
+  await p.waitForTimeout(800);
+  await p.click('#history-clear');
+  assert.match(await p.textContent('#history-clear'), /Ancora una volta/);
+  assert.equal(await p.locator('#history-list button.riga').count(), righe, 'un tocco solo non butta niente');
+  await p.keyboard.press('Escape');
+  await p.click('.spot-till');
+  await p.waitForSelector('#sheet-history[open]');
+  await p.waitForTimeout(800);
+  await p.locator('#history-clear').scrollIntoViewIfNeeded(); // la linguetta sta in fondo allo scontrino
+  const l = await p.locator('#history-clear').boundingBox();
+  await p.mouse.move(l.x + l.width / 2, l.y + l.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(l.x + l.width / 2, l.y + l.height / 2 + 90, { steps: 6 });
+  await p.mouse.up();
+  await p.waitForFunction(() => !document.getElementById('sheet-history').open); // lo scontrino strappato vola via e la cassa si richiude
+  await p.click('.spot-till');
+  await p.waitForSelector('#sheet-history[open]');
+  assert.match(await p.textContent('#history-list'), /rotolo è nuovo/);
+  await p.keyboard.press('Escape');
 });
 
 await step('la sala gira a 360 gradi: dal banco ai tavoli di fronte, e di nuovo il banco', async () => {
@@ -778,7 +826,7 @@ await step('il distributore: le monete si spendono per una lattina, una cartolin
   await toBar(p);
   await p.click('.spot-till');
   assert.match(await p.textContent('#till-log'), /Al distributore[\s\S]*-3/);
-  await p.click('#sheet-till [data-close]');
+  await p.keyboard.press('Escape');
 });
 
 await step('la stanza del crit: Ada porta un lavoro, Bruno risponde in tre passi, nessun voto in vista', async () => {

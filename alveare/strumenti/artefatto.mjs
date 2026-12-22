@@ -35,6 +35,19 @@ html = html.replace(/<title>([^<]*)<\/title>/, (t) => `${t}\n  <meta name="claud
 if (!html.includes('alveare:prova')) throw new Error('index.html è cambiato: non trovo il titolo');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 
+// La prova 3D è una pagina sua: va in una seconda cartella, «<uscita>-3d», con il suo index.html.
+const tre = `${out}-3d`;
+const file3d = ['prova3d.css', 'prova3d.js', 'vendor/tre.js', 'assets/modelli/zio-tris.glb', 'assets/cielo.webp', 'assets/fonts/space-mono-400.woff2', 'assets/sprite/b-losco.webp', 'assets/sprite/b-losco-lato.webp', 'assets/sprite/b-losco-schiena.webp'];
+fs.rmSync(tre, { recursive: true, force: true });
+for (const f of file3d) {
+  fs.mkdirSync(path.dirname(path.join(tre, f)), { recursive: true });
+  fs.copyFileSync(path.join(app, f), path.join(tre, f));
+}
+let p3 = fs.readFileSync(path.join(app, 'prova3d.html'), 'utf8').replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+p3 = p3.replace(/<title>([^<]*)<\/title>/, (t) => `${t}\n  <meta name="claude:search" content="Prova 3D del Bar 3000: Zio Tris, un alieno incappucciato con le carte in mano, due volte sullo stesso pavimento a scacchi, come disegno piatto e come modello 3D. Si trascina per girare attorno e si pizzica per avvicinare. Serve a confrontare le due rese.">`);
+fs.writeFileSync(path.join(tre, 'index.html'), p3);
+fs.writeFileSync(`${tre}.json`, JSON.stringify(['index.html', ...file3d].map((f) => ({ as: f, path: path.join(tre, f) }))));
+
 const peso = file.reduce((n, f) => n + fs.statSync(path.join(out, f)).size, 0);
 console.log(JSON.stringify({ cartella: out, file: file.length, kb: Math.round(peso / 1024) }));
 // l'elenco serve a chi pubblica

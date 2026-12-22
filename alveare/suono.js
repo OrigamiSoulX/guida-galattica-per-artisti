@@ -76,6 +76,8 @@ export const EFFETTI = {
   cane: [['legno', 0, 0.9], ['bolla', 0.1, 1]],
   robot: [['bip', 0, 1], ['bip', 0.12, 1]],
   tempo: [['bicchiere', 0, 1.3], ['bicchiere', 0.5, 1.1], ['bicchiere', 1, 1.3]],
+  stampa: [['moneta', 0, 0.9], ['carta', 0.1, 0.5], ['carta', 0.2, 0.5], ['carta', 0.3, 0.5], ['carta', 0.4, 0.5], ['carta', 0.5, 0.5]], // il «cling» della cassa, poi la carta che esce
+  strappo: [['carta', 0, 1.5], ['carta', 0.04, 1.3], ['carta', 0.09, 1.1], ['legno', 0.16, 0.4]],
 };
 
 // Un giro di sedici passi: chi suona e quando. Cambia un po' a ogni giro, così non stanca.
