@@ -709,7 +709,7 @@ function sit(chi) {
   app.classList.add('at-den');
 }
 
-// Se resti fermo per un po', i contorni degli oggetti si accendono: così si capisce cosa si può toccare.
+// Se resti fermo per un po', gli oggetti che si toccano si illuminano: così si capisce cosa si può toccare.
 let hintTimer = 0;
 let idleTimer = 0;
 function hint() {
@@ -804,6 +804,8 @@ const ACTIONS = {
     $('curio').hidden = true;
     face.turn();
   },
+  'turn-a': () => face.turn('a'),
+  'turn-b': () => face.turn('b'),
   den: () => sit('losco'),
   quiz: () => sit('robot'),
   spark: () => startSpark(),
@@ -840,7 +842,7 @@ function wire() {
       ACTIONS[spot.dataset.act]();
     });
   }
-  // Un tocco sul vuoto chiude la curiosità del delfino, oppure accende i contorni degli oggetti.
+  // Un tocco sul vuoto chiude la curiosità del delfino, oppure illumina gli oggetti.
   $('face').addEventListener('click', () => {
     face.wake();
     if (!$('curio').hidden) $('curio').hidden = true;

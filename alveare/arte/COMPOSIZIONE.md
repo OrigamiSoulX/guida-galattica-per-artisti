@@ -19,10 +19,12 @@ usate per decidere dove va ogni cosa. Quelle con il segno ✔ sono controllate d
 7. **Percorso dell'occhio.** Banco: insegna → barista → Guida → delfino → freccia. Retro: lampada → Tris → Latta → cane → freccia.
    La freccia per girare la stanza è sempre l'ultima tappa.
 8. **Vuoto.** Un pezzo di pavimento resta libero apposta: fa respirare e fa risaltare il resto.
-9. **Telefono.** Tutto quello che si tocca sta tra il 3,6% e il 96,4% della larghezza ed è grande almeno 44 punti. ✔
+9. **Telefono.** Personaggi e oggetti piccoli da toccare stanno tra il 3,6% e il 96,4% della larghezza; ogni zona è grande almeno 44 punti
+   e segue la sagoma visibile. ✔
 10. **A terra.** Ogni cosa ha un'ombra di contatto. Chi va e viene (il cane) se la porta dietro; chi sta sul tappeto fa ombra
-    sul tappeto. Oggetti che poggiano uno sull'altro hanno quasi la stessa profondità, così non scivolano quando la
-    stanza si muove. ✔
+    sul tappeto.
+11. **Niente si compenetra.** Ogni cosa ha un ingombro in pianta (`mondo.js`, voce `b`): due ingombri non si toccano e nessuno
+    entra in un muro. Così, da qualsiasi angolo si guardi, si sa chi copre chi. ✔
 
 ## Cosa è cambiato con queste regole
 
@@ -34,9 +36,10 @@ usate per decidere dove va ogni cosa. Quelle con il segno ✔ sono controllate d
 | retro, fascia davanti | vuota (0–4%) | globo e cane (circa un terzo del centro) |
 | baricentro del banco (0,5 = centro) | 0,59 | 0,57 |
 
-I numeri vengono da `officina/composizione.py`, che misura chi copre chi, dove cade il peso e quanto pavimento resta libero.
+I numeri sono stati misurati prima che la stazione girasse a 360 gradi; la vista di fronte è rimasta la stessa.
 
 ## Per aggiungere qualcosa
 
 Prima si decide a quale isola appartiene, poi il punto a terra, poi la misura (in sgabelli, vedi `PERSONAGGI.md`).
-Si rilancia `officina/composizione.py`: se copre una faccia o tocca il bordo del telefono, si sposta.
+Si aggiunge una riga in `officina/giro/stazione.py`, si rilanciano `stazione.py` e `tocchi.py`, e poi le prove: se entra in
+un altro oggetto o in un muro, `test/unit.mjs` lo dice.

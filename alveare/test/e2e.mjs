@@ -342,32 +342,67 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await p.click('#sheet-till [data-close]');
 });
 
-await step('la stanza è a livelli e gira: dall\u2019altra parte ci sono i tavoli', async () => {
+await step('la stazione gira a 360 gradi: banco, pista, tavoli, terrazza, e di nuovo il banco', async () => {
   const p = bruno.page;
   await toBar(p);
-  const livelli = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(livelli.length >= 24 && livelli.every(Boolean), 'tutti i livelli sono caricati');
+  const pezzi = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
+  assert.ok(pezzi.length >= 100 && pezzi.every(Boolean), 'tutti i pezzi sono caricati');
   // un solo barista visibile nella stanza
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa')].filter((i) => getComputedStyle(i).opacity > 0.5).length), 1);
-  // i livelli vicini si spostano più di quelli lontani
-  const z = await p.evaluate(() => ['.s-stanza', '.s-banco', '.s-tavolino', '.s-lampada1'].map((c) => Number(getComputedStyle(document.querySelector(c)).getPropertyValue('--z'))));
-  assert.deepEqual([...z].sort((a, b) => a - b), z);
-  await turn(p, 'b');
-  assert.equal(await p.locator('.side-a').isVisible(), false);
-  assert.equal(await p.locator('.side-b').isVisible(), true);
-  await shot(p, '13-retro');
-  await p.mouse.click(8, 8);
-  assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('hints')));
-  await shot(p, '14-retro-contorni');
-  // si gira anche trascinando di lato, e il trascinamento non apre niente
-  await p.mouse.move(300, 420);
-  await p.mouse.down();
-  await p.mouse.move(120, 430, { steps: 4 });
-  await p.mouse.up();
-  await p.waitForFunction(() => document.getElementById('face').dataset.side === 'a' && !document.getElementById('face').classList.contains('turning'));
+  // si trascina di lato, e il trascinamento non apre niente
+  const fermo = (l) => p.waitForFunction((t) => document.getElementById('face').dataset.side === t && !document.getElementById('face').classList.contains('turning'), l);
+  const trascina = async (dx, meta) => {
+    const x = dx < 0 ? 330 : 60;
+    await p.mouse.move(x, 560);
+    await p.mouse.down();
+    await p.mouse.move(x + dx, 566, { steps: 10 });
+    if (meta) await meta();
+    await p.mouse.up();
+  };
+  for (const [l, zona] of [['d', 'hatch'], ['b', 'den'], ['c', 'door'], ['a', 'barista']]) {
+    await trascina(-170, async () => {
+      assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('turning')));
+      assert.notEqual(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform + document.querySelector('.s-nave').style.transform), '');
+      await shot(p, `13-giro-${l}`);
+    });
+    await fermo(l);
+    assert.equal(await p.locator(`.spot-${zona}`).isVisible(), true);
+    assert.equal(await p.locator('.tocchi:visible').count(), 1, 'si tocca solo quello che si ha davanti');
+    await shot(p, `14-lato-${l}`);
+  }
+  assert.equal(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform), '', 'tornata al suo posto, la stanza è il disegno originale');
+  await trascina(170);
+  await fermo('c');
   assert.equal(await p.locator('dialog[open]').count(), 0);
   assert.equal(await p.evaluate(() => document.querySelector('.app').className.trim()), 'app');
   await p.waitForTimeout(450); // il tocco subito dopo un trascinamento viene ignorato apposta
+  await p.click('.spot-door'); // la porta della terrazza riporta al banco
+  await fermo('a');
+  await p.keyboard.press('ArrowRight');
+  await fermo('d');
+  await p.click('.spot-hatch');
+  await fermo('b');
+});
+
+await step('si tocca la sagoma, non il rettangolo: il personaggio si illumina, il vuoto accanto no', async () => {
+  const p = bruno.page;
+  await toBar(p);
+  const r = await p.evaluate(() => {
+    const b = document.querySelector('.spot-barista').getBoundingClientRect();
+    const sotto = (fx, fy) => document.elementFromPoint(b.x + b.width * fx, b.y + b.height * fy)?.className || '';
+    return { petto: sotto(0.5, 0.6), angolo: sotto(0.03, 0.03) };
+  });
+  assert.match(r.petto, /spot-barista/);
+  assert.doesNotMatch(r.angolo, /spot-barista/);
+  const luce = () => p.evaluate(() => getComputedStyle(document.querySelector('.s-barista-idle')).filter);
+  assert.equal(await luce(), 'none');
+  await p.hover('.spot-barista');
+  await p.waitForTimeout(400);
+  assert.match(await luce(), /brightness\(1\.\d+\)/);
+  await p.mouse.move(4, 4);
+  await p.waitForTimeout(400);
+  assert.equal(await luce(), 'none');
+  assert.equal(await p.locator('.stage svg').count(), 0, 'nessun contorno disegnato');
 });
 
 await step('la bisca di Zio Tris: cinque opere da riconoscere, monete solo se le sai', async () => {
@@ -504,7 +539,7 @@ await step('Briciola: un tocco e nuota nello spazio, poi torna; con le animazion
   assert.equal(await visibile('.swim'), 'hidden');
 });
 
-await step('il delfino racconta curiosità e, se resti fermo, i contorni si accendono', async () => {
+await step('il delfino racconta curiosità e, se resti fermo, gli oggetti si illuminano', async () => {
   const p = bruno.page;
   await toBar(p);
   await p.click('.spot-dolphin');
@@ -516,7 +551,7 @@ await step('il delfino racconta curiosità e, se resti fermo, i contorni si acce
   await p.mouse.click(8, 8);
   assert.equal(await p.locator('#curio').isVisible(), false);
   await p.waitForFunction(() => document.getElementById('face').classList.contains('hints'), null, { timeout: 12000 });
-  await shot(p, '12-contorni');
+  await shot(p, '12-luci');
 });
 
 await step('Ada ritira la fonte: sparisce dal nodo e da Bruno, la catena resta valida', async () => {

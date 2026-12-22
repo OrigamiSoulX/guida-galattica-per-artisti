@@ -7,9 +7,22 @@ nel repository: prima di rilanciarli vanno ricreate da `../sorgenti/` e vanno ad
    su Comfy Cloud) con la stessa richiesta di stile, uno come riferimento dell'altro.
 2. **Stanze vuote** (`banco-vuoto`, `retro-vuoto`) e **arredate** (`-arredato`): stesse inquadrature senza personaggi e mobili,
    poi con le citazioni sui muri. Così lo sfondo si cambia senza toccare i personaggi.
-3. `griglia.py`, `scacchi.py`: trovano il reticolo del pavimento e lo ridisegnano esatto.
+3. `scacchi.py`: ridisegna il pavimento su un reticolo esatto.
 4. `sam.py` e `taglia*.py`: ritagliano ogni personaggio e oggetto (SAM). La differenza tra stanza piena e vuota aiuta a pulire i bordi.
-5. `esporta5.py`: salva i livelli in `assets/sprite/`, scrive `scena.css` (posizione e profondità) e le zone da toccare.
-6. `composizione.py`: misura la disposizione (vedi `../COMPOSIZIONE.md`). `nuota.py` rifà solo i due fotogrammi del cane che nuota.
+5. `esporta5.py`: salvava i livelli della stanza di prima; resta perché `nuota.py` ne usa un pezzo per rifare i due fotogrammi del cane che nuota.
+
+## La stazione che gira (`giro/`)
+
+Questa parte si rilancia così com'è, da questa cartella, con Python (numpy, scipy, pillow, opencv) e Node:
+
+```
+python giro/stazione.py   # ritaglia i pezzi, scrive assets/sprite/ e mondo.js
+python giro/tocchi.py     # calcola le sagome da toccare, scrive scena.css
+```
+
+- **Disegni di partenza** (`giro/*.webp`): banco e retro completati ai lati (`a`, `b`), gli stessi senza mobili (`Na`, `Nb`), la pista
+  e la terrazza vuote, il bancone intero, i fogli di navetta, oggetti e sgabelli. Dipinti con Nano Banana 3 partendo dalle stanze di prima.
+- `sagome.py`: le maschere dei mobili (SAM), già pronte in `giro/m/`. `sprite-prima/` e `scena-prima.css`: personaggi e oggetti ritagliati prima, con la loro posizione.
+- `monta.py`: gli attrezzi. Muri raddrizzati alla stessa altezza, scacchiera ridisegnata esatta, mobili divisi in facce, ombre a terra.
 
 `piani.py` e `vuoto.py` servono solo per la sagoma esterna della stanza e per i primi tentativi di pulizia (LaMa).

@@ -56,20 +56,25 @@ button { cursor: pointer; }
   transition: opacity 0.4s ease, transform 0.5s ease;
   transform-origin: 74% 50%;
   touch-action: pan-y;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+.stage.turning { cursor: grabbing; }
 /* Il cielo è un livello a parte, più grande dello schermo: si muove piano dalla parte opposta della stanza. */
 .sky {
   position: absolute;
   inset: -5%;
   background: #080a18 url(assets/cielo.webp) center / cover;
-  transform: translate3d(calc(var(--px, 0) * -0.5px), calc(var(--py, 0) * -0.5px), 0);
+  transform: translate3d(calc(var(--cielo, 0) * 1%), 0, 0);
 }
 .sky img { position: absolute; height: auto; }
-.sky-planet { left: 6%; top: 9%; width: min(24vw, 150px); opacity: 0.9; }
+.sky-planet { left: 6%; top: 9%; width: min(24vw, 150px); opacity: 0.9; transform: translateX(calc(var(--pianeta, 0) * 1vw)); }
 .sky-ship { left: 0; top: 78%; width: min(15vw, 96px); animation: transit 70s linear infinite; }
 @keyframes transit { from { transform: translate(-30vw, 0); } to { transform: translate(130vw, -22vh); } }
 
-/* La stanza è larga più dello schermo stretto: lo riempie, e i bordi restano fuori. */
+/* La stanza è larga più dello schermo stretto: lo riempie, e i bordi restano fuori finché non si gira. */
 .scene {
   position: absolute;
   left: 50%;
@@ -77,21 +82,18 @@ button { cursor: pointer; }
   width: min(108vw, 55.81dvh);
   aspect-ratio: 768 / 1376;
   transform: translate(-50%, -50%);
-  perspective: 1500px;
   line-height: 0;
   animation: arrive 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
 }
 @keyframes arrive { from { opacity: 0; transform: translate(-50%, -46%) scale(1.18); } }
-.photo { position: absolute; inset: 0; transform-origin: 50% 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.photo[hidden] { display: none; }
-.art { position: absolute; inset: 0; transition: filter 1.2s ease; }
-/* Ogni pezzo è un livello: dove sta e quanto è vicino (--z) lo dice scena.css. Più è vicino, più si sposta. */
+.photo { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.art { position: absolute; inset: 0; isolation: isolate; transition: filter 1.2s ease; }
+/* Ogni pezzo sta dove dice mondo.js; giro.js lo sposta e lo inclina mentre la stazione gira. */
 .ly {
   position: absolute;
   pointer-events: none;
-  transform: translate3d(calc(var(--px, 0) * var(--z, 0) * 1px), calc(var(--py, 0) * var(--z, 0) * 1px), 0);
 }
-.ly img { display: block; width: 100%; height: auto; }
+.ly img { display: block; width: 100%; height: 100%; }
 
 /* il barista: sei pose, una visibile; quella nuova entra subito, quella vecchia esce un attimo dopo */
 .posa { opacity: 0; transition: opacity 0.14s ease 0.12s; }
@@ -137,6 +139,9 @@ button { cursor: pointer; }
 @keyframes scarica { 0% { filter: brightness(1); } 100% { filter: brightness(1.3) hue-rotate(-12deg); } }
 .s-b-robot img { transform-origin: 50% 100%; animation: ronza 3.4s ease-in-out infinite; }
 @keyframes ronza { 0%, 100% { transform: rotate(-0.5deg); } 50% { transform: rotate(0.6deg); } }
+.s-nave img + img { position: absolute; inset: 0; }
+.s-nave img { opacity: 0; transition: opacity 0.16s linear; }
+.s-nave[data-vista='0'] img:nth-child(1), .s-nave[data-vista='1'] img:nth-child(2), .s-nave[data-vista='2'] img:nth-child(3) { opacity: 1; }
 .s-cassa.incasso img { transform-origin: 50% 100%; animation: incasso 0.5s ease-out; }
 @keyframes incasso { 20% { transform: rotate(-3deg) scale(1.04); } 55% { transform: rotate(2.4deg); } }
 
@@ -198,62 +203,37 @@ button { cursor: pointer; }
 .stage.still :is(.ly img, .glow, .sky img, .visore::after, .zzz i) { animation: none; }
 .stage.still :is(.posa, .art, .s-tazza) { transition: none; }
 
-/* Oggetti: nessun pulsante disegnato e nessuna scritta. Se ne accende il contorno. */
-.spot { position: absolute; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 30%; background: none; }
+/* Oggetti: nessun pulsante, nessuna scritta e nessun contorno. La zona da toccare ha la sagoma esatta
+   dell'oggetto (scena.css), e quando la si tocca è l'oggetto stesso che si illumina. */
+.tocchi { position: absolute; inset: 0; pointer-events: none; }
+.tocchi[hidden] { display: none; }
+.spot { position: absolute; padding: 0; border: 0; border-radius: 0; background: none; pointer-events: auto; touch-action: pan-y; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .spot:focus-visible { outline: none; }
-.spot-books { left: 0; top: 26%; width: 18%; height: 35%; }
-.spot-board { left: 17%; top: 27.5%; width: 18%; height: 19%; }
-.spot-panel { left: 37%; top: 30%; width: 16.5%; height: 22%; }
-.spot-neon { left: 24.5%; top: 12%; width: 22.5%; height: 14%; }
-.spot-till { left: 54.3%; top: 48.1%; width: 14.4%; height: 10.2%; }
-.spot-barista { left: 69.1%; top: 39.2%; width: 19.9%; height: 23.4%; }
-.spot-guide { left: 72.7%; top: 58.2%; width: 11.8%; height: 7.2%; }
-.spot-dolphin { left: 11.5%; top: 55.3%; width: 34.0%; height: 23.6%; }
-.spot-turn { left: 4.0%; top: 61.0%; width: 11.8%; height: 11.8%; }
-.spot-den { left: 13.1%; top: 44.5%; width: 31.7%; height: 27.0%; }
-.spot-quiz { left: 60.6%; top: 46.3%; width: 21.5%; height: 26.2%; }
-.spot-dog { left: 52.6%; top: 70.9%; width: 17.0%; height: 14.8%; }
-.stage[data-dog='dorme'] .spot-dog { left: 5.0%; top: 68.0%; width: 69.2%; height: 23.5%; }
-.spot-spark { left: 33.2%; top: 72.4%; width: 15.4%; height: 13.3%; }
-.spot-back { left: 78.2%; top: 67.0%; width: 12.2%; height: 14.7%; }
-
-.stage[data-dog='fuori'] .outlines [data-for='dog'], .stage[data-dog='dorme'] .outlines [data-for='dog']:not(.nap), .stage:not([data-dog='dorme']) .outlines .nap { display: none; }
-.outlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.outlines path {
-  fill: rgb(255 214 130 / 0.1);
-  stroke: #ffe3a1;
-  stroke-width: 4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke-dasharray: 18 12;
-  filter: drop-shadow(0 0 7px #ffb347);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.stage.hints .outlines path { opacity: 1; animation: march 1.2s linear infinite, swell 1.8s ease-in-out infinite; }
-.stage.hints .outlines path:nth-child(2) { animation-delay: 0s, 0.15s; }
-.stage.hints .outlines path:nth-child(3) { animation-delay: 0s, 0.3s; }
-.stage.hints .outlines path:nth-child(4) { animation-delay: 0s, 0.45s; }
-.stage.hints .outlines path:nth-child(5) { animation-delay: 0s, 0.6s; }
-.stage.hints .outlines path:nth-child(6) { animation-delay: 0s, 0.75s; }
-.stage.hints .outlines path:nth-child(7) { animation-delay: 0s, 0.9s; }
-.stage.hints .outlines path:nth-child(8) { animation-delay: 0s, 1.05s; }
-.stage.hints .outlines path:nth-child(9) { animation-delay: 0s, 1.2s; }
-@keyframes march { to { stroke-dashoffset: -60; } }
-@keyframes swell { 50% { opacity: 0.45; stroke-width: 7; } }
-.photo:has(.spot-books:is(:hover, :focus-visible)) [data-for='sources'],
-.photo:has(.spot-board:is(:hover, :focus-visible)) [data-for='history'],
-.photo:has(.spot-panel:is(:hover, :focus-visible)) [data-for='you'],
-.photo:has(.spot-neon:is(:hover, :focus-visible)) [data-for='hive'],
-.photo:has(.spot-till:is(:hover, :focus-visible)) [data-for='till'],
-.photo:has(.spot-barista:is(:hover, :focus-visible)) [data-for='talk'],
-.photo:has(.spot-dolphin:is(:hover, :focus-visible)) [data-for='curio'],
-.photo:has(.spot-guide:is(:hover, :focus-visible)) [data-for='guide'],
-.photo:has(.spot-den:is(:hover, :focus-visible)) [data-for='den'],
-.photo:has(.spot-quiz:is(:hover, :focus-visible)) [data-for='quiz'],
-.photo:has(.spot-spark:is(:hover, :focus-visible)) [data-for='spark'],
-.photo:has(.spot-dog:is(:hover, :focus-visible)) [data-for='dog'],
-.photo:has(:is(.spot-turn, .spot-back):is(:hover, :focus-visible)) [data-for='turn'] { opacity: 1; }
+.stage.turning .tocchi { visibility: hidden; }
+.ly[data-tocco] { --luce: 1.42; transition: filter 0.3s ease; }
+.ly[data-tocco].posa { transition: opacity 0.14s ease 0.12s, filter 0.3s ease; }
+.ly.acceso { filter: brightness(var(--luce)) saturate(1.12) drop-shadow(0 0 9px rgb(255 214 130 / 0.75)); }
+/* i mobili sono fatti di più facce accostate: l'alone si vedrebbe fra una e l'altra */
+:is(.s-libreria, .s-pannello, .s-b-leggio, .luce).acceso { filter: brightness(var(--luce)) saturate(1.12); }
+/* il legno e il metallo scuri hanno bisogno di più luce per farsi notare */
+:is(.s-libreria, .s-b-leggio, .s-b-losco) { --luce: 1.8 !important; }
+.luce { opacity: 0; }
+.ly.luce[data-tocco] { transition: opacity 0.3s ease; }
+.luce.acceso { opacity: 1; }
+/* Fermi da un po': le cose che si toccano si accendono una dopo l'altra, come un respiro. */
+.stage.hints .ly[data-tocco]:not(.luce) { animation: luce 1.5s ease-in-out var(--dopo, 0s) 1 both; }
+.stage.hints .luce { animation: luce-muro 1.5s ease-in-out var(--dopo, 0s) 1 both; }
+.stage.hints .posa[data-tocco] { transition: opacity 0.14s ease 0.12s; }
+@keyframes luce { 0%, 100% { filter: brightness(1); } 45% { filter: brightness(var(--luce)) saturate(1.12); } }
+@keyframes luce-muro { 0%, 100% { opacity: 0; filter: brightness(1); } 45% { opacity: 1; filter: brightness(1.45) saturate(1.12); } }
+.stage.hints :is([data-tocco='board'], [data-tocco='quiz']) { --dopo: 0.25s; }
+.stage.hints :is([data-tocco='neon'], [data-tocco='spark']) { --dopo: 0.5s; }
+.stage.hints :is([data-tocco='panel'], [data-tocco='dog']) { --dopo: 0.75s; }
+.stage.hints :is([data-tocco='barista'], [data-tocco='back']) { --dopo: 1s; }
+.stage.hints [data-tocco='till'] { --dopo: 1.25s; }
+.stage.hints [data-tocco='guide'] { --dopo: 1.5s; }
+.stage.hints [data-tocco='dolphin'] { --dopo: 1.75s; }
+.stage.hints [data-tocco='turn'] { --dopo: 2s; }
 
 /* la curiosità del delfino esce come un fumetto */
 .curio {
@@ -282,13 +262,13 @@ button { cursor: pointer; }
 /* zoom sull'oggetto mentre la sua scheda è aperta */
 .photo { transition: transform 0.55s cubic-bezier(0.3, 1.1, 0.3, 1); }
 .stage.turning .photo { transition: none; }
-.stage[data-zoom='books'] .side-a { transform: scale(2); transform-origin: 6% 44%; }
-.stage[data-zoom='board'] .side-a { transform: scale(2.4); transform-origin: 25% 37%; }
-.stage[data-zoom='panel'] .side-a { transform: scale(2.4); transform-origin: 45% 41%; }
-.stage[data-zoom='neon'] .side-a { transform: scale(2.4); transform-origin: 36% 19%; }
-.stage[data-zoom='guide'] .side-a { transform: translateY(-46%) scale(2.6); transform-origin: 78% 62%; } /* la scheda copre la metà bassa: il libro sale sopra */
-.stage[data-zoom='till'] .side-a { transform: scale(2.6); transform-origin: 61% 53%; }
-.stage[data-zoom] :is(.spot, .outlines, .curio) { display: none; }
+.stage[data-zoom='books'] .photo { transform: scale(2); transform-origin: 6% 44%; }
+.stage[data-zoom='board'] .photo { transform: scale(2.4); transform-origin: 25% 37%; }
+.stage[data-zoom='panel'] .photo { transform: scale(2.4); transform-origin: 45% 41%; }
+.stage[data-zoom='neon'] .photo { transform: scale(2.4); transform-origin: 36% 19%; }
+.stage[data-zoom='guide'] .photo { transform: translateY(-46%) scale(2.6); transform-origin: 78% 62%; } /* la scheda copre la metà bassa: il libro sale sopra */
+.stage[data-zoom='till'] .photo { transform: scale(2.6); transform-origin: 61% 53%; }
+.stage[data-zoom] .tocchi { display: none; }
 
 /* ---- le monete: in alto a destra, sempre in vista ---- */
 .hud {

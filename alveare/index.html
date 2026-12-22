@@ -18,7 +18,7 @@
 <body>
   <div class="app">
     <!-- Tutta l'interfaccia è il bar: gli oggetti si illuminano e si toccano.
-         La stanza è fatta a livelli (2.5D) e gira su sé stessa: davanti il banco, dietro i tavoli. -->
+         La stazione gira a 360 gradi sotto il dito: il banco, la pista, i tavoli, la terrazza. -->
     <div id="face" class="stage" data-state="sleep" data-side="a">
       <div class="sky" aria-hidden="true">
         <img class="sky-planet" src="assets/sprite/pianeta.webp" alt="">
@@ -27,83 +27,38 @@
         <div class="swim"><div class="swim-dir"><img class="swim-ball" src="assets/pallina.svg" alt=""><span class="swim-dog"><img src="assets/sprite/cane-nuota1.webp" alt=""><img src="assets/sprite/cane-nuota2.webp" alt=""></span></div></div>
       </div>
       <div class="scene">
-        <div class="photo side-a">
-          <div class="art" role="img" aria-label="Il Bar 3000, uno shuttlegrill nello spazio: il barista alieno dietro il banco, un delfino con la visiera nella sua ampolla">
-            <div class="ly s-insegna"><img src="assets/sprite/insegna.webp" alt=""></div>
-            <div class="ly s-stanza"><img src="assets/sprite/stanza.webp" alt=""></div>
-            <div class="ly s-banco"><img src="assets/sprite/banco.webp" alt=""></div>
-            <div class="ly s-barista-idle posa" data-pose="idle"><img src="assets/sprite/barista-idle.webp" alt=""></div>
-            <div class="ly s-barista-listen posa" data-pose="listen"><img src="assets/sprite/barista-listen.webp" alt=""></div>
-            <div class="ly s-barista-think posa" data-pose="think"><img src="assets/sprite/barista-think.webp" alt=""></div>
-            <div class="ly s-barista-happy posa" data-pose="happy"><img src="assets/sprite/barista-happy.webp" alt=""></div>
-            <div class="ly s-barista-unsure posa" data-pose="unsure"><img src="assets/sprite/barista-unsure.webp" alt=""></div>
-            <div class="ly s-barista-care posa" data-pose="care"><img src="assets/sprite/barista-care.webp" alt=""></div>
-            <div class="ly s-cassa"><img src="assets/sprite/cassa.webp" alt=""></div>
-            <div class="ly s-tazza"><img src="assets/sprite/tazza.webp" alt=""></div>
-            <div class="ly s-mancia"><img src="assets/sprite/mancia.webp" alt=""></div>
-            <div class="ly s-guida"><img src="assets/sprite/guida.webp" alt=""></div>
-            <div class="ly s-a-freccia"><img src="assets/sprite/a-freccia.webp" alt=""></div>
-            <div class="ly s-tappeto"><img src="assets/sprite/tappeto.webp" alt=""><img class="pancia" src="assets/sprite/tappeto.webp" alt=""><span class="zzz"><i></i><i></i><i></i></span></div>
-            <div class="ly s-ampolla"><img src="assets/sprite/ampolla.webp" alt=""><span class="visore"></span></div>
-            <div class="ly s-tavolino"><img src="assets/sprite/tavolino.webp" alt=""></div>
-            <div class="ly s-gatto"><img src="assets/sprite/gatto.webp" alt=""></div>
-            <div class="ly s-lampada1"><img src="assets/sprite/lampada1.webp" alt=""></div>
-            <div class="ly s-lampada2"><img src="assets/sprite/lampada2.webp" alt=""></div>
-            <span class="glow"></span>
+        <div class="photo">
+          <!-- I pezzi della stazione li mette giro.js, dalla pianta in mondo.js -->
+          <div class="art" role="img" aria-label="Il Bar 3000" data-nomi='{"a":"Il Bar 3000, uno shuttlegrill nello spazio: il barista alieno dietro il banco, un delfino con la visiera nella sua ampolla","d":"La pista fuori dal bar: una navetta bianca in sosta vicino alla pompa del carburante","b":"Il retro del Bar 3000: il tavolo della bisca, il robot della linea del tempo, il globo delle idee, la scritta Niente panico","c":"La terrazza: un telescopio puntato sulle stelle, un tavolino col tè, una balena dipinta sul muro"}'></div>
+          <!-- Le zone da toccare hanno la sagoma esatta degli oggetti (scena.css): niente contorni disegnati, si accende l'oggetto. -->
+          <div class="tocchi" data-lato="a">
+            <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
+            <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
+            <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"></button>
+            <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"></button>
+            <button class="spot spot-till" type="button" data-act="till" aria-label="Cassa: le tue monete"></button>
+            <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"></button>
+            <button class="spot spot-guide" type="button" data-act="guide" aria-label="La Guida: come funziona il bar"></button>
+            <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità all’Agente Sonar, il delfino"></button>
+            <button class="spot spot-turn" type="button" data-act="turn" aria-label="Gira la stazione: vai ai tavoli"></button>
+            <div id="curio" class="curio" role="status" hidden>
+              <p id="curio-when" class="curio-when"></p>
+              <p id="curio-text" class="curio-text"></p>
+            </div>
           </div>
-          <svg class="outlines" viewBox="0 0 768 1376" aria-hidden="true">
-            <path data-for="sources" d="M3 392 L118 346 L138 382 L132 800 L92 842 L86 690 L3 660 Z"/>
-            <path data-for="history" d="M124 438 L264 366 L268 566 L127 648 Z"/>
-            <path data-for="you" d="M284 462 L398 408 L408 650 L332 724 L284 698 Z"/>
-            <path data-for="hive" d="M188 242 L356 164 L360 276 L194 358 Z"/>
-            <path data-for="till" d="M417 772 L417 702 L420 693 L424 691 L449 676 L470 663 L472 662 L478 665 L487 669 L488 670 L528 751 L528 762 L527 765 L526 769 L479 799 L473 803 L469 803 L419 773 Z"/>
-            <path data-for="talk" d="M678 562 L683 792 L683 801 L682 804 L680 807 L678 811 L676 814 L650 842 L621 861 L617 860 L539 806 L531 798 L531 782 L538 739 L578 596 L586 576 L593 559 L594 556 L596 553 L601 548 L619 539 L627 539 L630 540 L663 552 L672 555 L677 559 Z"/>
-            <path data-for="curio" d="M89 979 L91 919 L98 893 L120 838 L125 831 L200 766 L207 764 L228 762 L234 763 L271 778 L315 832 L319 839 L342 898 L348 920 L349 938 L349 960 L345 981 L341 992 L333 1010 L296 1066 L290 1070 L264 1080 L254 1082 L228 1086 L211 1086 L199 1085 L188 1083 L163 1077 L147 1069 L111 1016 Z"/>
-            <path data-for="guide" d="M619 901 L602 900 L598 898 L582 891 L569 885 L565 883 L564 880 L563 870 L562 830 L562 819 L565 815 L567 814 L570 813 L598 803 L604 801 L608 801 L641 812 L645 817 L645 820 L644 875 L641 880 Z"/>
-            <path data-for="turn" d="M114 845 L114 885 L93 998 L86 1002 L68 1002 L64 1001 L62 1000 L61 999 L59 996 L39 887 L38 880 L38 847 L39 843 L46 840 L70 839 L96 839 L109 839 L112 839 L113 841 Z"/>
-          </svg>
-          <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
-          <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
-          <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"></button>
-          <button class="spot spot-neon" type="button" data-act="hive" aria-label="Alveare"></button>
-          <button class="spot spot-till" type="button" data-act="till" aria-label="Cassa: le tue monete"></button>
-          <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"></button>
-          <button class="spot spot-guide" type="button" data-act="guide" aria-label="La Guida: come funziona il bar"></button>
-          <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità all’Agente Sonar, il delfino"></button>
-          <button class="spot spot-turn" type="button" data-act="turn" aria-label="Gira la stanza: vai ai tavoli"></button>
-          <div id="curio" class="curio" role="status" hidden>
-            <p id="curio-when" class="curio-when"></p>
-            <p id="curio-text" class="curio-text"></p>
+          <div class="tocchi" data-lato="d" hidden>
+            <button class="spot spot-hatch" type="button" data-act="turn-b" aria-label="Il portello: entra dai tavoli"></button>
           </div>
-        </div>
-        <div class="photo side-b" hidden>
-          <div class="art" role="img" aria-label="Il retro del Bar 3000: il tavolo della bisca, il robot della linea del tempo, il globo delle idee, la scritta Niente panico">
-            <div class="ly s-b-stanza"><img src="assets/sprite/b-stanza.webp" alt=""></div>
-            <div class="ly s-b-losco"><img src="assets/sprite/b-losco.webp" alt=""></div>
-            <div class="ly s-b-tavolo"><img src="assets/sprite/b-tavolo.webp" alt=""></div>
-            <div class="ly s-b-sgabello1"><img src="assets/sprite/b-sgabello1.webp" alt=""></div>
-            <div class="ly s-b-robot"><img src="assets/sprite/b-robot.webp" alt=""></div>
-            <div class="ly s-b-leggio"><img src="assets/sprite/b-leggio.webp" alt=""></div>
-            <div class="ly s-b-sgabello2"><img src="assets/sprite/b-sgabello2.webp" alt=""></div>
-            <div class="ly s-b-freccia"><img src="assets/sprite/b-freccia.webp" alt=""></div>
-            <div class="ly s-b-globo"><img src="assets/sprite/b-globo.webp" alt=""></div>
-            <div class="ly s-b-cane"><img src="assets/sprite/b-cane.webp" alt=""></div>
-            <div class="ly s-b-cane-dorme"><img src="assets/sprite/b-cane-dorme.webp" alt=""><span class="zzz"><i></i><i></i><i></i></span></div>
-            <div class="ly s-b-lampada"><img src="assets/sprite/b-lampada.webp" alt=""></div>
+          <div class="tocchi" data-lato="b" hidden>
+            <button class="spot spot-den" type="button" data-act="den" aria-label="La bisca di Zio Tris: riconosci le opere"></button>
+            <button class="spot spot-quiz" type="button" data-act="quiz" aria-label="La linea del tempo del Prof. Latta: metti in ordine le opere"></button>
+            <button class="spot spot-spark" type="button" data-act="spark" aria-label="Il globo delle idee: un metodo per trovarne una"></button>
+            <button class="spot spot-dog" type="button" data-act="dog" aria-label="Lancia la pallina a Briciola, il cane"></button>
+            <button class="spot spot-back" type="button" data-act="turn" aria-label="Gira la stazione: torna al banco"></button>
           </div>
-          <svg class="outlines" viewBox="0 0 768 1376" aria-hidden="true">
-            <path data-for="den" d="M266 652 L340 858 L343 888 L341 899 L333 915 L261 973 L251 980 L239 983 L211 984 L184 976 L175 970 L112 917 L105 908 L100 890 L102 860 L172 655 L186 633 L192 626 L203 618 L211 615 L220 613 L231 616 L244 622 L250 629 L260 641 Z"/>
-            <path data-for="quiz" d="M465 955 L465 863 L468 796 L476 696 L478 693 L495 671 L532 640 L535 638 L539 638 L541 638 L630 688 L630 689 L612 949 L611 956 L600 964 L585 973 L551 993 L542 998 L540 998 L536 997 L471 961 L468 958 Z"/>
-            <path data-for="spark" d="M300 1177 L291 1171 L263 1124 L259 1116 L256 1105 L255 1098 L255 1091 L256 1087 L275 1025 L278 1018 L280 1014 L283 1010 L287 1007 L289 1005 L292 1003 L298 999 L303 998 L306 997 L309 997 L316 997 L325 998 L333 1000 L339 1004 L344 1008 L347 1012 L350 1016 L352 1019 L355 1027 L356 1030 L372 1089 L373 1092 L373 1107 L371 1114 L370 1118 L367 1122 L338 1172 L335 1175 L333 1176 L324 1178 L320 1179 L317 1180 L313 1180 L308 1179 Z"/>
-            <path class="nap" data-for="dog" d="M47 1064 L38 1057 L41 1050 L252 937 L255 936 L262 938 L563 1117 L570 1129 L568 1132 L372 1259 L370 1259 L367 1259 L361 1258 Z"/>
-            <path data-for="dog" d="M443 975 L494 985 L496 989 L532 1113 L533 1117 L534 1120 L534 1142 L534 1162 L531 1166 L527 1169 L524 1170 L508 1175 L498 1177 L494 1177 L485 1178 L471 1178 L464 1178 L449 1176 L440 1175 L429 1171 L425 1170 L421 1168 L418 1165 L407 1150 L405 1147 L404 1141 L404 1141 L421 1035 L438 982 L439 980 L441 977 Z"/>
-            <path data-for="turn" d="M694 929 L694 951 L694 977 L693 984 L668 1115 L666 1118 L661 1122 L659 1122 L651 1124 L643 1124 L640 1124 L632 1121 L630 1120 L627 1117 L601 982 L601 927 L605 923 L612 922 L655 921 L689 921 L691 922 L691 922 L693 925 Z"/>
-          </svg>
-          <button class="spot spot-den" type="button" data-act="den" aria-label="La bisca di Zio Tris: riconosci le opere"></button>
-          <button class="spot spot-quiz" type="button" data-act="quiz" aria-label="La linea del tempo del Prof. Latta: metti in ordine le opere"></button>
-          <button class="spot spot-spark" type="button" data-act="spark" aria-label="Il globo delle idee: un metodo per trovarne una"></button>
-          <button class="spot spot-dog" type="button" data-act="dog" aria-label="Lancia la pallina a Briciola, il cane"></button>
-          <button class="spot spot-back" type="button" data-act="turn" aria-label="Gira la stanza: torna al banco"></button>
+          <div class="tocchi" data-lato="c" hidden>
+            <button class="spot spot-door" type="button" data-act="turn-a" aria-label="La porta: entra al banco"></button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,5 +1,7 @@
 // Prove delle parti che non hanno bisogno del browser: ricerca, stile, catena.
 //   node --test test/unit.mjs
+import { MONDO } from '../mondo.js';
+import { posa, proietta, ordine, latoDi, fermata, manca } from '../giro.js';
 import { prossimo, FUORI } from '../cane.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -297,8 +299,8 @@ test('offline: la lista dei file da tenere in memoria combacia con quelli che ci
   const usati = [...html.matchAll(/src="(assets\/[^"]+)"/g)].map((m) => m[1]);
   const tutti = new Set([...lista('CORE'), ...lista('SPRITE').map((n) => `assets/sprite/${n}.webp`), ...lista('BISCA').map((n) => `assets/bisca/${n}`)]);
   for (const f of usati) assert.ok(tutti.has(f), `${f} è nella pagina ma non nella memoria offline`);
-  const css = fs.readFileSync(new URL('../scena.css', import.meta.url), 'utf8');
-  for (const m of html.matchAll(/class="ly (s-[a-z0-9-]+)/g)) assert.ok(css.includes(`.${m[1]} {`), `${m[1]} non ha posizione in scena.css`);
+  const nelMondo = new Set(MONDO.pezzi.flatMap((p) => [].concat(p.f)));
+  for (const f of nelMondo) assert.ok(tutti.has(`assets/sprite/${f}.webp`), `${f} è nella stazione ma non nella memoria offline`);
 });
 
 test('Briciola: esce, torna, e dopo due uscite dorme', () => {
@@ -310,39 +312,77 @@ test('Briciola: esce, torna, e dopo due uscite dorme', () => {
   assert.ok(css.includes(`giro ${FUORI / 1000}s`), 'la nuotata nel CSS e in cane.js durano uguale');
 });
 
-test('composizione: isole, profondità e margini del telefono (arte/COMPOSIZIONE.md)', () => {
-  const leggi = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const L = {};
-  for (const m of leggi('scena.css').matchAll(/\.s-([a-z0-9-]+) \{ left: ([\d.-]+)%; top: ([\d.-]+)%; width: ([\d.]+)%; --z: ([\d.]+)/g)) {
-    const b = fs.readFileSync(new URL(`../assets/sprite/${m[1]}.webp`, import.meta.url));
-    const [w, h] = misuraWebp(b);
-    const [x, y, l] = [m[2], m[3], m[4]].map((v) => v / 100);
-    L[m[1]] = { x: x * 768, y: y * 1376, w: l * 768, h: (l * 768 * h) / w, z: Number(m[5]) };
+const pezzo = (n) => MONDO.pezzi.find((p) => p.n === n);
+
+test('la stazione: con la stanza ferma ogni disegno è esattamente com’è stato dipinto', () => {
+  for (const p of MONDO.pezzi) {
+    if (p.retro) continue;
+    const [a, b, c, d, x, y] = posa(MONDO, p, 0);
+    assert.ok(Math.abs(a - 1) + Math.abs(b) + Math.abs(c) + Math.abs(d - 1) < 1e-9, `${p.n} è deformato`);
+    const [px, py] = MONDO.perno[p.s];
+    // gli arrotondamenti della pianta non devono spostare niente che si veda
+    assert.ok(Math.hypot(x + px - p.k[0], y + py - p.k[1]) < 1.5, `${p.n} è spostato`);
   }
-  // sul tappeto: il punto d'appoggio cade dentro il tappeto e la profondità è quasi la stessa
-  const t = L.tappeto;
-  for (const n of ['ampolla', 'tavolino', 'gatto']) {
-    const o = L[n]; const cx = o.x + o.w / 2; const cy = o.y + o.h - 10;
-    assert.ok(cx > t.x && cx < t.x + t.w && cy > t.y && cy < t.y + t.h, `${n} è fuori dal tappeto`);
-    assert.ok(Math.abs(o.z - t.z) <= 0.03, `${n} scivolerebbe sul tappeto`);
-  }
-  // un oggetto davanti non copre troppo un personaggio (rettangoli: stima per eccesso, quindi il limite è più largo del decimo scritto nelle regole)
-  const copre = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)) / (b.w * b.h);
-  for (const [a, b] of [['tavolino', 'ampolla'], ['gatto', 'ampolla'], ['b-globo', 'b-cane'], ['b-cane', 'b-freccia'], ['b-globo', 'b-losco'], ['b-cane', 'b-robot']]) assert.ok(copre(L[a], L[b]) < 0.2, `${a} copre ${b}`);
-  // quello che si tocca: dentro i margini e grande almeno 44 punti su un telefono da 390
-  const css = leggi('styles.css');
-  let n = 0;
-  for (const m of css.matchAll(/\n(?:\.stage\[data-dog='dorme'\] )?\.spot-([a-z]+) \{ left: ([\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; \}/g)) {
-    const [l, , w, h] = m.slice(2).map(Number); n++;
-    assert.ok(w * 3.9 >= 44 && h * 6.98 >= 44, `${m[1]} è troppo piccolo per un dito`);
-    if (['dolphin', 'dog', 'spark', 'turn', 'back', 'guide', 'till'].includes(m[1])) assert.ok(l >= 3.6 && l + w <= 96.4, `${m[1]} tocca il bordo`);
-  }
-  assert.ok(n >= 11, `zone trovate: ${n}`);
 });
 
-function misuraWebp(b) {
-  const tipo = b.toString('ascii', 12, 16);
-  if (tipo === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
-  if (tipo === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
-  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
-}
+test('la stazione: dopo un giro intero si torna al punto di partenza, e le quattro stanze combaciano', () => {
+  const vicini = (a, b, che) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6, che);
+  for (const p of MONDO.pezzi) vicini(proietta(MONDO, p.s, p.p, 0), proietta(MONDO, p.s, p.p, 360), p.n);
+  // la testata di un muro è la stessa vista dalle due stanze che divide
+  const t = MONDO.muro;
+  for (let g = 0; g < 360; g += 15) vicini(proietta(MONDO, 'a', [500, -t, 0], g), proietta(MONDO, 'd', [0, 500, 0], g - 90), `muro a ${g}`);
+  assert.deepEqual([0, 90, 180, 270, 360, -90].map(latoDi), ['a', 'd', 'b', 'c', 'a', 'c']);
+});
+
+test('la stazione: in ogni quarto di giro chi sta davanti copre chi sta dietro', () => {
+  const n = (q, a, b) => { const z = ordine(MONDO, q); return z[MONDO.pezzi.indexOf(pezzo(a))] < z[MONDO.pezzi.indexOf(pezzo(b))]; };
+  for (let q = 0; q < 4; q++) assert.deepEqual([...ordine(MONDO, q)].sort((a, b) => a - b), MONDO.pezzi.map((_, i) => i + 1));
+  assert.ok(n(0, 'scaffale-y', 'barista-idle') && n(0, 'barista-idle', 'bancone-y') && n(0, 'bancone-y', 'sgabello2'), 'scaffale, barista, banco, sgabello');
+  assert.ok(n(0, 'tappeto', 'ampolla') && n(0, 'ampolla', 'gatto') && n(0, 'bancone-z', 'cassa'));
+  assert.ok(n(2, 'b-losco', 'b-tavolo') && n(2, 'b-robot', 'b-leggio-y') && n(1, 'd-muro-dx', 'nave') && n(3, 'c-pavimento', 'telescopio'));
+});
+
+test('niente passa attraverso qualcos’altro: gli ingombri in pianta non si toccano', () => {
+  const solidi = MONDO.pezzi.filter((p) => (p.t === 'f' && !/barista-(?!idle)|lampada|cane-dorme|tubi/.test(p.n)) || /^(libreria|pannello|scaffale|bancone|distributore|b-leggio)-y$/.test(p.n));
+  for (const a of solidi) for (const b of solidi) {
+    if (a.n >= b.n || a.s !== b.s) continue;
+    const s = [0, 2, 4].map((i) => Math.min(a.b[i + 1], b.b[i + 1]) - Math.max(a.b[i], b.b[i]));
+    assert.ok(Math.min(...s) < 26, `${a.n} entra in ${b.n} (${s.map(Math.round)})`);
+  }
+  for (const p of MONDO.pezzi.filter((q) => q.t === 'f')) assert.ok(p.p[0] > 0 && p.p[1] > 0, `${p.n} è dentro un muro`);
+});
+
+test('composizione: sul tappeto ci stanno ampolla, tavolino e gatto (arte/COMPOSIZIONE.md)', () => {
+  const [x0, x1, y0, y1] = pezzo('tappeto').b;
+  for (const n of ['ampolla', 'tavolino', 'gatto']) {
+    const [x, y] = pezzo(n).p;
+    assert.ok(x > x0 && x < x1 && y > y0 && y < y1, `${n} è fuori dal tappeto`);
+  }
+});
+
+test('le zone da toccare seguono la sagoma, bastano per un dito e non ci sono contorni tratteggiati', () => {
+  const leggi = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const html = leggi('index.html');
+  const zone = [...leggi('scena.css').matchAll(/\.spot-([a-z]+) \{ left: ([\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; clip-path: polygon\(([^)]*)\)/g)];
+  assert.equal(zone.length, 17);
+  for (const [, nome, l, , w, h, punti] of zone) {
+    // su un telefono da 390 la scena è larga 421 punti e alta 754
+    assert.ok(w * 4.21 >= 44 && h * 7.54 >= 44, `${nome} è troppo piccolo per un dito`);
+    assert.ok(punti.split(',').length >= 10, `${nome} non è una sagoma`);
+    if (['dolphin', 'dog', 'spark', 'turn', 'back', 'guide', 'till'].includes(nome)) assert.ok(Number(l) >= 3.6 && Number(l) + Number(w) <= 96.4, `${nome} tocca il bordo`);
+    assert.ok(html.includes(`spot-${nome}"`), `${nome} non è nella pagina`);
+    assert.ok(MONDO.pezzi.some((p) => p.tocco === nome), `${nome} non accende niente`);
+  }
+  assert.ok(!/dasharray|outlines/.test(leggi('styles.css') + html));
+});
+
+test('il gesto: lasciando il dito ci si ferma sempre su una vista intera', () => {
+  assert.equal(fermata(0, 8, 0), 0); // appena mosso: torna
+  assert.equal(fermata(0, 30, 0.1), 90); // deciso: va avanti
+  assert.equal(fermata(0, -30, -0.1), -90);
+  assert.equal(fermata(90, 230, 0), 270);
+  assert.equal(fermata(0, 50, 9), 90); // un colpo velocissimo non fa saltare stanze
+  for (let i = -400; i < 400; i += 7) assert.equal(Math.abs(fermata(0, i, 0) % 90), 0);
+  assert.equal(manca(270, 0), 90);
+  assert.equal(manca(0, 270), -90);
+});
