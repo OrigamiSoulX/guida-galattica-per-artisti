@@ -20,13 +20,22 @@ nell'alveare**, e dice sempre da dove l'ha saputo. Prototipo, non ancora per ute
 - **Il bar è l'interfaccia:** un bar di alieni, senza pulsanti né scritte. Se resti fermo si illuminano, una dopo l'altra, le cose che si possono toccare; la zona da toccare ha la sagoma esatta di ciascuna, senza contorni disegnati: libreria (archivio), bacheca (cronologia), pannello dei comandi (impostazioni), insegna al neon (alveare), registratore di cassa (monete e archivio da scaricare), il barista (ci si siede al banco) e il delfino con la visiera (curiosità sull'arte, scritte e controllate a mano in `curios.js`).
 - **Girando, ognuno si volta.** Dal banco vedi il barista in faccia e Zio Tris di schiena; dai tavoli il contrario. Di lato li vedi di profilo.
 - **La sala gira a 360 gradi.** Il bar è una sala sola: il **banco** da una parte, i **tavoli** di fronte. Si trascina col dito e l'altra parte viene fuori girando; i muri dalla parte di chi guarda si tolgono, con quello che hanno appeso, così si vede sempre dentro. Lasciando il dito ci si ferma su una di quattro viste: dal banco, dai tavoli e le due di lato, dove si vede tutto insieme e tutto si tocca. Girano la sala anche le frecce al neon e le frecce della tastiera. «Ferma le animazioni» fa cambiare vista di colpo, senza movimento.
-- **La bisca di Zio Tris.** Flash card di 51 opere famose (immagini in pubblico dominio, dati controllati su Wikidata): guardi l'opera e dici chi l'ha fatta o come si chiama, a volte movimento, museo o secolo. La carta si gira e ti dice titolo, autore, anno, movimento, museo e cosa guardare. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Non si gioca a soldi.
+- **Gli attrezzi di tutti i giorni** (restano tutti sul dispositivo):
+  - *Il tempo di un caffè* (`esercizi.js`): cinque, dieci o venti minuti e un esercizio di studio a tempo, tra sedici esercizi classici da laboratorio scritti a mano. Il barista non ne inventa. Alla fine si può mettere nel diario.
+  - *Il diario* (`diario.js`): una foto, una nota e tre domande al giorno (cosa hai fatto, cosa ti ha sorpreso, cosa cambi). Niente serie da non rompere. Si scarica come pagina da stampare.
+  - *Il tabellone delle partenze* (`bandi.js`): le scadenze dei tuoi bandi, cosa c'è da preparare, e un semaforo che somma i fattori di rischio che segni tu leggendo il bando. Non è un verdetto. Le scadenze si scaricano come calendario (`.ics`).
+  - *Il distributore* (`negozio.js`): dove le monete servono a qualcosa. Un biscotto per Briciola, una cartolina per l'album, un minuto di respiro guidato. Niente di quello che vende dà un vantaggio.
+- **La stanza del crit** (`crit.js`, sul nodo): porti un lavoro in corso con una domanda precisa, gli altri rispondono in tre passi (vedo, mi chiedo, e se). Niente voti né conteggi in vista; il barista non giudica i lavori. Lavori e risposte sono firmati, si ritirano, e il nodo li butta dopo un mese.
+- **Inviti a uso singolo.** Chi è dentro chiede al nodo un link che vale una volta e scade dopo due giorni: chi lo apre entra senza conoscere il codice del gruppo.
+- **Dalla Guida si arriva a tutto.** Ogni voce della Guida apre la cosa che spiega. Per ora è l'unica strada verso i cinque attrezzi nuovi, che nella sala non hanno ancora il loro oggetto.
+- **Musica e suoni** (`suono.js`). Nessun file audio: i suoni li costruisce il dispositivo. Lo sfondo rifà i fischi e i cori delle onde radio dello spazio rese udibili dalla NASA; il ritmo lo tengono rumori del bar (bicchieri, carte, monete, bolle), sull'idea della Infinite Drum Machine di Google. Parte al primo tocco e si spegne dalle impostazioni.
+- **La bisca di Zio Tris.** Flash card di 51 opere famose (immagini in pubblico dominio, dati controllati su Wikidata): guardi l'opera e dici chi l'ha fatta o come si chiama, a volte movimento, museo o secolo. Il tavolo si gioca con le dita: la carta sta stesa di sbieco sul tavolo, un tocco e la prendi in mano, con due dita la ingrandisci; quando rispondi, il braccio di Zio Tris esce dall'ombra e la gira, e ti dice titolo, autore, anno, movimento, museo e cosa guardare. Strisciandola la passi via, oppure tocchi il mazzo. Le carte sbagliate tornano presto, quelle che sai sempre più di rado. Non si gioca a soldi.
 - **La linea del tempo del Prof. Latta.** Cinque opere da mettere in fila, dalla più antica alla più recente, e si conferma col pulsante rosso del robot (`tempo.js`). Allena a riconoscere un'epoca a occhio. Le opere di una mano distano sempre almeno 12 anni, così un «circa» non rende falsa la risposta. Dopo, ogni opera si tocca e il robot la spiega.
 - **Briciola, il cane.** Sta vicino ai tavoli: toccalo e gli lanci la pallina. Esce a nuotare nello spazio dietro la stazione, torna, e quando è stanco dorme (`cane.js`). Con le animazioni ferme resta nella stanza.
 - **La Guida.** Il libro elettronico sul banco («Niente panico») spiega a cosa serve ogni oggetto del bar (`guida.js`).
 - **Citazioni.** La scenografia omaggia la *Guida galattica per autostoppisti*: il 42 in bacheca, la balena e il vaso di petunie fuori dall'oblò, i topi bianchi, gli asciugamani, l'avviso per la strada che passa attraverso il pianeta, la Terra «cancellata» sul tabellone. Sono disegni originali.
 - **Il globo delle idee.** Il barista dichiara che **non è creativo** (rimescola quello che conosce) e non consegna idee: sceglie un metodo (binomio fantastico, vincolo, SCAMPER, rovesciamento, sei cappelli…), fa le domande una alla volta e alla fine ti restituisce le tue parole. Non passa dal modello e funziona offline. Parte anche scrivendo «mi serve un'idea».
-- **Monete.** Si guadagnano facendo cose: una ogni quarto d'ora al bar, domande, curiosità, opere riconosciute, opere messe al posto giusto nel tempo, un metodo creativo finito, una conoscenza caricata o condivisa, e ogni volta che **qualcuno attinge da una tua fonte condivisa**. Ci sono tetti al giorno e le stesse cose non pagano due volte (`monete.js`). Non si comprano, non valgono soldi, restano sul dispositivo. Per ora non comprano niente.
+- **Monete.** Si guadagnano facendo cose: una ogni quarto d'ora al bar, domande, curiosità, opere riconosciute, opere messe al posto giusto nel tempo, un metodo creativo finito, una conoscenza caricata o condivisa, e ogni volta che **qualcuno attinge da una tua fonte condivisa**. Ci sono tetti al giorno e le stesse cose non pagano due volte (`monete.js`). Non si comprano, non valgono soldi, restano sul dispositivo. Si spendono solo al distributore.
 - **Personaggi con nome e carattere:** Quattro (il barista), l'Agente Sonar (il delfino), Zio Tris, il Prof. Latta. Scheda e tavola delle proporzioni in `arte/PERSONAGGI.md`.
 - **Se qualcosa si rompe**, l'app lo dice a schermo; niente viene spedito fuori dal telefono.
 
@@ -62,24 +71,31 @@ Non aprire mai la porta del nodo su internet.
 | `ALLOW_ORIGIN` | Permette a un'app ospitata altrove di usare questo nodo. |
 | `PORT`, `HOST`, `DATA_DIR` | Porta (8787), interfaccia (127.0.0.1), cartella dei dati. |
 
-Amministrazione, con `Authorization: Bearer <ADMIN_TOKEN>`: `GET /api/admin/pending`, `POST /api/admin/approve`, `/reject`, `/remove` con `{"id": "…"}`.
+Amministrazione, con `Authorization: Bearer <ADMIN_TOKEN>`: `GET /api/admin/pending`, `POST /api/admin/approve`, `/reject`, `/remove` con `{"id": "…"}`. Per la stanza del crit: `GET /api/admin/crit` (i lavori segnalati) e `POST /api/admin/crit-remove`.
 
 ## Prove
 
 Partono da sole a ogni modifica su GitHub (`.github/workflows/prove.yml`).
 
 ```bash
-node --test test/unit.mjs   # ricerca, stile, catena, monete, flash card, linea del tempo, modalità idee, file offline
+node --test test/unit.mjs   # ricerca, stile, catena, cuore del nodo, crit, inviti, monete, bandi, diario, esercizi, distributore, sala, suoni
 node test/e2e.mjs           # app intera nel browser, due persone e un nodo (serve Playwright)
 ```
 
 ## Cosa non è stato provato
+
+- **I suoni non li ha ascoltati nessuno.** Sono stati misurati (non tacciono, non saturano, e sui telefoni la parte udibile c'è), ma se sono belli lo decide un orecchio.
+- I gesti a due dita della bisca sono provati con dita finte, non su un telefono vero.
+- La stanza del crit e gli inviti sono provati con due persone finte e un nodo, non con un gruppo vero.
+- La pagina di prova (`strumenti/artefatto.mjs`) è stata aperta in una cornice chiusa simile a quella che la ospita, non dentro Claude.
 
 - Il modello sul telefono (WebGPU) non è mai stato acceso su un telefono vero.
 - Con un modello vero sul PC (qui è stato usato un modello finto per le prove).
 - La ricerca su Wikipedia dal nodo: dall'ambiente di sviluppo Wikipedia ha risposto "troppe richieste".
 
 ## Limiti da sapere
+
+- **A metà giro, su un telefono, la sala si vede male.** È lunga il doppio di quanto è larga: di lato deve rimpicciolirsi per starci tutta, i muri davanti spariscono e i pezzi piatti mostrano di essere piatti. È un limite del metodo (disegni piatti montati come un teatrino). La strada decisa è rifare la sala in 3D vero, più raccolta; fino ad allora resta così.
 
 - **Nessun sistema è inviolabile.** Qui la superficie d'attacco è piccola: nessuna dipendenza nel nodo, contenuti mostrati sempre come testo, regole CSP, firme, limiti di dimensione e di frequenza. Non c'è ancora stata una revisione di sicurezza esterna.
 - Chi gestisce un nodo per un gruppo è responsabile dei dati che contiene (GDPR).
@@ -98,4 +114,4 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 `assets/sprite/` pezzi della sala · `monete.js` regole delle monete · `quiz.js`, `opere.js`, `bisca.js` flash card · `tempo.js` linea del tempo · `guida.js` voci della Guida · `cane.js` Briciola · `scintilla.js` modalità idee ·
 `arte/` schede dei personaggi, regole di composizione, disegni di partenza e attrezzi usati per montare la sala · `search.js` ricerca · `llm.js` risposte ·
 `style.js` stile di scrittura · `chain.js` firme e catena · `hive.js` sincronizzazione · `web.js` ricerca web ·
-`node/server.mjs` nodo · `vendor/web-llm.js` libreria WebLLM (Apache-2.0).
+`nucleo.js` il cuore del nodo (catena, contributi, conteggi, crit, inviti), uguale sul PC e nella pagina di prova · `node/server.mjs` nodo (disco, rete, limiti di frequenza) · `nodo-prova.js` nodo che gira nel browser, con compagni finti · `attrezzi.js`, `bandi.js`, `diario.js`, `esercizi.js`, `negozio.js`, `foto.js` attrezzi di tutti i giorni · `crit.js` stanza del crit · `suono.js` musica e suoni · `scarica.js` consegna dei file · `strumenti/artefatto.mjs` copia di prova · `vendor/web-llm.js` libreria WebLLM (Apache-2.0).

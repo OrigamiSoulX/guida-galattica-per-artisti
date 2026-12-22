@@ -31,4 +31,7 @@ export function proponi(minuti, recenti = [], rnd = Math.random) {
   return tra[Math.min(tra.length - 1, Math.floor(rnd() * tra.length))];
 }
 
-export const orologio = (secondi) => `${String(Math.floor(Math.max(0, secondi) / 60)).padStart(2, '0')}:${String(Math.max(0, Math.ceil(secondi)) % 60).padStart(2, '0')}`;
+export function orologio(secondi) {
+  const s = Math.max(0, Math.ceil(secondi));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}

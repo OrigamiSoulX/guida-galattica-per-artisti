@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Controllo della sintassi
-        run: for f in alveare/*.js alveare/node/*.mjs alveare/test/*.mjs; do node --check "$f"; done
+        run: for f in alveare/*.js alveare/node/*.mjs alveare/test/*.mjs alveare/strumenti/*.mjs; do node --check "$f"; done
       - name: Prove delle parti interne
         run: node --test alveare/test/unit.mjs
       - name: Browser per le prove

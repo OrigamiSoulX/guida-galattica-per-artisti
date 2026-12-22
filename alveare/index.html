@@ -99,9 +99,17 @@
       <div class="felt">
         <div id="bisca" class="game">
         <button id="deck" class="deck" type="button" aria-label="Pesca cinque carte"><img src="assets/bisca/dorso.svg" alt=""><img src="assets/bisca/dorso.svg" alt=""><img src="assets/bisca/dorso.svg" alt=""></button>
-        <div id="card" class="card" hidden>
+        <!-- il braccio di Zio Tris: esce dall'ombra, gira la carta, rientra -->
+        <svg class="braccio" viewBox="0 0 120 300" aria-hidden="true">
+          <path class="manica" d="M24 0 L96 0 L86 198 Q60 216 34 198 Z"/>
+          <path class="mano" d="M38 192 Q60 180 82 192 L85 236 Q60 252 35 236 Z"/>
+          <path class="mano" d="M37 230 q-7 30 3 54 q8 5 13 -2 q-4 -25 0 -48 z"/>
+          <path class="mano" d="M53 238 q-3 34 5 58 q8 4 12 -2 q-2 -30 -1 -56 z"/>
+          <path class="mano" d="M71 234 q5 28 1 50 q6 8 13 2 q6 -27 -1 -56 z"/>
+        </svg>
+        <div id="card" class="card" role="button" tabindex="0" aria-pressed="false" aria-label="La carta: toccala per prenderla in mano" hidden>
           <div class="card-in">
-            <div class="card-front"><img id="card-img" alt=""></div>
+            <div class="card-front"><img id="card-img" alt="" draggable="false"></div>
             <div class="card-back">
               <p id="card-title" class="card-title"></p>
               <p id="card-meta" class="card-meta"></p>
@@ -110,9 +118,6 @@
           </div>
         </div>
         <div id="choices" class="choices"></div>
-        <button id="card-next" class="next" type="button" aria-label="Avanti" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-        </button>
         <p id="den-score" class="score"></p>
         </div>
         <!-- La linea del tempo: sopra la fila da costruire, sotto le opere da sistemare -->
@@ -156,6 +161,7 @@
       <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
     </div>
     <p id="guide-text" class="guide-text"></p>
+    <div class="row"><button id="guide-go" class="primary" type="button" hidden>Apri</button></div>
     <ul id="guide-index" class="guide-index"></ul>
   </dialog>
 
@@ -166,13 +172,143 @@
       <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
     </div>
     <p class="purse"><img src="assets/moneta.svg" alt=""><b id="till-coins">0</b><span>monete</span></p>
-    <p class="note">Si guadagnano facendo cose al bar. Non si comprano, non valgono soldi e restano su questo dispositivo.</p>
+    <p class="note">Si guadagnano facendo cose al bar. Non si comprano e non valgono soldi. Si spendono al distributore, vicino ai tavoli. Restano su questo dispositivo.</p>
     <h3>Come si guadagnano</h3>
     <ul id="till-rules" class="list tight"></ul>
     <h3>Ultimi incassi</h3>
     <ul id="till-log" class="list tight"></ul>
     <div class="row">
       <button id="till-download" class="secondary" type="button">Scarica l'archivio</button>
+    </div>
+  </dialog>
+
+  <!-- Tabellone delle partenze: le scadenze dei bandi -->
+  <dialog id="sheet-bandi" class="sheet" aria-labelledby="h-bandi">
+    <div class="sheet-head">
+      <h2 id="h-bandi">Partenze</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <p class="note">Le scadenze dei tuoi bandi, dalla più vicina. Restano su questo dispositivo.</p>
+    <ul id="bandi-list" class="list tabellone"></ul>
+    <div class="row"><button id="bandi-ics" class="secondary" type="button">Metti le scadenze in calendario</button></div>
+    <details id="bando-box" class="fold">
+      <summary>Aggiungi un bando</summary>
+      <form id="bando-form" class="stack">
+        <label class="field"><span>Titolo</span><input id="bando-titolo" type="text" maxlength="140" required></label>
+        <label class="field"><span>Chi lo organizza</span><input id="bando-ente" type="text" maxlength="140"></label>
+        <label class="field"><span>Scadenza</span><input id="bando-scadenza" type="date" required></label>
+        <label class="field"><span>Quota per partecipare, in euro (0 se non c’è)</span><input id="bando-quota" type="number" min="0" max="100000" step="1" inputmode="numeric" value="0"></label>
+        <label class="field"><span>Link al bando</span><input id="bando-link" type="url" inputmode="url" maxlength="400" placeholder="https://…" autocapitalize="off" spellcheck="false"></label>
+        <h3>Leggi il bando e segna quello che trovi</h3>
+        <div id="bando-rischi" class="checks"></div>
+        <button class="primary" type="submit">Metti in tabellone</button>
+        <p id="bando-msg" class="note" role="status"></p>
+      </form>
+    </details>
+  </dialog>
+
+  <!-- Diario di processo: il calendario appeso al muro -->
+  <dialog id="sheet-diario" class="sheet" aria-labelledby="h-diario">
+    <div class="sheet-head">
+      <h2 id="h-diario">Diario</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <form id="diario-form" class="stack">
+      <p id="diario-da" class="note good" hidden></p>
+      <label class="file"><input id="diario-foto" type="file" accept="image/*"><span>Una foto del lavoro di oggi</span></label>
+      <img id="diario-anteprima" class="anteprima" alt="La foto scelta" hidden>
+      <label class="field"><span>Una nota</span><textarea id="diario-nota" rows="3" maxlength="2000"></textarea></label>
+      <div id="diario-domande" class="stack"></div>
+      <button class="primary" type="submit">Scrivi la pagina</button>
+      <p id="diario-msg" class="note" role="status"></p>
+    </form>
+    <h3>Le tue pagine</h3>
+    <p id="diario-conto" class="note"></p>
+    <ul id="diario-list" class="list pagine"></ul>
+    <div class="row"><button id="diario-scarica" class="secondary" type="button">Scarica il diario</button></div>
+  </dialog>
+
+  <!-- Il tempo di un caffè: un esercizio a tempo -->
+  <dialog id="sheet-caffe" class="sheet" aria-labelledby="h-caffe">
+    <div class="sheet-head">
+      <h2 id="h-caffe">Il tempo di un caffè</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <div id="ex-durate" class="scopes" role="group" aria-label="Quanto tempo hai"></div>
+    <div class="esercizio">
+      <h3 id="ex-nome"></h3>
+      <p id="ex-cosa" class="testo"></p>
+      <p id="ex-serve" class="note"></p>
+      <img id="ex-opera" class="anteprima" alt="" hidden>
+    </div>
+    <p id="ex-clock" class="orologio" role="timer" aria-live="off">10:00</p>
+    <div class="row">
+      <button id="ex-go" class="primary" type="button">Parti</button>
+      <button id="ex-altro" class="secondary" type="button">Un altro</button>
+    </div>
+    <p id="ex-msg" class="note" role="status"></p>
+    <div class="row"><button id="ex-diario" class="secondary" type="button" hidden>Mettilo nel diario</button></div>
+  </dialog>
+
+  <!-- Il distributore: dove si spendono le monete -->
+  <dialog id="sheet-shop" class="sheet" aria-labelledby="h-shop">
+    <div class="sheet-head">
+      <h2 id="h-shop">Distributore</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <p class="purse"><img src="assets/moneta.svg" alt=""><b id="shop-coins">0</b><span>monete</span></p>
+    <ul id="shop-list" class="list"></ul>
+    <p id="shop-msg" class="note" role="status"></p>
+    <div id="respiro" class="respiro" hidden><span></span><p id="respiro-testo" role="status"></p></div>
+    <h3>Album delle cartoline</h3>
+    <p id="album-conto" class="note"></p>
+    <div id="album" class="album"></div>
+    <p id="album-card" class="note" role="status"></p>
+  </dialog>
+
+  <!-- La stanza del crit, dietro la porta -->
+  <dialog id="sheet-crit" class="sheet" aria-labelledby="h-crit">
+    <div class="sheet-head">
+      <h2 id="h-crit">Stanza del crit</h2>
+      <button class="close" type="button" data-close aria-label="Chiudi">✕</button>
+    </div>
+    <p class="note">Qui si porta un lavoro in corso e si chiede una cosa precisa. Si risponde in tre passi, da pari a pari. Niente voti, e il barista non giudica i lavori.</p>
+    <p id="crit-msg" class="note" role="status"></p>
+    <div id="crit-sala">
+      <ul id="crit-list" class="list"></ul>
+      <details id="crit-nuovo" class="fold">
+        <summary>Porta un lavoro</summary>
+        <form id="crit-form" class="stack">
+          <label class="file"><input id="crit-foto-file" type="file" accept="image/*"><span>Una foto del lavoro</span></label>
+          <img id="crit-anteprima" class="anteprima" alt="La foto scelta" hidden>
+          <label class="field"><span>Titolo</span><input id="crit-nome" type="text" maxlength="120" required></label>
+          <label class="field"><span>Cosa vuoi sapere?</span><textarea id="crit-chiedi" rows="2" maxlength="600" required placeholder="Una domanda precisa: «il titolo si legge?»"></textarea></label>
+          <label class="switch"><input id="crit-anonimo" type="checkbox"><span>Senza il mio nome</span></label>
+          <p class="note">Lo vedono i membri del nodo. Resta un mese, o finché lo ritiri. Porta solo lavori tuoi.</p>
+          <button class="primary" type="submit">Porta nella stanza</button>
+        </form>
+      </details>
+    </div>
+    <div id="crit-lavoro" hidden>
+      <div class="row"><button id="crit-indietro" class="secondary" type="button">Tutti i lavori</button></div>
+      <img id="crit-foto" class="anteprima grande" alt="Il lavoro" hidden>
+      <h3 id="crit-titolo"></h3>
+      <p id="crit-chi" class="note"></p>
+      <p id="crit-domanda" class="quote"></p>
+      <ul id="crit-risposte" class="list risposte"></ul>
+      <form id="crit-rispondi" class="stack">
+        <h3>Rispondi in tre passi</h3>
+        <label class="field"><span>Vedo… (descrivi, senza giudicare)</span><textarea id="crit-vedo" rows="2" maxlength="600"></textarea></label>
+        <label class="field"><span>Mi chiedo… (una domanda vera)</span><textarea id="crit-chiedo" rows="2" maxlength="600"></textarea></label>
+        <label class="field"><span>E se… (una prova, non un ordine)</span><textarea id="crit-ese" rows="2" maxlength="600"></textarea></label>
+        <label class="switch"><input id="crit-anonimo-r" type="checkbox"><span>Senza il mio nome</span></label>
+        <button class="primary" type="submit">Lascia la risposta</button>
+      </form>
+      <div class="row">
+        <button id="crit-ritira" class="danger" type="button" hidden>Ritira il lavoro</button>
+        <button id="crit-nascondi" class="secondary" type="button">Non mostrarmelo più</button>
+        <button id="crit-segnala" class="secondary" type="button">Segnala</button>
+      </div>
     </div>
   </dialog>
 
@@ -229,6 +365,10 @@
         <label class="field"><span>Codice invito</span><input id="node-key" type="password" autocomplete="off"></label>
         <button id="node-save" class="secondary" type="button">Collega</button>
         <p id="node-msg" class="note" role="status"></p>
+        <div class="row"><button id="invita" class="secondary" type="button" hidden>Invita qualcuno</button></div>
+        <label id="invito-box" class="field" hidden><span>Link di invito: vale una volta sola, per due giorni</span><input id="invito-link" type="text" readonly></label>
+        <div class="row"><button id="invito-copia" class="secondary" type="button" hidden>Copia il link</button></div>
+        <p id="invito-msg" class="note" role="status"></p>
       </section>
 
       <section>
@@ -242,6 +382,8 @@
       <section>
         <h3>Scena</h3>
         <label class="switch"><input id="still" type="checkbox"><span>Ferma le animazioni</span></label>
+        <label class="switch"><input id="suoni" type="checkbox"><span>Musica e suoni</span></label>
+        <p class="note">Nessun file audio: i suoni li costruisce il telefono. Lo sfondo rifà i fischi e i cori delle onde radio dello spazio rese udibili dalla NASA; il ritmo lo tengono bicchieri, carte e monete.</p>
       </section>
 
       <section>
@@ -254,10 +396,10 @@
         <h3>Privacy</h3>
         <ul class="plain">
           <li>Fonti, domande e stile restano su questo dispositivo.</li>
-          <li>Esce solo ciò che condividi con l'alveare, firmato con la tua chiave.</li>
+          <li>Esce solo ciò che condividi con l'alveare o porti nella stanza del crit, firmato con la tua chiave.</li>
           <li>Con Web acceso, la domanda va al nodo o a Wikipedia.</li>
           <li>Con «PC di casa», domanda e brani passano dal nodo.</li>
-          <li>Monete e carte imparate restano qui. Se una fonte dell’alveare ti serve, il nodo ne aumenta il contatore, senza sapere la domanda.</li>
+          <li>Diario, bandi, cartoline, monete e carte imparate restano qui. Se una fonte dell’alveare ti serve, il nodo ne aumenta il contatore, senza sapere la domanda.</li>
           <li>Nessuna pubblicità, nessun tracciamento.</li>
         </ul>
         <p id="chain-msg" class="note"></p>

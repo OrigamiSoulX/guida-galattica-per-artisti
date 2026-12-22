@@ -15,6 +15,9 @@ import { createDog } from './cane.js';
 import { APERTURA, VOCI } from './guida.js';
 import * as scintilla from './scintilla.js';
 import { scarica } from './scarica.js';
+import { createAttrezzi } from './attrezzi.js';
+import { createCrit } from './crit.js';
+import { createSuono } from './suono.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -26,7 +29,7 @@ const el = (tag, cls, text) => {
 
 const MAX_FILE = 2 * 1024 * 1024;
 const MIN_COIN_TEXT = 200; // una fonte vale monete solo se dentro c'è qualcosa da leggere
-const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true };
+const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true, suoni: true };
 // Su iPhone e iPad il browser chiude le pagine che usano molta memoria: i modelli grandi non partono.
 // La copia di prova (strumenti/artefatto.mjs) gira dove non c'è un nodo né la rete: usa un nodo di prova nel browser.
 const PROVA = !!document.querySelector('meta[name="alveare:prova"]');
@@ -54,6 +57,7 @@ const state = {
 };
 
 const face = createCinema($('face'));
+const suono = createSuono(); // musica e rumori: partono al primo tocco, si spengono dalle impostazioni
 const dog = createDog($('face'));
 
 // ---- indice ------------------------------------------------------------
@@ -322,6 +326,7 @@ function showGain(n) {
   hud.classList.remove('gain');
   void hud.offsetWidth; // fa ripartire l'animazione
   hud.classList.add('gain');
+  suono.fai('moneta');
   const till = document.querySelector('.s-cassa');
   till.classList.remove('incasso');
   void till.offsetWidth;
@@ -338,9 +343,11 @@ function earn(tipo, opts) {
 function renderGuide() {
   const text = $('guide-text');
   const index = $('guide-index');
+  const go = $('guide-go');
   text.textContent = APERTURA;
   index.textContent = '';
-  for (const [name, body] of VOCI) {
+  go.hidden = true;
+  for (const [name, body, act] of VOCI) {
     const li = el('li');
     const b = el('button', 'entry', name);
     b.type = 'button';
@@ -348,6 +355,10 @@ function renderGuide() {
     b.addEventListener('click', () => {
       for (const x of index.querySelectorAll('.entry')) x.setAttribute('aria-pressed', String(x === b));
       text.textContent = body;
+      // dalla voce si può andare dritti alla cosa: serve a chi non riesce a toccarla nella scena
+      go.hidden = !act;
+      go.dataset.act = act || '';
+      go.textContent = `Apri: ${name.toLowerCase()}`;
       text.scrollIntoView({ block: 'nearest' });
     });
     li.append(b);
@@ -374,9 +385,9 @@ function renderTill() {
   for (const d of state.borsa.diario.slice(0, 8)) {
     const li = el('li');
     const info = el('div', 'info');
-    info.append(el('p', 'title', REGOLE[d.tipo] ? REGOLE[d.tipo].testo : d.tipo));
+    info.append(el('p', 'title', REGOLE[d.tipo] ? REGOLE[d.tipo].testo : d.tipo === 'spesa' ? 'Al distributore' : d.tipo));
     if (d.nota) info.append(el('p', 'meta', d.nota));
-    li.append(info, el('span', 'n', `+${d.n}`));
+    li.append(info, el('span', 'n', d.n > 0 ? `+${d.n}` : String(d.n)));
     log.append(li);
   }
 }
@@ -667,6 +678,7 @@ async function exportData() {
     stile: state.profile,
     monete: state.borsa,
     carte: state.carte,
+    ...attrezzi.dati(),
     chiavePubblica: state.identity ? state.identity.pub : null,
   };
   await scarica('bar3000-i-miei-dati.json', JSON.stringify(data, null, 2));
@@ -697,8 +709,9 @@ async function wipeAll() {
 const app = document.querySelector('.app');
 // Dove sta sullo schermo un oggetto, in percentuale di chi lo contiene: da lì parte lo zoom.
 function dove(nome, dentro) {
-  const s = document.querySelector(`.spot-${nome}`).getBoundingClientRect();
-  if (!s.width) return '';
+  const spot = document.querySelector(`.spot-${nome}`);
+  const s = spot ? spot.getBoundingClientRect() : { width: 0 };
+  if (!s.width) return ''; // l'oggetto da qui non si vede: niente zoom
   const r = dentro.getBoundingClientRect();
   const x = ((s.x + s.width / 2 - r.x) / r.width) * 100, y = ((s.y + s.height / 2 - r.y) / r.height) * 100;
   return `${x.toFixed(1)}% ${y.toFixed(1)}%`;
@@ -706,6 +719,7 @@ function dove(nome, dentro) {
 function talk(on) {
   if (on) $('face').style.transformOrigin = (face.side !== 'a' && dove('barista', $('face'))) || (face.side === 'b' ? '50% 60%' : '74% 50%');
   app.classList.toggle('talking', on);
+  suono.luogo(on ? 'banco' : 'bar');
   if (!on) {
     $('thread').scrollTop = $('thread').scrollHeight;
     if (state.spark) {
@@ -722,12 +736,34 @@ const den = createDen({
   earn,
   progressi: state.carte,
   save: () => kv.set('carte', state.carte),
-  onClose: () => app.classList.remove('at-den'),
+  onClose: () => (app.classList.remove('at-den'), suono.luogo('bar')),
+  suono,
 });
+// Gli attrezzi di tutti i giorni (bandi, diario, esercizi a tempo, distributore) e la stanza del crit.
+const attrezzi = createAttrezzi({
+  $,
+  el,
+  kv,
+  earn,
+  borsa: () => state.borsa,
+  speso: () => {
+    kv.set('borsa', state.borsa);
+    renderCoins();
+    suono.fai('spesa');
+  },
+  dog,
+  face,
+  suono,
+  fermo: () => state.settings.still,
+});
+const crit = createCrit({ $, el, kv, earn, face, stato: () => ({ node: state.node, info: state.info, identity: state.identity, nick: state.settings.nick }) });
+
 function sit(chi) {
   $('face').style.transformOrigin = (face.side !== 'b' && dove(chi === 'robot' ? 'quiz' : 'den', $('face'))) || (chi === 'robot' ? '72% 55%' : '29% 58%');
   den.open(chi);
   app.classList.add('at-den');
+  suono.luogo('bisca');
+  if (chi === 'robot') suono.fai('robot');
 }
 
 // Se resti fermo per un po', gli oggetti che si toccano si illuminano: così si capisce cosa si può toccare.
@@ -764,15 +800,18 @@ function curio() {
   void box.offsetWidth; // fa ripartire l'animazione
   box.classList.add('pop');
   if (navigator.vibrate) navigator.vibrate(8);
+  suono.fai('delfino');
   earn('curiosita');
 }
 
+const STUDIATE = ['books', 'board', 'panel', 'neon', 'guide', 'till'];
 // Zoom della scena verso un oggetto mentre la sua scheda è aperta.
 function zoomTo(name) {
   const stage = $('face');
-  // dal banco le inquadrature sono studiate una per una; dalle altre viste si va dritti sull'oggetto
-  if (face.side !== 'a') stage.style.setProperty('--qui', dove(name, stage.querySelector('.photo')));
-  stage.dataset.zoom = face.side === 'a' ? name : 'qui';
+  // dal banco alcune inquadrature sono studiate una per una; per il resto si va dritti sull'oggetto
+  const studiata = face.side === 'a' && STUDIATE.includes(name);
+  if (!studiata) stage.style.setProperty('--qui', dove(name, stage.querySelector('.photo')));
+  stage.dataset.zoom = studiata ? name : 'qui';
 }
 
 // ---- cronologia e archivio ----------------------------------------------
@@ -821,17 +860,29 @@ const ACTIONS = {
     talk(true);
     $('q').focus();
   },
-  'turn-a': () => ($('curio').hidden = true, face.turn('a')),
-  'turn-b': () => ($('curio').hidden = true, face.turn('b')),
+  'turn-a': () => ($('curio').hidden = true, suono.fai('gira_sala'), face.turn('a')),
+  'turn-b': () => ($('curio').hidden = true, suono.fai('gira_sala'), face.turn('b')),
   den: () => sit('losco'),
   quiz: () => sit('robot'),
   spark: () => startSpark(),
-  dog: () => dog.tocca(),
+  dog: () => (suono.fai('cane'), dog.tocca()),
+  coffee: () => apri('coffee', attrezzi.apri.caffe),
+  diary: () => apri('diary', attrezzi.apri.diario),
+  bandi: () => apri('bandi', attrezzi.apri.bandi),
+  shop: () => apri('shop', attrezzi.apri.shop),
+  crit: () => apri('crit', crit.apri),
 };
+function apri(oggetto, scheda) {
+  zoomTo(oggetto);
+  face.wake();
+  suono.fai('apri');
+  scheda();
+}
 
 // ---- schede ------------------------------------------------------------
 function openSheet(id) {
   face.wake();
+  suono.fai('apri');
   if (id === 'sheet-sources') renderSources();
   if (id === 'sheet-history') renderHistory();
   if (id === 'sheet-till') renderTill();
@@ -842,9 +893,15 @@ function openSheet(id) {
     $('slang').checked = state.settings.slang;
     $('slang').disabled = !state.settings.adapt;
     $('still').checked = state.settings.still;
+    $('suoni').checked = state.settings.suoni;
     $('receipts').checked = state.settings.receipts;
-    $('node-url').value = state.node.url;
+    const prova = state.node.url === hive.PROVA;
+    $('node-url').value = prova ? '' : state.node.url;
     $('node-key').value = state.node.key;
+    if (prova) $('node-msg').textContent = 'Stai usando il nodo di prova: gira in questa pagina, i compagni sono finti e niente esce da qui.';
+    $('invita').hidden = prova || !state.info || state.locked;
+    $('invito-box').hidden = $('invito-copia').hidden = true;
+    $('invito-msg').textContent = '';
     renderStyle();
     renderChain();
     renderEngine();
@@ -878,7 +935,7 @@ function wire() {
     d.addEventListener('click', (e) => {
       if (e.target === d || e.target.closest('[data-close]')) d.close();
     });
-    d.addEventListener('close', () => delete $('face').dataset.zoom);
+    d.addEventListener('close', () => (delete $('face').dataset.zoom, suono.fai('chiudi')));
   }
   $('talk-close').addEventListener('click', () => talk(false));
 
@@ -935,8 +992,38 @@ function wire() {
     state.settings.model = e.target.value;
     saveSettings().then(renderEngine);
   });
+  $('guide-go').addEventListener('click', () => {
+    const act = $('guide-go').dataset.act;
+    $('sheet-guide').close();
+    if (ACTIONS[act]) ACTIONS[act]();
+  });
   $('model-get').addEventListener('click', onModelButton);
   $('node-save').addEventListener('click', saveNode);
+  // Un invito vale una volta sola e scade dopo due giorni: chi lo apre entra senza conoscere il codice del gruppo.
+  $('invita').addEventListener('click', async () => {
+    const msg = $('invito-msg');
+    try {
+      const { token } = await hive.invite(state.node);
+      $('invito-link').value = `${state.node.url}/#invito-${token}`;
+      $('invito-box').hidden = $('invito-copia').hidden = false;
+      msg.textContent = 'Mandalo a una persona sola: chi lo apre per primo entra nell\u2019alveare.';
+      msg.className = 'note';
+    } catch (e) {
+      msg.textContent = e.message;
+      msg.className = 'note bad';
+    }
+  });
+  $('invito-copia').addEventListener('click', async () => {
+    const campo = $('invito-link');
+    try {
+      await navigator.clipboard.writeText(campo.value);
+      $('invito-msg').textContent = 'Copiato.';
+    } catch {
+      campo.focus();
+      campo.select(); // dove non si può copiare da soli, il link resta selezionato
+      $('invito-msg').textContent = 'Tieni premuto sul link per copiarlo.';
+    }
+  });
   $('adapt').addEventListener('change', (e) => {
     state.settings.adapt = e.target.checked;
     $('slang').disabled = !e.target.checked;
@@ -950,6 +1037,11 @@ function wire() {
     state.settings.still = e.target.checked;
     face.still(state.settings.still);
     dog.still(state.settings.still);
+    saveSettings();
+  });
+  $('suoni').addEventListener('change', (e) => {
+    state.settings.suoni = e.target.checked;
+    suono.accendi(state.settings.suoni);
     saveSettings();
   });
   $('receipts').addEventListener('change', (e) => {
@@ -990,14 +1082,19 @@ function wire() {
 // ---- errori ------------------------------------------------------------
 // Se qualcosa si rompe, lo si dice. Niente viene spedito fuori dal telefono.
 let complained = false;
+// Un avviso nel fumetto del bar: per i guasti, e per dare il benvenuto a chi arriva con un invito.
+function avviso(titolo, testo, posa = 'unsure') {
+  $('curio-when').textContent = titolo;
+  $('curio-text').textContent = testo;
+  $('curio').style.left = $('curio').style.bottom = '';
+  $('curio').hidden = false;
+  face.pulse(posa, 4000);
+}
 function oops(what) {
   console.error('Bar 3000:', what);
   if (complained) return;
   complained = true;
-  $('curio-when').textContent = 'Guasto al bar';
-  $('curio-text').textContent = 'Qualcosa è andato storto. Ricarica la pagina: le tue fonti restano sul telefono.';
-  $('curio').hidden = false;
-  face.pulse('unsure', 4000);
+  avviso('Guasto al bar', 'Qualcosa è andato storto. Ricarica la pagina: le tue fonti restano sul telefono.');
 }
 addEventListener('error', (e) => oops(e.message || e.error));
 addEventListener('unhandledrejection', (e) => oops(e.reason));
@@ -1009,6 +1106,7 @@ async function start() {
   state.scopes = { ...state.scopes, ...(await kv.get('scopes', {})) };
   face.still(state.settings.still);
   if (state.settings.still) dog.still(true);
+  suono.accendi(state.settings.suoni);
   for (const chip of document.querySelectorAll('.chip')) chip.setAttribute('aria-pressed', String(!!state.scopes[chip.dataset.scope]));
   state.myMessages = await kv.get('myMessages', []);
   state.profile = learnStyle(state.myMessages);
@@ -1023,8 +1121,24 @@ async function start() {
 
   restartIdle(true);
 
+  await attrezzi.carica();
+  await crit.carica();
+
   state.identity = await hive.getIdentity();
-  state.node = PROVA ? await hive.getNode() : await hive.detectLocalNode();
+  // Chi arriva con un link di invito lo scambia subito con il codice del gruppo: il link poi non vale più.
+  const invito = /^#invito-([A-Za-z0-9_-]{16,80})$/.exec(location.hash);
+  if (invito) {
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const { key } = await hive.join(location.origin, invito[1]);
+      await kv.set('node', { url: location.origin, key });
+      avviso('Benvenuto nell\u2019alveare', 'L\u2019invito è valido: sei dentro. Quel link ora non funziona più per nessun altro.', 'happy');
+    } catch (e) {
+      avviso('Invito non valido', e.message);
+    }
+  }
+  const salvato = await hive.getNode();
+  state.node = salvato.url ? salvato : PROVA ? { url: hive.PROVA, key: '' } : await hive.detectLocalNode();
   await doSync();
 
   const gpu = await llm.gpuSupport();

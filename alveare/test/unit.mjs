@@ -658,3 +658,13 @@ test('distributore: le monete si spendono solo se bastano, e le cartoline non es
   assert.equal(RESPIRO.reduce((n, [, s]) => n + s, 0) * GIRI, 56, 'la lattina dura circa un minuto');
   assert.ok(SCAFFALE.every((c) => c.costo > 0 && c.nome && c.testo));
 });
+
+// ---- musica e suoni ----
+import * as suonoMod from '../suono.js';
+test('suoni: ogni effetto usa voci che esistono, e il giro ha sedici passi', () => {
+  for (const [nome, passi] of Object.entries(suonoMod.EFFETTI)) for (const [voce, dopo, forza] of passi) assert.ok(suonoMod.VOCI[voce] && dopo >= 0 && forza > 0, `${nome}: ${voce}`);
+  for (const [voce, riga] of Object.entries(suonoMod.GIRO)) assert.ok(suonoMod.VOCI[voce] && riga.length === 16, voce);
+  const usati = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../bisca.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../attrezzi.js', import.meta.url), 'utf8');
+  for (const [, nome] of usati.matchAll(/suono\.fai\('([a-z_]+)'\)/g)) assert.ok(suonoMod.EFFETTI[nome], `l’effetto «${nome}» non esiste`);
+  assert.ok(!/\.(mp3|wav|ogg)/.test(fs.readFileSync(new URL('../suono.js', import.meta.url), 'utf8')), 'nessun file audio: tutto è costruito al momento');
+});

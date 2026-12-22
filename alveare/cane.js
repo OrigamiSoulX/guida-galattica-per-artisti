@@ -64,10 +64,19 @@ export function createDog(stage) {
     avanti();
   }
 
+  // Un biscotto dal distributore: fa festa per un paio di secondi (se dorme, mastica senza svegliarsi).
+  function festa() {
+    stage.classList.remove('dog-festa');
+    void stage.offsetWidth; // fa ripartire l'animazione
+    stage.classList.add('dog-festa');
+    setTimeout(() => stage.classList.remove('dog-festa'), 2600);
+  }
+
   mostra();
   programma(ora.dura);
   return {
     tocca,
+    festa,
     still(on) {
       fermo = !!on;
       clearTimeout(timer);

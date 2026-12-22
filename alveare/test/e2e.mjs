@@ -23,7 +23,10 @@ const KEY = 'codice-di-prova';
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'alveare-test-'));
 const BASE = `http://localhost:${PORT}`;
 const results = [];
+// SOLO=«parole» fa girare solo le prove che le contengono (più quelle che preparano Ada e Bruno): serve mentre si lavora.
+const SOLO = process.env.SOLO ? new RegExp(process.env.SOLO, 'i') : null;
 const step = async (name, fn) => {
+  if (SOLO && !SOLO.test(name) && !/^(Ada: fonte privata|Ada condivide|Bruno riceve)/.test(name)) return;
   try {
     await fn();
     results.push(['ok', name]);
@@ -66,6 +69,8 @@ const api = (p, opts = {}) => fetch(BASE + p, { ...opts, headers: { 'X-Hive-Key'
 
 // L'interfaccia è la scena: si torna al bar e si toccano gli oggetti.
 async function toBar(page) {
+  // una scheda rimasta aperta da una prova fallita non deve far cadere anche le prove dopo
+  await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
   if (await page.evaluate(() => document.querySelector('.app').classList.contains('at-den'))) {
     await page.click('#den-close');
     await page.waitForTimeout(700);
@@ -101,9 +106,10 @@ async function playHand(page, sbaglia = -1) {
     await page.waitForSelector('#card.flipped');
     assert.equal(await page.locator('.choice.ok').count(), 1);
     assert.equal(await page.locator('.choice.no').count(), i === sbaglia ? 1 : 0);
-    await page.click('#card-next');
+    await page.waitForSelector('#deck.tocca');
+    await page.click('#deck'); // il mazzo dà la carta seguente
   }
-  await page.waitForSelector('#deck:not([hidden])');
+  await page.waitForSelector('#deck:not(.lato)');
 }
 const openYou = async (page) => (await toBar(page), page.click('.spot-panel'));
 const openSources = async (page) => (await toBar(page), page.click('.spot-books'));
@@ -429,19 +435,54 @@ await step('la bisca di Zio Tris: cinque opere da riconoscere, monete solo se le
   await p.waitForSelector('#card:not([hidden])');
   await p.waitForFunction(() => document.getElementById('card-img').naturalWidth > 0);
   assert.match(await p.getAttribute('#card-img', 'src'), /assets\/opere\/Q\d+\.webp/);
+  // la carta è stesa sul tavolo, in prospettiva; un tocco e la prendi in mano, un altro e la posi
+  const stesa = () => p.evaluate(() => getComputedStyle(document.querySelector('.card-in')).transform.startsWith('matrix3d'));
+  await p.waitForTimeout(700);
+  assert.equal(await stesa(), true, 'sul tavolo la carta è vista di sbieco');
   await shot(p, '16-carta');
+  await p.click('#card');
+  await p.waitForSelector('#card.in-mano');
+  await p.waitForTimeout(700);
+  assert.equal(await stesa(), false, 'in mano è dritta');
+  // con due dita si ingrandisce (qui le dita sono finte)
+  const zoom = await p.evaluate(() => {
+    const c = document.getElementById('card');
+    const r = c.getBoundingClientRect();
+    const dito = (tipo, id, x, y) => c.dispatchEvent(new PointerEvent(tipo, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' }));
+    dito('pointerdown', 11, r.x + 40, r.y + 60);
+    dito('pointerdown', 12, r.x + 80, r.y + 60);
+    dito('pointermove', 12, r.x + 140, r.y + 60);
+    const z = Number(c.style.getPropertyValue('--zoom'));
+    dito('pointerup', 12, r.x + 140, r.y + 60);
+    dito('pointerup', 11, r.x + 40, r.y + 60);
+    return z;
+  });
+  assert.ok(zoom > 2 && zoom <= 3.2, `ingrandita ${zoom}`);
+  await shot(p, '16b-in-mano');
+  await p.keyboard.press('Enter'); // anche da tastiera: la carta torna sul tavolo
+  await p.waitForSelector('#card:not(.in-mano)');
+  await p.click('#deck');
+  assert.match(await p.textContent('#den-say'), /Prima dimmi/, 'non si pesca prima di rispondere');
   const c = await rightChoice(p);
   await p.getByRole('button', { name: c.right, exact: true }).click();
+  assert.ok(await p.evaluate(() => document.getElementById('den').classList.contains('gira')), 'la carta la gira lui');
   await p.waitForSelector('#card.flipped');
   await shot(p, '17-girata');
-  await p.click('#card-next');
+  // passata via col dito: la carta scivola fuori e arriva la seguente
+  const r = await p.locator('#card').boundingBox();
+  await p.waitForTimeout(700);
+  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(r.x + r.width / 2 + 150, r.y + r.height / 2 - 20, { steps: 6 });
+  await p.mouse.up();
   for (let i = 1; i < 5; i++) {
-    await p.waitForSelector('#card:not([hidden]):not(.flipped)');
+    await p.waitForSelector('#card:not([hidden]):not(.flipped):not(.via)');
     await p.getByRole('button', { name: (await rightChoice(p)).right, exact: true }).click();
     await p.waitForSelector('#card.flipped');
-    await p.click('#card-next');
+    await p.waitForSelector('#deck.tocca');
+    await p.click('#deck');
   }
-  await p.waitForSelector('#deck:not([hidden])');
+  await p.waitForSelector('#deck:not(.lato)');
   assert.match(await p.textContent('#den-say'), /Cinque su cinque/);
   assert.equal(await coins(p), prima + 15);
   // una mano con un errore: niente premio per la mano, e la carta sbagliata non paga
@@ -631,6 +672,221 @@ await step('una catena manomessa viene scoperta dal telefono', async () => {
   assert.match(await page.textContent('#status'), /catena non valida/);
   await ctx.close();
   if (carla && carla.ctx) await carla.ctx.close();
+});
+
+// ---- gli attrezzi di tutti i giorni: ci si arriva dalla Guida, voce per voce ----
+const daGuida = async (page, voce) => {
+  await toBar(page);
+  await page.click('.spot-guide');
+  await page.waitForSelector('#sheet-guide[open]');
+  await page.getByRole('button', { name: voce, exact: true }).click();
+  await page.click('#guide-go');
+};
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const tra = (giorni) => { const d = new Date(Date.now() + giorni * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+await step('il tabellone delle partenze: una scadenza, il semaforo con i suoi motivi, il calendario da scaricare', async () => {
+  const p = ada.page;
+  await daGuida(p, 'Il tabellone');
+  await p.waitForSelector('#sheet-bandi[open]');
+  assert.match(await p.textContent('#bandi-list'), /Nessuna partenza/);
+  await p.click('#bando-box summary');
+  await p.fill('#bando-titolo', 'Premio Giovani Segni');
+  await p.fill('#bando-ente', 'Fondazione di prova');
+  await p.fill('#bando-scadenza', tra(10));
+  await p.fill('#bando-quota', '50');
+  await p.check('#rischio-giuria');
+  await p.check('#rischio-premio');
+  await p.click('#bando-form button[type="submit"]');
+  await p.waitForSelector('.bando .semaforo.rosso');
+  assert.match(await p.textContent('.bando .meta'), /tra 10 giorni .* pronto 0 su 5/);
+  assert.match(await p.textContent('.bando-dentro'), /non un giudizio[\s\S]*Quota alta: 50 euro[\s\S]*Non dice chi giudica/);
+  await p.locator('.bando-dentro .checks input').first().check();
+  await p.waitForFunction(() => /pronto 1 su 5/.test(document.querySelector('.bando .meta').textContent));
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('#bandi-ics')]);
+  assert.equal(file.suggestedFilename(), 'scadenze-bandi.ics');
+  assert.match(fs.readFileSync(await file.path(), 'utf8'), /SUMMARY:Scadenza: Premio Giovani Segni/);
+  await shot(p, '20-tabellone');
+  await p.click('#sheet-bandi [data-close]');
+});
+
+await step('il tempo di un caffè: un esercizio a tempo, e alla fine una pagina di diario con la foto', async () => {
+  const p = ada.page;
+  await p.goto(BASE + '/?caffe=1'); // nelle prove il tempo dura un secondo
+  await p.waitForFunction(() => /alveare: blocco/.test(document.getElementById('status').textContent)); // le monete in arrivo dall'alveare sono già entrate
+  const prima = await coins(p);
+  await daGuida(p, 'La tazza');
+  await p.waitForSelector('#sheet-caffe[open]');
+  await p.getByRole('button', { name: '5 minuti', exact: true }).click();
+  assert.equal(await p.textContent('#ex-clock'), '05:00');
+  const nome = await p.textContent('#ex-nome');
+  assert.ok(nome.length > 3 && (await p.textContent('#ex-cosa')).length > 40);
+  await p.click('#ex-altro');
+  assert.notEqual(await p.textContent('#ex-nome'), nome, '«un altro» ne propone uno diverso');
+  await p.click('#ex-go');
+  await p.waitForSelector('#ex-diario:not([hidden])');
+  assert.equal(await coins(p), prima + 2);
+  const fatto = await p.textContent('#ex-nome');
+  await shot(p, '21-caffe');
+  await p.click('#ex-diario');
+  await p.waitForSelector('#sheet-diario[open]');
+  assert.ok((await p.textContent('#diario-da')).includes(fatto));
+  assert.equal(await p.locator('#diario-domande input').count(), 3);
+  await p.click('#diario-form button[type="submit"]');
+  assert.match(await p.textContent('#diario-msg'), /almeno una riga/, 'una pagina vuota non si scrive');
+  await p.setInputFiles('#diario-foto', { name: 'lavoro.png', mimeType: 'image/png', buffer: PNG });
+  await p.waitForSelector('#diario-anteprima:not([hidden])');
+  await p.fill('#diario-nota', 'Fondo steso, <b>ombre</b> ancora fredde');
+  await p.fill('#diario-r1', 'Il blu regge più di quanto pensavo');
+  await p.click('#diario-form button[type="submit"]');
+  await p.waitForFunction(() => document.querySelectorAll('#diario-list .voce').length === 1);
+  assert.equal(await coins(p), prima + 4);
+  assert.match(await p.textContent('#diario-conto'), /1 pagina in 1 giorno/);
+  await p.click('#diario-list .voce-testa');
+  await p.waitForSelector('#diario-list .pagina img');
+  assert.equal(await p.locator('#diario-list .pagina b').count(), 0, 'quello che scrivi resta testo');
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('#diario-scarica')]);
+  assert.equal(file.suggestedFilename(), 'diario-di-processo.html');
+  const html = fs.readFileSync(await file.path(), 'utf8');
+  assert.ok(html.includes('Fondo steso, &lt;b&gt;ombre&lt;/b&gt;') && html.includes('src="data:image/'));
+  await shot(p, '22-diario');
+  await p.click('#sheet-diario [data-close]');
+});
+
+await step('il distributore: le monete si spendono per una lattina, una cartolina e un biscotto', async () => {
+  const p = ada.page;
+  const prima = await coins(p);
+  assert.ok(prima >= 9, `servono almeno 9 monete, ne ha ${prima}`);
+  await daGuida(p, 'Il distributore');
+  await p.waitForSelector('#sheet-shop[open]');
+  assert.equal(await p.locator('.cartolina:not(.vuota)').count(), 0);
+  await p.click('[data-cosa="lattina"]');
+  await p.waitForSelector('#respiro:not([hidden])');
+  await p.waitForFunction(() => /lattina era vuota/.test(document.getElementById('shop-msg').textContent), null, { timeout: 8000 });
+  await p.click('[data-cosa="cartolina"]');
+  await p.waitForSelector('.cartolina:not(.vuota)');
+  assert.match(await p.textContent('#shop-msg'), /È uscita: /);
+  await p.click('.cartolina:not(.vuota)');
+  assert.match(await p.textContent('#album-card'), / · /);
+  await p.waitForFunction(() => document.getElementById('face').dataset.dog !== 'fuori', null, { timeout: 25000 }); // se Briciola è fuori a nuotare, il biscotto non si vende
+  await p.click('[data-cosa="biscotto"]');
+  assert.match(await p.textContent('#shop-msg'), /Briciola/);
+  assert.equal(await coins(p), prima - 9);
+  assert.equal(await p.textContent('#shop-coins'), String(prima - 9));
+  await shot(p, '23-distributore');
+  await p.click('#sheet-shop [data-close]');
+  await toBar(p);
+  await p.click('.spot-till');
+  assert.match(await p.textContent('#till-log'), /Al distributore[\s\S]*-3/);
+  await p.click('#sheet-till [data-close]');
+});
+
+await step('la stanza del crit: Ada porta un lavoro, Bruno risponde in tre passi, nessun voto in vista', async () => {
+  const a = ada.page, b = bruno.page;
+  await daGuida(a, 'La porta');
+  await a.waitForSelector('#sheet-crit[open]');
+  await a.waitForFunction(() => /stanza è vuota/.test(document.getElementById('crit-list').textContent));
+  await a.click('#crit-nuovo summary');
+  await a.setInputFiles('#crit-foto-file', { name: 'bozza.png', mimeType: 'image/png', buffer: PNG });
+  await a.waitForSelector('#crit-anteprima:not([hidden])');
+  await a.fill('#crit-nome', 'Manifesto, bozza 2');
+  await a.fill('#crit-chiedi', 'Il titolo si legge o si perde?');
+  await a.click('#crit-form button[type="submit"]');
+  await a.waitForSelector('#crit-lavoro:not([hidden])');
+  assert.match(await a.textContent('#crit-msg'), /nella stanza/);
+  assert.equal(await a.isVisible('#crit-rispondi'), false, 'al proprio lavoro non si risponde');
+  // sul nodo il lavoro è firmato; nell'elenco non viaggia la foto
+  const elenco = (await (await api('/api/crit')).json()).posts;
+  assert.deepEqual(elenco.map((x) => [x.title, x.foto, 'image' in x]), [['Manifesto, bozza 2', true, false]]);
+
+  const primaB = await coins(b);
+  await daGuida(b, 'La porta');
+  await b.waitForSelector('#crit-list .voce-testa');
+  assert.match(await b.textContent('#crit-list'), /Manifesto, bozza 2/);
+  assert.doesNotMatch(await b.textContent('#crit-list'), /rispost/, 'quante risposte ha un lavoro lo vede solo chi l’ha portato');
+  await b.click('#crit-list .voce-testa');
+  await b.waitForSelector('#crit-foto:not([hidden])');
+  assert.equal(await b.textContent('#crit-domanda'), 'Il titolo si legge o si perde?');
+  await b.fill('#crit-vedo', 'Bello!');
+  await b.click('#crit-rispondi button[type="submit"]');
+  assert.match(await b.textContent('#crit-msg'), /almeno due dei tre passi/);
+  await b.fill('#crit-vedo', 'Vedo tre fasce e il titolo in basso');
+  await b.fill('#crit-ese', 'E se il titolo salisse dentro la forma chiara?');
+  await b.click('#crit-rispondi button[type="submit"]');
+  await b.waitForSelector('#crit-risposte .risposta');
+  assert.equal(await coins(b), primaB + 3);
+  assert.equal(await b.isVisible('#crit-rispondi'), false, 'una risposta a testa');
+  await shot(b, '24-crit');
+
+  await a.click('#crit-indietro');
+  await a.waitForFunction(() => /1 risposta/.test(document.getElementById('crit-list').textContent));
+  await a.click('#crit-list .voce-testa');
+  await a.waitForSelector('#crit-risposte .risposta');
+  assert.match(await a.textContent('#crit-risposte'), /bruno[\s\S]*Vedo tre fasce[\s\S]*E se il titolo salisse/i);
+  await a.click('#crit-ritira');
+  await a.waitForFunction(() => /ritirato/.test(document.getElementById('crit-msg').textContent));
+  assert.equal((await (await api('/api/crit')).json()).posts.length, 0, 'ritirato dal nodo, con le risposte');
+  await a.click('#sheet-crit [data-close]');
+  await b.click('#sheet-crit [data-close]');
+});
+
+await step('un invito vale una volta sola: chi lo apre entra senza conoscere il codice', async () => {
+  const p = ada.page;
+  await openYou(p);
+  await p.click('#invita');
+  await p.waitForSelector('#invito-box:not([hidden])');
+  const link = await p.inputValue('#invito-link');
+  assert.match(link, new RegExp(`^${BASE}/#invito-[A-Za-z0-9_-]{20,}$`));
+  await p.click('#sheet-you [data-close]');
+  const entra = async (atteso) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const pagina = await ctx.newPage();
+    await pagina.goto(link);
+    await pagina.waitForSelector('#curio:not([hidden])');
+    const out = { titolo: await pagina.textContent('#curio-when'), indirizzo: pagina.url() };
+    // lo stato si completa quando il nodo ha risposto: si aspetta quello, non la prima scritta
+    await pagina.waitForFunction((re) => new RegExp(re).test(document.getElementById('status').textContent), atteso, { timeout: 15000 }).catch(() => {});
+    out.stato = await pagina.evaluate(() => document.getElementById('status').textContent);
+    await ctx.close();
+    return out;
+  };
+  const primo = await entra('alveare: blocco|catena non valida');
+  assert.match(primo.titolo, /Benvenuto/);
+  assert.ok(!primo.indirizzo.includes('invito'), 'il gettone sparisce dalla barra degli indirizzi');
+  // è dentro: il nodo gli fa leggere la catena (che la prova prima ha manomesso apposta: lui se ne accorge, come tutti)
+  assert.match(primo.stato, /alveare: blocco \d+ ✓|catena non valida/, `è dentro: legge la catena (${primo.stato})`);
+  assert.doesNotMatch(primo.stato, /serve il codice invito/);
+  const secondo = await entra('serve il codice');
+  assert.match(secondo.titolo, /Invito non valido/);
+  assert.match(secondo.stato, /serve il codice invito/);
+});
+
+await step('musica e suoni: il motore suona davvero, senza tacere e senza gracchiare, e si spegne dalle impostazioni', async () => {
+  const p = bruno.page;
+  // venti secondi di musica costruiti «fuori linea»: si misura quanto è forte
+  const m = await p.evaluate(async () => {
+    const { banda } = await import('./suono.js');
+    const S = 22050, T = 12;
+    const c = new OfflineAudioContext(1, S * T, S);
+    const b = banda(c);
+    b.volume(0.75, 0.3);
+    b.programma(T);
+    b.effetto('giusta');
+    const d = (await c.startRendering()).getChannelData(0);
+    let picco = 0, q = 0;
+    for (const v of d) { picco = Math.max(picco, Math.abs(v)); q += v * v; }
+    return { picco, rms: Math.sqrt(q / d.length), rotto: d.some((v) => !Number.isFinite(v)) };
+  });
+  assert.ok(!m.rotto && m.rms > 0.01 && m.picco < 0.95, `rms ${m.rms.toFixed(3)}, picco ${m.picco.toFixed(2)}`);
+  await openYou(p);
+  assert.equal(await p.isChecked('#suoni'), true);
+  await p.uncheck('#suoni');
+  await p.click('#sheet-you [data-close]');
+  await p.reload();
+  await p.waitForFunction(() => document.getElementById('status').textContent.length > 0);
+  await openYou(p);
+  assert.equal(await p.isChecked('#suoni'), false, 'la scelta resta');
+  await p.click('#sheet-you [data-close]');
 });
 
 await step('nessun errore nella pagina e nessuna violazione delle regole di sicurezza', async () => {
