@@ -161,11 +161,11 @@ export function createCinema(el) {
       e.preventDefault();
     }
   }, true);
-  addEventListener('keydown', (e) => {
-    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || el.dataset.zoom || turning) return;
-    if (e.target !== document.body && !el.contains(e.target)) return;
-    scorri(giro.angolo + (e.key === 'ArrowRight' ? 90 : -90), 1000);
-  });
+  // Un quarto di giro in un verso o nell'altro (le frecce della tastiera, in app.js).
+  function passo(verso) {
+    if (turning || el.dataset.zoom) return Promise.resolve(false);
+    return scorri(giro.angolo + 90 * Math.sign(verso), 1000);
+  }
 
   // La luce: si accende l'oggetto stesso, non un contorno. Col dito finché si preme, col mouse passandoci sopra.
   function accendi(nome, on) {
@@ -193,7 +193,7 @@ export function createCinema(el) {
   arriva(0);
   apply('sleep');
   setTimeout(() => set('idle'), 400);
-  return { set, pulse, wake, still, turn, setCounts() {}, look() {}, get state() { return state; }, get side() { return side; }, get turning() { return turning; } };
+  return { set, pulse, wake, still, turn, passo, setCounts() {}, look() {}, get state() { return state; }, get side() { return side; }, get turning() { return turning; } };
 }
 
 export { POSES };

@@ -958,7 +958,8 @@ function wire() {
   addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     if (app.classList.contains('talking') || app.classList.contains('at-den') || document.querySelector('dialog[open]')) return;
-    ACTIONS.turn();
+    $('curio').hidden = true;
+    face.passo(e.key === 'ArrowRight' ? 1 : -1);
   });
   // ogni minuto passato al bar conta: ogni quarto d'ora arriva una moneta
   setInterval(() => {
