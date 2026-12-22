@@ -1,15 +1,14 @@
-// La stazione gira davvero: è un solido con quattro spazi attorno a uno spigolo centrale, visto sempre
-// dalla stessa altezza (isometria). I disegni restano quelli dipinti: ogni pezzo sta su un piano
-// (muro, fianco, pavimento) oppure è una figura che guarda chi la guarda, e per ogni angolo qui si
-// calcola dove cade sullo schermo. Con la stanza ferma al suo posto la trasformazione è nulla: il
-// disegno si vede esattamente com'è stato fatto.
+// Il bar gira davvero: è una sala sola, col bancone su un muro corto e la bisca di fronte, sull'altro.
+// Si guarda sempre dalla stessa altezza (isometria), e i muri dalla parte di chi guarda si tolgono, come
+// in una casa di bambola. I disegni restano quelli dipinti: ogni pezzo sta su un piano (muro, fianco,
+// pavimento) oppure è una figura che guarda chi la guarda, e per ogni angolo qui si calcola dove cade
+// sullo schermo. Visti dal loro angolo, i disegni restano esattamente come sono stati fatti.
 //
-// Coordinate di uno spazio: X corre lungo il muro di destra, Y lungo quello di sinistra, Z in alto.
-// Sullo schermo, di fronte: x = X − Y, y = m·(X + Y) − Z.
+// Le cose del bar («a») si misurano dall'angolo del bar, quelle della bisca («b») dall'angolo opposto:
+// X lungo il muro corto, Y lungo quello lungo, Z in alto. Di fronte: x = X − Y, y = m·(X + Y) − Z.
 
-export const LATI = ['a', 'd', 'b', 'c']; // l'ordine in cui si incontrano girando: banco, pista, bisca, terrazza
+export const LATI = ['a', 'd', 'b', 'c']; // girando: dal bancone, di lato (l'oblò), dai tavoli, dall'altro lato (il murale)
 const RAD = Math.PI / 180;
-const LARGA = 3120; // la stazione vista a 45 gradi, da un capo all'altro, in unità della scena
 
 export const angoloDi = (lato) => LATI.indexOf(lato) * 90;
 export const latoDi = (gradi) => LATI[((Math.round(gradi / 90) % 4) + 4) % 4];
@@ -28,13 +27,27 @@ export function fermata(partenza, ora, velocita) {
   return vicino;
 }
 
-// Un punto dello spazio, girato di «gradi» attorno allo spigolo centrale, in unità della scena.
-export function proietta(mondo, stanza, [X, Y, Z], gradi) {
+// Un punto girato di «gradi» attorno al centro della sala, in unità della scena, rispetto a dove cade il centro.
+// Le due metà sono una il mezzo giro dell'altra: per tutte e due il conto è lo stesso.
+export function proietta(mondo, [X, Y, Z], gradi) {
   const c = Math.cos(gradi * RAD), s = Math.sin(gradi * RAD);
-  const t = mondo.muro / 2;
-  const x = X + t, y = Y + t;
+  const x = X - mondo.sala[0] / 2, y = Y - mondo.sala[1] / 2;
   const xx = x * c - y * s, yy = x * s + y * c;
-  return [xx - yy, mondo.m * (xx + yy) - Z - mondo.m * mondo.muro];
+  return [xx - yy, mondo.m * (xx + yy) - Z];
+}
+
+// Quanto si apre verso chi guarda un piano «x» o «y»: 1 di fronte, 0 di taglio, negativo se è di spalle.
+const apre = (piano, gradi) => {
+  const c = Math.cos(gradi * RAD), s = Math.sin(gradi * RAD);
+  return piano === 'x' ? c + s : c - s;
+};
+
+// Quanto si vede un pezzo: quello che sta appoggiato a un muro sparisce insieme al suo muro.
+export function presenza(pezzo, gradi) {
+  if (!pezzo.muro) return 1;
+  const a = apre(pezzo.muro, gradi);
+  if (a < 0.02) return 0;
+  return pezzo.netto ? 1 : Math.min(1, a / 0.35);
 }
 
 // La trasformazione di un pezzo a un certo angolo, o null se da lì non si vede.
@@ -47,20 +60,32 @@ export function posa(mondo, pezzo, gradi) {
   if (pezzo.t === 'x' || pezzo.t === 'y') {
     if (pezzo.retro ? a > -0.02 : a < 0.02) return null; // di taglio, o girato dall'altra parte
   }
-  const [x, y] = proietta(mondo, pezzo.s, pezzo.p, gradi);
+  if (!presenza(pezzo, gradi)) return null;
+  const [x, y] = proietta(mondo, pezzo.p, gradi);
   return [a, b, cc, d, x, y];
 }
 
-// Il riquadro di un pezzo nella pianta comune (il quarto «a» è dritto, gli altri sono girati).
+// Il riquadro di un pezzo nella pianta della sala, misurata tutta dall'angolo del bar.
 export function pianta(mondo, pezzo) {
-  const t = mondo.muro / 2;
   const [x0, x1, y0, y1, z0, z1] = pezzo.b;
-  const g = LATI.indexOf(pezzo.s);
-  const X = [x0 + t, x1 + t], Y = [y0 + t, y1 + t];
-  if (g === 0) return [X[0], X[1], Y[0], Y[1], z0, z1];
-  if (g === 1) return [Y[0], Y[1], -X[1], -X[0], z0, z1];
-  if (g === 2) return [-X[1], -X[0], -Y[1], -Y[0], z0, z1];
-  return [-Y[1], -Y[0], X[0], X[1], z0, z1];
+  const [W, L] = mondo.sala;
+  return pezzo.s === 'a' ? [x0, x1, y0, y1, z0, z1] : [W - x1, W - x0, L - y1, L - y0, z0, z1];
+}
+
+// L'inquadratura: dove cade il centro della sala e quanto si è lontani. Dal bancone e dai tavoli si sta
+// vicini, com'è dipinto; in mezzo si fa un passo indietro finché la sala entra tutta nello schermo.
+export function inquadra(mondo, gradi, largo, alto) {
+  const c = Math.cos(gradi * RAD), s = Math.sin(gradi * RAD);
+  const [W, L] = mondo.sala;
+  const [px, py] = mondo.perno[c > 0 ? 'a' : 'b'];
+  let f = Math.min(1, Math.abs(s) / 0.72);
+  f = f * f * (3 - 2 * f);
+  const lungo = L * Math.abs(c + s) + W * Math.abs(c - s);
+  // (su un telefono non oltre la metà: si perde un angolo di muro, ma le figure restano grandi abbastanza)
+  const sta = Math.max(0.5, Math.min(0.85, largo / (lungo * 1.03), alto / ((mondo.m * lungo + mondo.alto + 190) * 1.05)));
+  const casa = [px + (W - L) / 2, py + (mondo.m * (W + L)) / 2];
+  const mezzo = [mondo.w / 2, mondo.h / 2 + mondo.alto / 2 + 70];
+  return { x: casa[0] + (mezzo[0] - casa[0]) * f, y: casa[1] + (mezzo[1] - casa[1]) * f, s: 1 - (1 - sta) * f };
 }
 
 // Chi copre chi, visto da un quarto del giro: due scatole separate su un asse hanno sempre lo stesso
@@ -73,9 +98,12 @@ export function ordine(mondo, quarto) {
   const e = 0.5;
   const dietro = (a, b) => a[5] <= b[4] + e || (sx ? a[1] <= b[0] + e : a[0] >= b[1] - e) || (sy ? a[3] <= b[2] + e : a[2] >= b[3] - e);
   const n = q.length;
+  // i pezzi che da qui non si vedono (muri tolti, facce di spalle) non devono decidere l'ordine degli altri
+  const c_e = mondo.pezzi.map((p) => !!posa(mondo, p, quarto * 90 - angoloDi(p.s)));
   const prima = Array.from({ length: n }, () => []);
   const conta = new Array(n).fill(0);
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (!c_e[i] || !c_e[j]) continue;
     const ij = dietro(q[i], q[j]), ji = dietro(q[j], q[i]);
     const primo = ij === ji ? (ij ? 0 : -1) : ij ? -1 : 1; // tutti e due i sensi: non si coprono. Nessuno: vale l'ordine scritto
     if (primo < 0) { prima[i].push(j); conta[j]++; }
@@ -92,7 +120,7 @@ export function ordine(mondo, quarto) {
 }
 
 // ---- la parte che sta nella pagina --------------------------------------------------
-export function createGiro(scena, arte, mondo) {
+export function createGiro(scena, arte, mondo, tocchi) {
   const parti = mondo.pezzi.map((p) => {
     const el = document.createElement('div');
     el.className = `ly ${p.c || ''}`;
@@ -114,7 +142,7 @@ export function createGiro(scena, arte, mondo) {
     }
     if (p.piu) for (const n of p.piu) el.append(extra(n, p));
     arte.append(el);
-    return { p, el, giro: angoloDi(p.s), vista: true, faccia: 0, figure };
+    return { p, el, giro: angoloDi(p.s), vista: true, quanto: 1, figure };
   });
 
   function extra(n, p) {
@@ -134,12 +162,12 @@ export function createGiro(scena, arte, mondo) {
   let angolo = 0;
   let quarto = -1;
   let k = 1;
-  let passo = 0.42;
+  let largo = 0, alto = 0;
   const ordini = [];
   function misura() {
     k = scena.clientWidth / mondo.w;
-    // vista di taglio la stazione è larga più di due stanze: lo schermo stretto deve arretrare di più
-    passo = 1 - Math.min(0.58, scena.parentElement.clientWidth / (k * LARGA));
+    largo = scena.parentElement.clientWidth / k;
+    alto = scena.parentElement.clientHeight / k;
   }
 
   function disegna() {
@@ -149,34 +177,25 @@ export function createGiro(scena, arte, mondo) {
       const z = (ordini[q] = ordini[q] || ordine(mondo, q));
       parti.forEach((o, i) => { o.el.style.zIndex = z[i]; });
     }
-    // lo spigolo resta il perno; ogni stanza però ha il suo punto giusto sullo schermo
-    let px = 0, py = 0;
-    for (const l of LATI) {
-      const v = Math.max(0, Math.cos((angolo - angoloDi(l)) * RAD)) ** 2;
-      px += v * mondo.perno[l][0];
-      py += v * mondo.perno[l][1];
-    }
-    // a metà strada si fa un passo indietro, così si vede tutta la stazione
-    const s = 1 - passo * Math.sin(angolo * 2 * RAD) ** 2;
-    arte.style.transform = s > 0.9999 ? '' : `scale(${s.toFixed(4)})`;
+    const v = inquadra(mondo, angolo, largo, alto);
+    const scala = v.s > 0.9999 ? '' : `scale(${v.s.toFixed(4)})`;
+    arte.style.transform = scala;
+    if (tocchi) tocchi.style.transform = scala;
     for (const o of parti) {
       const g = angolo - o.giro;
-      // uno spazio girato di spalle è coperto dai muri: non si disegna
-      const nascosto = o.p.sempre ? false : Math.cos(g * RAD) < -0.35;
-      const t = nascosto ? null : posa(mondo, o.p, g);
+      const t = posa(mondo, o.p, g);
       if (!t) {
         if (o.vista) { o.vista = false; o.el.style.display = 'none'; }
         continue;
       }
       if (!o.vista) { o.vista = true; o.el.style.display = ''; }
-      const dx = t[4] + px - o.p.k[0], dy = t[5] + py - o.p.k[1];
+      if (o.p.muro) {
+        const q = presenza(o.p, g);
+        if (q !== o.quanto) { o.quanto = q; o.el.style.opacity = q < 1 ? q.toFixed(3) : ''; }
+      }
+      const dx = t[4] + v.x - o.p.k[0], dy = t[5] + v.y - o.p.k[1];
       const piatto = Math.abs(t[0] - 1) + Math.abs(t[1]) + Math.abs(t[2]) + Math.abs(t[3] - 1) < 1e-6;
       o.el.style.transform = piatto && Math.abs(dx) + Math.abs(dy) < 0.05 ? '' : `matrix(${t[0].toFixed(5)},${t[1].toFixed(5)},${t[2].toFixed(5)},${t[3].toFixed(5)},${(dx * k).toFixed(2)},${(dy * k).toFixed(2)})`;
-      if (Array.isArray(o.p.f)) {
-        const d = manca(0, g);
-        const f = d > 22.5 ? 0 : d < -22.5 ? 2 : 1;
-        if (f !== o.faccia || !o.el.dataset.vista) { o.faccia = f; o.el.dataset.vista = f; }
-      }
     }
   }
 

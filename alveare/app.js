@@ -682,8 +682,16 @@ async function wipeAll() {
 // ---- viste -----------------------------------------------------------------
 // Al banco (primo piano del barista, con l'ultima risposta accanto) oppure nel bar (vista dall'alto).
 const app = document.querySelector('.app');
+// Dove sta sullo schermo un oggetto, in percentuale di chi lo contiene: da lì parte lo zoom.
+function dove(nome, dentro) {
+  const s = document.querySelector(`.spot-${nome}`).getBoundingClientRect();
+  if (!s.width) return '';
+  const r = dentro.getBoundingClientRect();
+  const x = ((s.x + s.width / 2 - r.x) / r.width) * 100, y = ((s.y + s.height / 2 - r.y) / r.height) * 100;
+  return `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+}
 function talk(on) {
-  if (on) $('face').style.transformOrigin = face.side === 'a' ? '74% 50%' : '50% 60%';
+  if (on) $('face').style.transformOrigin = (face.side !== 'a' && dove('barista', $('face'))) || (face.side === 'b' ? '50% 60%' : '74% 50%');
   app.classList.toggle('talking', on);
   if (!on) {
     $('thread').scrollTop = $('thread').scrollHeight;
@@ -704,7 +712,7 @@ const den = createDen({
   onClose: () => app.classList.remove('at-den'),
 });
 function sit(chi) {
-  $('face').style.transformOrigin = chi === 'robot' ? '72% 55%' : '29% 58%';
+  $('face').style.transformOrigin = (face.side !== 'b' && dove(chi === 'robot' ? 'quiz' : 'den', $('face'))) || (chi === 'robot' ? '72% 55%' : '29% 58%');
   den.open(chi);
   app.classList.add('at-den');
 }
@@ -734,6 +742,10 @@ function curio() {
   const box = $('curio');
   $('curio-when').textContent = c.when;
   $('curio-text').textContent = c.text;
+  // il fumetto sta sopra al delfino, da qualunque parte lo si guardi
+  const [x, y] = face.side === 'a' ? [] : dove('dolphin', document.querySelector('.photo')).split('% ').map(parseFloat);
+  box.style.left = x ? `${Math.max(9, Math.min(28, x - 12))}%` : '';
+  box.style.bottom = x ? `${Math.min(70, 100 - y + 8)}%` : '';
   box.hidden = false;
   box.classList.remove('pop');
   void box.offsetWidth; // fa ripartire l'animazione
@@ -745,7 +757,9 @@ function curio() {
 // Zoom della scena verso un oggetto mentre la sua scheda è aperta.
 function zoomTo(name) {
   const stage = $('face');
-  stage.dataset.zoom = name;
+  // dal banco le inquadrature sono studiate una per una; dalle altre viste si va dritti sull'oggetto
+  if (face.side !== 'a') stage.style.setProperty('--qui', dove(name, stage.querySelector('.photo')));
+  stage.dataset.zoom = face.side === 'a' ? name : 'qui';
 }
 
 // ---- cronologia e archivio ----------------------------------------------
@@ -800,12 +814,8 @@ const ACTIONS = {
     talk(true);
     $('q').focus();
   },
-  turn: () => {
-    $('curio').hidden = true;
-    face.turn();
-  },
-  'turn-a': () => face.turn('a'),
-  'turn-b': () => face.turn('b'),
+  'turn-a': () => ($('curio').hidden = true, face.turn('a')),
+  'turn-b': () => ($('curio').hidden = true, face.turn('b')),
   den: () => sit('losco'),
   quiz: () => sit('robot'),
   spark: () => startSpark(),

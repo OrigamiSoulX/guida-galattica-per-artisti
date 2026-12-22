@@ -36,7 +36,8 @@ usate per decidere dove va ogni cosa. Quelle con il segno ✔ sono controllate d
 | retro, fascia davanti | vuota (0–4%) | globo e cane (circa un terzo del centro) |
 | baricentro del banco (0,5 = centro) | 0,59 | 0,57 |
 
-I numeri sono stati misurati prima che la stazione girasse a 360 gradi; la vista di fronte è rimasta la stessa.
+I numeri sono stati misurati prima che la sala girasse a 360 gradi. Le due viste principali sono rimaste le stesse, ma ora in basso a sinistra
+si intravede l'altra parte della sala: dal banco il tavolo verde, dai tavoli l'ampolla.
 
 ## Per aggiungere qualcosa
 

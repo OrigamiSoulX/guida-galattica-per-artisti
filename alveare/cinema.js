@@ -49,9 +49,8 @@ export function createCinema(el) {
   }
 
   // ---- la stazione gira: si trascina col dito e si ferma su una delle quattro viste ----
-  const giro = createGiro(el.querySelector('.scene'), el.querySelector('.art'), MONDO);
+  const giro = createGiro(el.querySelector('.scene'), el.querySelector('.art'), MONDO, el.querySelector('.tocchi'));
   const nomi = JSON.parse(el.querySelector('.art').dataset.nomi);
-  const tocchi = [...el.querySelectorAll('.tocchi')];
   let side = 'a';
   let turning = false;
   let corsa = 0; // il numero dell'animazione in corso: una nuova ferma la vecchia
@@ -77,7 +76,6 @@ export function createCinema(el) {
     side = latoDi(tondo);
     el.dataset.side = side;
     el.querySelector('.art').setAttribute('aria-label', nomi[side]);
-    for (const t of tocchi) t.hidden = t.dataset.lato !== side;
     turning = false;
     el.classList.remove('turning');
   }

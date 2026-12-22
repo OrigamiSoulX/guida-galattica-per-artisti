@@ -1,7 +1,7 @@
 // Prove delle parti che non hanno bisogno del browser: ricerca, stile, catena.
 //   node --test test/unit.mjs
 import { MONDO } from '../mondo.js';
-import { posa, proietta, ordine, latoDi, fermata, manca } from '../giro.js';
+import { posa, presenza, proietta, inquadra, pianta, ordine, angoloDi, latoDi, fermata, manca } from '../giro.js';
 import { prossimo, FUORI } from '../cane.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -300,7 +300,7 @@ test('offline: la lista dei file da tenere in memoria combacia con quelli che ci
   const tutti = new Set([...lista('CORE'), ...lista('SPRITE').map((n) => `assets/sprite/${n}.webp`), ...lista('BISCA').map((n) => `assets/bisca/${n}`)]);
   for (const f of usati) assert.ok(tutti.has(f), `${f} è nella pagina ma non nella memoria offline`);
   const nelMondo = new Set(MONDO.pezzi.flatMap((p) => [].concat(p.f)));
-  for (const f of nelMondo) assert.ok(tutti.has(`assets/sprite/${f}.webp`), `${f} è nella stazione ma non nella memoria offline`);
+  for (const f of nelMondo) assert.ok(tutti.has(`assets/sprite/${f}.webp`), `${f} è nella sala ma non nella memoria offline`);
 });
 
 test('Briciola: esce, torna, e dopo due uscite dorme', () => {
@@ -314,32 +314,52 @@ test('Briciola: esce, torna, e dopo due uscite dorme', () => {
 
 const pezzo = (n) => MONDO.pezzi.find((p) => p.n === n);
 
-test('la stazione: con la stanza ferma ogni disegno è esattamente com’è stato dipinto', () => {
+test('la sala: dal banco e dai tavoli ogni disegno è esattamente com’è stato dipinto', () => {
   for (const p of MONDO.pezzi) {
-    if (p.retro) continue;
+    if (p.retro || p.n.startsWith('cavi')) continue; // i cavi sono stati spostati sul bordo della sala
     const [a, b, c, d, x, y] = posa(MONDO, p, 0);
     assert.ok(Math.abs(a - 1) + Math.abs(b) + Math.abs(c) + Math.abs(d - 1) < 1e-9, `${p.n} è deformato`);
-    const [px, py] = MONDO.perno[p.s];
+    const v = inquadra(MONDO, angoloDi(p.s), 1536, 2752);
+    assert.equal(v.s, 1);
     // gli arrotondamenti della pianta non devono spostare niente che si veda
-    assert.ok(Math.hypot(x + px - p.k[0], y + py - p.k[1]) < 1.5, `${p.n} è spostato`);
+    assert.ok(Math.hypot(x + v.x - p.k[0], y + v.y - p.k[1]) < 1.5, `${p.n} è spostato`);
   }
 });
 
-test('la stazione: dopo un giro intero si torna al punto di partenza, e le quattro stanze combaciano', () => {
+test('la sala: i tavoli sono di fronte al bancone, dalla parte opposta', () => {
+  const [W, L] = MONDO.sala;
+  const meta = (n) => { const [x0, x1, y0, y1] = pianta(MONDO, pezzo(n)); return [(x0 + x1) / 2, (y0 + y1) / 2]; };
+  for (const n of ['bancone-y', 'barista-idle', 'scaffale-y', 'ampolla']) assert.ok(meta(n)[1] < L / 2, `${n} sta dalla parte del banco`);
+  for (const n of ['b-losco', 'b-tavolo', 'b-robot', 'b-leggio-y', 'b-globo', 'b-cane']) assert.ok(meta(n)[1] > L / 2, `${n} sta di fronte al banco`);
+  for (const p of MONDO.pezzi.filter((q) => q.t === 'f')) { const [x, y] = meta(p.n); assert.ok(x > 0 && x < W && y > 0 && y < L, `${p.n} è fuori dalla sala`); }
+});
+
+test('la sala: un giro intero riporta al punto di partenza, e le due metà stanno sulla stessa pianta', () => {
   const vicini = (a, b, che) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6, che);
-  for (const p of MONDO.pezzi) vicini(proietta(MONDO, p.s, p.p, 0), proietta(MONDO, p.s, p.p, 360), p.n);
-  // la testata di un muro è la stessa vista dalle due stanze che divide
-  const t = MONDO.muro;
-  for (let g = 0; g < 360; g += 15) vicini(proietta(MONDO, 'a', [500, -t, 0], g), proietta(MONDO, 'd', [0, 500, 0], g - 90), `muro a ${g}`);
+  const [W, L] = MONDO.sala;
+  for (const p of MONDO.pezzi) vicini(proietta(MONDO, p.p, 0), proietta(MONDO, p.p, 360), p.n);
+  for (let g = 0; g < 360; g += 15) vicini(proietta(MONDO, [300, 500, 40], g), proietta(MONDO, [W - 300, L - 500, 40], g - 180), `punto a ${g}`);
   assert.deepEqual([0, 90, 180, 270, 360, -90].map(latoDi), ['a', 'd', 'b', 'c', 'a', 'c']);
 });
 
-test('la stazione: in ogni quarto di giro chi sta davanti copre chi sta dietro', () => {
+test('la sala: da ogni parte si vede dentro, perché i muri davanti si tolgono con quello che hanno appeso', () => {
+  const visto = (n, g) => { const p = pezzo(n); const r = g - angoloDi(p.s); return !!posa(MONDO, p, r) && presenza(p, r) > 0; };
+  for (let g = 0; g < 360; g += 5) {
+    const muri = MONDO.pezzi.filter((p) => /^[ab]-muro-(sx|dx)$/.test(p.n) && visto(p.n, g)).map((p) => p.n);
+    assert.ok(muri.length >= 1 && muri.length <= 2, `a ${g} gradi: ${muri}`);
+    assert.equal(visto('scaffale-y', g), visto('a-muro-dx', g), `scaffale a ${g}`);
+    assert.equal(visto('libreria-x', g), visto('a-muro-sx', g), `libreria a ${g}`);
+  }
+});
+
+test('la sala: in ogni quarto di giro chi sta davanti copre chi sta dietro', () => {
   const n = (q, a, b) => { const z = ordine(MONDO, q); return z[MONDO.pezzi.indexOf(pezzo(a))] < z[MONDO.pezzi.indexOf(pezzo(b))]; };
   for (let q = 0; q < 4; q++) assert.deepEqual([...ordine(MONDO, q)].sort((a, b) => a - b), MONDO.pezzi.map((_, i) => i + 1));
   assert.ok(n(0, 'scaffale-y', 'barista-idle') && n(0, 'barista-idle', 'bancone-y') && n(0, 'bancone-y', 'sgabello2'), 'scaffale, barista, banco, sgabello');
   assert.ok(n(0, 'tappeto', 'ampolla') && n(0, 'ampolla', 'gatto') && n(0, 'bancone-z', 'cassa'));
-  assert.ok(n(2, 'b-losco', 'b-tavolo') && n(2, 'b-robot', 'b-leggio-y') && n(1, 'd-muro-dx', 'nave') && n(3, 'c-pavimento', 'telescopio'));
+  assert.ok(n(2, 'b-losco', 'b-tavolo') && n(2, 'b-robot', 'b-leggio-y'));
+  assert.ok(n(0, 'ampolla', 'b-tavolo') && n(2, 'b-tavolo', 'ampolla'), 'quello che è di fronte passa davanti girando');
+  assert.ok(n(1, 'bancone-yr', 'barista-idle') && n(2, 'bancone-yr', 'barista-idle'), 'da dietro, il barista sta davanti al banco');
 });
 
 test('niente passa attraverso qualcos’altro: gli ingombri in pianta non si toccano', () => {
@@ -363,13 +383,18 @@ test('composizione: sul tappeto ci stanno ampolla, tavolino e gatto (arte/COMPOS
 test('le zone da toccare seguono la sagoma, bastano per un dito e non ci sono contorni tratteggiati', () => {
   const leggi = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const html = leggi('index.html');
-  const zone = [...leggi('scena.css').matchAll(/\.spot-([a-z]+) \{ left: ([\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; clip-path: polygon\(([^)]*)\)/g)];
-  assert.equal(zone.length, 17);
-  for (const [, nome, l, , w, h, punti] of zone) {
-    // su un telefono da 390 la scena è larga 421 punti e alta 754
-    assert.ok(w * 4.21 >= 44 && h * 7.54 >= 44, `${nome} è troppo piccolo per un dito`);
+  const css = leggi('scena.css');
+  const zone = [...css.matchAll(/data-side='([abcd])'\](?:\[data-dog='dorme'\])? \.spot-([a-z]+) \{ left: (-?[\d.]+)%; top: ([\d.]+)%; width: ([\d.]+)%; height: ([\d.]+)%; clip-path: polygon\(([^)]*)\)/g)];
+  const chi = (l) => new Set(zone.filter((z) => z[1] === l).map((z) => z[2]));
+  for (const n of ['books', 'board', 'neon', 'panel', 'barista', 'till', 'guide', 'dolphin', 'turn']) assert.ok(chi('a').has(n), `${n} dal banco`);
+  for (const n of ['den', 'quiz', 'spark', 'dog', 'back']) assert.ok(chi('b').has(n), `${n} dai tavoli`);
+  for (const l of ['c', 'd']) assert.ok(['barista', 'dolphin', 'den', 'quiz', 'spark', 'dog', 'turn', 'back'].every((n) => chi(l).has(n)), `di lato (${l}) si tocca tutto quello che si vede`);
+  for (const [, lato, nome, l, , w, h, punti] of zone) {
+    // su un telefono da 390 la scena è larga 421 punti e alta 754; di lato si è lontani il doppio, e le zone sono più piccole
+    const m = 'ab'.includes(lato) ? 44 : 26;
+    assert.ok(w * 4.21 * (m === 44 ? 1 : 0.5) >= m - 0.5 && h * 7.54 * (m === 44 ? 1 : 0.5) >= m - 0.5, `${nome} è troppo piccolo per un dito (${lato})`);
     assert.ok(punti.split(',').length >= 10, `${nome} non è una sagoma`);
-    if (['dolphin', 'dog', 'spark', 'turn', 'back', 'guide', 'till'].includes(nome)) assert.ok(Number(l) >= 3.6 && Number(l) + Number(w) <= 96.4, `${nome} tocca il bordo`);
+    if (lato === 'a' && ['dolphin', 'turn', 'guide', 'till'].includes(nome) || lato === 'b' && ['dog', 'spark', 'back'].includes(nome)) assert.ok(Number(l) >= 3.6 && Number(l) + Number(w) <= 96.4, `${nome} tocca il bordo`);
     assert.ok(html.includes(`spot-${nome}"`), `${nome} non è nella pagina`);
     assert.ok(MONDO.pezzi.some((p) => p.tocco === nome), `${nome} non accende niente`);
   }
@@ -381,7 +406,7 @@ test('il gesto: lasciando il dito ci si ferma sempre su una vista intera', () =>
   assert.equal(fermata(0, 30, 0.1), 90); // deciso: va avanti
   assert.equal(fermata(0, -30, -0.1), -90);
   assert.equal(fermata(90, 230, 0), 270);
-  assert.equal(fermata(0, 50, 9), 90); // un colpo velocissimo non fa saltare stanze
+  assert.equal(fermata(0, 50, 9), 90); // un colpo velocissimo non fa saltare viste
   for (let i = -400; i < 400; i += 7) assert.equal(Math.abs(fermata(0, i, 0) % 90), 0);
   assert.equal(manca(270, 0), 90);
   assert.equal(manca(0, 270), -90);

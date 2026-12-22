@@ -3,32 +3,43 @@
 import json,subprocess,numpy as np,cv2,os
 from PIL import Image
 A=os.environ.get('ALVEARE','../..')
-js="import {MONDO} from './mondo.js';import {ordine,posa} from './giro.js';console.log(JSON.stringify({m:MONDO,o:[0,1,2,3].map(q=>ordine(MONDO,q)),v:MONDO.pezzi.map(p=>!!posa(MONDO,p,0))}))"
+js="import {MONDO} from './mondo.js';import {ordine,posa,presenza,inquadra,angoloDi} from './giro.js';console.log(JSON.stringify({m:MONDO,o:[0,1,2,3].map(q=>ordine(MONDO,q)),q:[0,1,2,3].map(q=>inquadra(MONDO,q*90,1536,2752)),v:[0,1,2,3].map(q=>MONDO.pezzi.map(p=>{const g=q*90-angoloDi(p.s);return presenza(p,g)>.5?posa(MONDO,p,g):null}))}))"
 D=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=A,capture_output=True,text=True,check=True).stdout); P=D['m']['pezzi']; W,H=D['m']['w'],D['m']['h']
-MARG=9; MINIMO=164  # 44 punti su un telefono largo 390
-def vista(lato,via=()):
-    q='adbc'.index(lato); own=np.zeros((H,W),np.int16)-1; idx=[i for i,p in enumerate(P) if p['s']==lato and D['v'][i] and p['n'] not in via and not p['n'].startswith(('lampada','braccio','b-lampada','cavi'))]
+LATI='adbc'; F=1300 # la vista di lato e' piu' larga della scena: margine attorno
+def figura(p): return np.asarray(Image.open(f"{A}/assets/sprite/{p['f']}.webp").convert('RGBA').getchannel('A').resize((p['r'][2],p['r'][3])))
+def vista(lato,via=()): # chi si vede in ogni punto, e quanto sarebbe grande ogni pezzo se niente lo coprisse
+    q=LATI.index(lato); own=np.full((H+2*F,W+2*F),-1,np.int16); cx,cy=D['q'][q]['x'],D['q'][q]['y']; intero={}
+    idx=[i for i,p in enumerate(P) if D['v'][q][i] and p['n'] not in via and not p['n'].startswith(('lampada','braccio','b-lampada','cavi','insegna'))]
     for i in sorted(idx,key=lambda i:D['o'][q][i]):
-        p=P[i]; x,y,w,h=p['r']; f=p['f'] if isinstance(p['f'],str) else p['f'][1]; a=np.asarray(Image.open(f'{A}/assets/sprite/{f}.webp').convert('RGBA').getchannel('A').resize((w,h)))
-        X0,Y0,X1,Y1=max(x,0),max(y,0),min(x+w,W),min(y+h,H)
-        if X1<=X0 or Y1<=Y0: continue
-        m=a[Y0-y:Y1-y,X0-x:X1-x]>110; own[Y0:Y1,X0:X1][m]=i
-    return own
-def zona(own,nome):
+        p=P[i]; a,b,c,d,x,y=D['v'][q][i]; kx,ky=p['r'][0]-p['k'][0],p['r'][1]-p['k'][1]; M=np.float32([[a,c,a*kx+c*ky+x+cx+F],[b,d,b*kx+d*ky+y+cy+F]]); m=cv2.warpAffine(figura(p),M,(W+2*F,H+2*F),flags=cv2.INTER_LINEAR)>110; own[m]=i
+        if p.get('tocco'): intero[p['tocco']]=intero.get(p['tocco'],0)+m.sum()
+    return own,intero,D['q'][q]['s']
+MARG=9; MINIMO=164  # 44 punti su un telefono largo 390
+def zona(own,nome,minimo=MINIMO,marg=MARG):
     di=np.array([p.get('tocco')==nome for p in P]+[False]); al=np.array([bool(p.get('tocco')) and p.get('tocco')!=nome for p in P]+[False]); mk=di[own].astype(np.uint8); altri=al[own]
-    el=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1)); mk=cv2.morphologyEx(mk,cv2.MORPH_CLOSE,el(9)); r=MARG
+    el=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1)); mk=cv2.morphologyEx(mk,cv2.MORPH_CLOSE,el(9)); r=marg
     while True:
         z=cv2.dilate(mk,el(r)); z[altri]=0; ys,xs=np.where(z)
-        if min(np.ptp(xs),np.ptp(ys))>=MINIMO or r>40: break
+        if min(np.ptp(xs),np.ptp(ys))>=minimo or r>40: break
         r+=3
     cs,_=cv2.findContours(z,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); cs=[c for c in cs if cv2.contourArea(c)>1200]; cs.sort(key=lambda c:-cv2.contourArea(c)); x0,y0,x1,y1=xs.min(),ys.min(),xs.max()+1,ys.max()+1; pts=[]
     for c in cs: q=cv2.approxPolyDP(c,2.6,True)[:,0]; pts+=[*q,q[0]]+([pts[0]] if pts else [])
     vero=(di[own]).sum(); print(f'{nome:8} {len(pts):4} punti  {len(cs)} parti  coperto {z[di[own]].sum()/vero:.3f}  in piu {(z.sum()-vero)/vero:.2f}  {(x1-x0)*421/1536:.0f}x{(y1-y0)*421/1536:.0f} px')
-    return f"left: {x0/W*100:.2f}%; top: {y0/H*100:.2f}%; width: {(x1-x0)/W*100:.2f}%; height: {(y1-y0)/H*100:.2f}%; clip-path: polygon("+', '.join(f'{(x-x0)/(x1-x0)*100:.1f}% {(y-y0)/(y1-y0)*100:.1f}%' for x,y in pts)+");"
+    return f"left: {(x0-F)/W*100:.2f}%; top: {(y0-F)/H*100:.2f}%; width: {(x1-x0)/W*100:.2f}%; height: {(y1-y0)/H*100:.2f}%; clip-path: polygon("+', '.join(f'{(x-x0)/(x1-x0)*100:.1f}% {(y-y0)/(y1-y0)*100:.1f}%' for x,y in pts)+");"
 via=['barista-'+n for n in ('listen','think','happy','unsure','care')]; R=[]
-va,vb,vd,vc=vista('a',via),vista('b',['b-cane-dorme']),vista('d'),vista('c'); vn=vista('b',['b-cane'])
-for n in ('books','board','neon','panel','dolphin','turn','barista','till','guide'): R.append(f'.spot-{n} {{ {zona(va,n)} }}')
-for n in ('den','quiz','spark','back','dog'): R.append(f'.spot-{n} {{ {zona(vb,n)} }}')
-R.append(f".stage[data-dog='dorme'] .spot-dog {{ {zona(vn,'dog')} }}")
-R.append(f'.spot-hatch {{ {zona(vd,"hatch")} }}'); R.append(f'.spot-door {{ {zona(vc,"door")} }}')
-open(A+'/scena.css','w').write("/* Generato da arte/officina/giro/tocchi.py: dove si tocca. Ogni zona segue la sagoma visibile del suo oggetto. */\n"+'\n'.join(R)+'\n')
+NOMI=['books','board','neon','panel','barista','till','guide','dolphin','turn','den','quiz','spark','dog','back']; INUTILI={'a':['back'],'b':['turn']} # la freccia che porta dove sei gia'
+def lato(l):
+    R=[]; dire=[]
+    own,intero,sc=vista(l,via+['b-cane-dorme']); dire.append(f'--- {l}'); dentro=np.zeros_like(own,bool); mx=0 if l in 'ab' else 900; dentro[F:F+H,F-mx:F+W+mx]=True; own=np.where(dentro,own,-1); notte=np.where(dentro,vista(l,via+['b-cane'])[0],-1)
+    for n in NOMI:
+        ids=[i for i,p in enumerate(P) if p.get('tocco')==n]; v=np.isin(own,ids).sum(); tot=intero.get(n,0)
+        if n in INUTILI.get(l,()) or v<9000 or v<.4*tot: R.append(f".stage[data-side='{l}'] .spot-{n} {{ display: none; }}"); dire.append(f'{n:8} non si tocca ({v}/{tot})'); continue
+        k=dict(minimo=MINIMO,marg=MARG) if l in 'ab' else dict(minimo=230,marg=16)
+        R.append(f".stage[data-side='{l}'] .spot-{n} {{ {zona(own,n,**k)} }}")
+        if n=='dog': R.append(f".stage[data-side='{l}'][data-dog='dorme'] .spot-dog {{ {zona(notte,n,**k)} }}")
+    return R,dire
+from multiprocessing import Pool
+if __name__=='__main__':
+    with Pool(4) as p:
+        for r,d in p.map(lato,LATI): R+=r; print('\n'.join(d))
+    open(A+'/scena.css','w').write("/* Generato da arte/officina/giro/tocchi.py: dove si tocca. Ogni zona segue la sagoma visibile del suo oggetto. */\n"+'\n'.join(R)+'\n')

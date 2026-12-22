@@ -18,7 +18,7 @@
 <body>
   <div class="app">
     <!-- Tutta l'interfaccia è il bar: gli oggetti si illuminano e si toccano.
-         La stazione gira a 360 gradi sotto il dito: il banco, la pista, i tavoli, la terrazza. -->
+         La sala gira a 360 gradi sotto il dito: il banco da una parte, i tavoli di fronte. -->
     <div id="face" class="stage" data-state="sleep" data-side="a">
       <div class="sky" aria-hidden="true">
         <img class="sky-planet" src="assets/sprite/pianeta.webp" alt="">
@@ -28,10 +28,10 @@
       </div>
       <div class="scene">
         <div class="photo">
-          <!-- I pezzi della stazione li mette giro.js, dalla pianta in mondo.js -->
-          <div class="art" role="img" aria-label="Il Bar 3000" data-nomi='{"a":"Il Bar 3000, uno shuttlegrill nello spazio: il barista alieno dietro il banco, un delfino con la visiera nella sua ampolla","d":"La pista fuori dal bar: una navetta bianca in sosta vicino alla pompa del carburante","b":"Il retro del Bar 3000: il tavolo della bisca, il robot della linea del tempo, il globo delle idee, la scritta Niente panico","c":"La terrazza: un telescopio puntato sulle stelle, un tavolino col tè, una balena dipinta sul muro"}'></div>
+          <!-- I pezzi della sala li mette giro.js, dalla pianta in mondo.js -->
+          <div class="art" role="img" aria-label="Il Bar 3000" data-nomi='{"a":"Il Bar 3000, uno shuttlegrill nello spazio: il barista alieno dietro il banco, un delfino con la visiera nella sua ampolla","d":"La sala vista di lato: i tavoli a sinistra, il banco a destra, dietro la libreria e una porta stagna","b":"I tavoli di fronte al banco: il tavolo della bisca, il robot della linea del tempo, il globo delle idee, la scritta Niente panico","c":"La sala vista dall’altro lato: il banco a sinistra, i tavoli a destra, sul muro una balena dipinta"}'></div>
           <!-- Le zone da toccare hanno la sagoma esatta degli oggetti (scena.css): niente contorni disegnati, si accende l'oggetto. -->
-          <div class="tocchi" data-lato="a">
+          <div class="tocchi">
             <button class="spot spot-books" type="button" data-act="sources" aria-label="Archivio"></button>
             <button class="spot spot-board" type="button" data-act="history" aria-label="Cronologia"></button>
             <button class="spot spot-panel" type="button" data-act="you" aria-label="Impostazioni"></button>
@@ -40,24 +40,16 @@
             <button class="spot spot-barista" type="button" data-act="talk" aria-label="Parla col barista"></button>
             <button class="spot spot-guide" type="button" data-act="guide" aria-label="La Guida: come funziona il bar"></button>
             <button class="spot spot-dolphin" type="button" data-act="curio" aria-label="Chiedi una curiosità all’Agente Sonar, il delfino"></button>
-            <button class="spot spot-turn" type="button" data-act="turn" aria-label="Gira la stazione: vai ai tavoli"></button>
-            <div id="curio" class="curio" role="status" hidden>
-              <p id="curio-when" class="curio-when"></p>
-              <p id="curio-text" class="curio-text"></p>
-            </div>
-          </div>
-          <div class="tocchi" data-lato="d" hidden>
-            <button class="spot spot-hatch" type="button" data-act="turn-b" aria-label="Il portello: entra dai tavoli"></button>
-          </div>
-          <div class="tocchi" data-lato="b" hidden>
+            <button class="spot spot-turn" type="button" data-act="turn-b" aria-label="Gira la sala: vai ai tavoli"></button>
             <button class="spot spot-den" type="button" data-act="den" aria-label="La bisca di Zio Tris: riconosci le opere"></button>
             <button class="spot spot-quiz" type="button" data-act="quiz" aria-label="La linea del tempo del Prof. Latta: metti in ordine le opere"></button>
             <button class="spot spot-spark" type="button" data-act="spark" aria-label="Il globo delle idee: un metodo per trovarne una"></button>
             <button class="spot spot-dog" type="button" data-act="dog" aria-label="Lancia la pallina a Briciola, il cane"></button>
-            <button class="spot spot-back" type="button" data-act="turn" aria-label="Gira la stazione: torna al banco"></button>
+            <button class="spot spot-back" type="button" data-act="turn-a" aria-label="Gira la sala: vai al banco"></button>
           </div>
-          <div class="tocchi" data-lato="c" hidden>
-            <button class="spot spot-door" type="button" data-act="turn-a" aria-label="La porta: entra al banco"></button>
+          <div id="curio" class="curio" role="status" hidden>
+            <p id="curio-when" class="curio-when"></p>
+            <p id="curio-text" class="curio-text"></p>
           </div>
         </div>
       </div>

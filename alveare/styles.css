@@ -88,7 +88,7 @@ button { cursor: pointer; }
 @keyframes arrive { from { opacity: 0; transform: translate(-50%, -46%) scale(1.18); } }
 .photo { position: absolute; inset: 0; transform-origin: 50% 50%; }
 .art { position: absolute; inset: 0; isolation: isolate; transition: filter 1.2s ease; }
-/* Ogni pezzo sta dove dice mondo.js; giro.js lo sposta e lo inclina mentre la stazione gira. */
+/* Ogni pezzo sta dove dice mondo.js; giro.js lo sposta e lo inclina mentre la sala gira. */
 .ly {
   position: absolute;
   pointer-events: none;
@@ -139,9 +139,6 @@ button { cursor: pointer; }
 @keyframes scarica { 0% { filter: brightness(1); } 100% { filter: brightness(1.3) hue-rotate(-12deg); } }
 .s-b-robot img { transform-origin: 50% 100%; animation: ronza 3.4s ease-in-out infinite; }
 @keyframes ronza { 0%, 100% { transform: rotate(-0.5deg); } 50% { transform: rotate(0.6deg); } }
-.s-nave img + img { position: absolute; inset: 0; }
-.s-nave img { opacity: 0; transition: opacity 0.16s linear; }
-.s-nave[data-vista='0'] img:nth-child(1), .s-nave[data-vista='1'] img:nth-child(2), .s-nave[data-vista='2'] img:nth-child(3) { opacity: 1; }
 .s-cassa.incasso img { transform-origin: 50% 100%; animation: incasso 0.5s ease-out; }
 @keyframes incasso { 20% { transform: rotate(-3deg) scale(1.04); } 55% { transform: rotate(2.4deg); } }
 
@@ -206,7 +203,6 @@ button { cursor: pointer; }
 /* Oggetti: nessun pulsante, nessuna scritta e nessun contorno. La zona da toccare ha la sagoma esatta
    dell'oggetto (scena.css), e quando la si tocca è l'oggetto stesso che si illumina. */
 .tocchi { position: absolute; inset: 0; pointer-events: none; }
-.tocchi[hidden] { display: none; }
 .spot { position: absolute; padding: 0; border: 0; border-radius: 0; background: none; pointer-events: auto; touch-action: pan-y; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .spot:focus-visible { outline: none; }
 .stage.turning .tocchi { visibility: hidden; }
@@ -234,6 +230,9 @@ button { cursor: pointer; }
 .stage.hints [data-tocco='guide'] { --dopo: 1.5s; }
 .stage.hints [data-tocco='dolphin'] { --dopo: 1.75s; }
 .stage.hints [data-tocco='turn'] { --dopo: 2s; }
+
+/* la freccia che porta dove sei già non chiama */
+.stage.hints[data-side='b'] .ly[data-tocco='turn'], .stage.hints[data-side='a'] .ly[data-tocco='back'] { animation: none; }
 
 /* la curiosità del delfino esce come un fumetto */
 .curio {
@@ -268,6 +267,8 @@ button { cursor: pointer; }
 .stage[data-zoom='neon'] .photo { transform: scale(2.4); transform-origin: 36% 19%; }
 .stage[data-zoom='guide'] .photo { transform: translateY(-46%) scale(2.6); transform-origin: 78% 62%; } /* la scheda copre la metà bassa: il libro sale sopra */
 .stage[data-zoom='till'] .photo { transform: scale(2.6); transform-origin: 61% 53%; }
+/* da ogni altra vista lo zoom parte dall'oggetto toccato (app.js) */
+.stage[data-zoom='qui'] .photo { transform: scale(2.4); transform-origin: var(--qui, 50% 50%); }
 .stage[data-zoom] .tocchi { display: none; }
 
 /* ---- le monete: in alto a destra, sempre in vista ---- */

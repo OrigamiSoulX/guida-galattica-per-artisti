@@ -11,7 +11,7 @@ nel repository: prima di rilanciarli vanno ricreate da `../sorgenti/` e vanno ad
 4. `sam.py` e `taglia*.py`: ritagliano ogni personaggio e oggetto (SAM). La differenza tra stanza piena e vuota aiuta a pulire i bordi.
 5. `esporta5.py`: salvava i livelli della stanza di prima; resta perché `nuota.py` ne usa un pezzo per rifare i due fotogrammi del cane che nuota.
 
-## La stazione che gira (`giro/`)
+## La sala che gira (`giro/`)
 
 Questa parte si rilancia così com'è, da questa cartella, con Python (numpy, scipy, pillow, opencv) e Node:
 
@@ -20,8 +20,9 @@ python giro/stazione.py   # ritaglia i pezzi, scrive assets/sprite/ e mondo.js
 python giro/tocchi.py     # calcola le sagome da toccare, scrive scena.css
 ```
 
-- **Disegni di partenza** (`giro/*.webp`): banco e retro completati ai lati (`a`, `b`), gli stessi senza mobili (`Na`, `Nb`), la pista
-  e la terrazza vuote, il bancone intero, i fogli di navetta, oggetti e sgabelli. Dipinti con Nano Banana 3 partendo dalle stanze di prima.
+- **Disegni di partenza** (`giro/*.webp`): banco e retro completati ai lati (`a`, `b`), gli stessi senza mobili (`Na`, `Nb`), il bancone intero,
+  il foglio degli sgabelli, le figure intere del barista, di Tris e di Latta (`intere`), e due stanze vuote (`Npista`, `Nterrazza`) da cui vengono
+  i tratti nuovi dei muri lunghi. `nave` e `ogg` (navetta, pompa, telescopio…) per ora non si usano: restano per un'altra idea. Dipinti con Nano Banana 3 partendo dalle stanze di prima.
 - `sagome.py`: le maschere dei mobili (SAM), già pronte in `giro/m/`. `sprite-prima/` e `scena-prima.css`: personaggi e oggetti ritagliati prima, con la loro posizione.
 - `monta.py`: gli attrezzi. Muri raddrizzati alla stessa altezza, scacchiera ridisegnata esatta, mobili divisi in facce, ombre a terra.
 

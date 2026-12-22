@@ -342,13 +342,13 @@ await step('gli oggetti del bar aprono le funzioni: cronologia, archivio da scar
   await p.click('#sheet-till [data-close]');
 });
 
-await step('la stazione gira a 360 gradi: banco, pista, tavoli, terrazza, e di nuovo il banco', async () => {
+await step('la sala gira a 360 gradi: dal banco ai tavoli di fronte, e di nuovo il banco', async () => {
   const p = bruno.page;
   await toBar(p);
   const pezzi = await p.evaluate(() => [...document.querySelectorAll('.ly img')].map((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(pezzi.length >= 100 && pezzi.every(Boolean), 'tutti i pezzi sono caricati');
-  // un solo barista visibile nella stanza
-  assert.equal(await p.evaluate(() => [...document.querySelectorAll('.posa')].filter((i) => getComputedStyle(i).opacity > 0.5).length), 1);
+  assert.ok(pezzi.length >= 90 && pezzi.every(Boolean), 'tutti i pezzi sono caricati');
+  // un solo barista visibile nella stanza (le pose si danno il cambio in dissolvenza: si aspetta che finisca)
+  await p.waitForFunction(() => { const v = [...document.querySelectorAll('.posa')].map((i) => Number(getComputedStyle(i).opacity)); return v.filter((o) => o === 1).length === 1 && v.filter((o) => o === 0).length === v.length - 1; });
   // si trascina di lato, e il trascinamento non apre niente
   const fermo = (l) => p.waitForFunction((t) => document.getElementById('face').dataset.side === t && !document.getElementById('face').classList.contains('turning'), l);
   const trascina = async (dx, meta) => {
@@ -359,15 +359,16 @@ await step('la stazione gira a 360 gradi: banco, pista, tavoli, terrazza, e di n
     if (meta) await meta();
     await p.mouse.up();
   };
-  for (const [l, zona] of [['d', 'hatch'], ['b', 'den'], ['c', 'door'], ['a', 'barista']]) {
+  for (const [l, zona, altra] of [['d', 'den', 'barista'], ['b', 'den', 'dolphin'], ['c', 'barista', 'den'], ['a', 'barista', 'books']]) {
     await trascina(-170, async () => {
       assert.ok(await p.evaluate(() => document.getElementById('face').classList.contains('turning')));
-      assert.notEqual(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform + document.querySelector('.s-nave').style.transform), '');
+      assert.notEqual(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform), '');
       await shot(p, `13-giro-${l}`);
     });
     await fermo(l);
     assert.equal(await p.locator(`.spot-${zona}`).isVisible(), true);
-    assert.equal(await p.locator('.tocchi:visible').count(), 1, 'si tocca solo quello che si ha davanti');
+    assert.equal(await p.locator(`.spot-${altra}`).isVisible(), true, `da ${l} si tocca anche ${altra}`);
+    if (l === 'b') assert.equal(await p.locator('.spot-barista').isVisible(), false, 'quello che non si vede non si tocca');
     await shot(p, `14-lato-${l}`);
   }
   assert.equal(await p.evaluate(() => document.querySelector('.s-ampolla').style.transform), '', 'tornata al suo posto, la stanza è il disegno originale');
@@ -376,11 +377,17 @@ await step('la stazione gira a 360 gradi: banco, pista, tavoli, terrazza, e di n
   assert.equal(await p.locator('dialog[open]').count(), 0);
   assert.equal(await p.evaluate(() => document.querySelector('.app').className.trim()), 'app');
   await p.waitForTimeout(450); // il tocco subito dopo un trascinamento viene ignorato apposta
-  await p.click('.spot-door'); // la porta della terrazza riporta al banco
+  await p.click('.spot-back'); // la freccia al neon riporta al banco
   await fermo('a');
   await p.keyboard.press('ArrowRight');
   await fermo('d');
-  await p.click('.spot-hatch');
+  // anche di lato gli oggetti funzionano, e lo zoom parte da loro
+  await p.waitForTimeout(450);
+  await p.locator('.spot-panel').click();
+  await p.waitForSelector('#sheet-you[open]');
+  assert.equal(await p.evaluate(() => document.getElementById('face').dataset.zoom), 'qui');
+  await p.click('#sheet-you [data-close]');
+  await p.click('.spot-turn');
   await fermo('b');
 });
 
