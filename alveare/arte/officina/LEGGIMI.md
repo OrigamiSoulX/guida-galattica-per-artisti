@@ -23,6 +23,7 @@ python giro/tocchi.py     # calcola le sagome da toccare, scrive scena.css
 - **Disegni di partenza** (`giro/*.webp`): banco e retro completati ai lati (`a`, `b`), gli stessi senza mobili (`Na`, `Nb`), il bancone intero,
   il foglio degli sgabelli, le figure intere del barista, di Tris e di Latta (`intere`), e due stanze vuote (`Npista`, `Nterrazza`) da cui vengono
   i tratti nuovi dei muri lunghi. `nave` e `ogg` (navetta, pompa, telescopio…) per ora non si usano: restano per un'altra idea. Dipinti con Nano Banana 3 partendo dalle stanze di prima.
+- **Chi si volta** (`schiene-a`, `schiene-b`, `schiena-barista`): i fogli con gli stessi personaggi di fianco e di schiena, su fondo magenta. `stazione.py` li ritaglia, li porta all'altezza del disegno di fronte e li appoggia nello stesso punto a terra; in `mondo.js` ogni pezzo che si volta ha `viste`: quattro lati, un quarto di giro alla volta (`sp` = lo stesso disegno specchiato). `voltato.py` porta il barista di schiena sulle misure e sui colori di quello di fronte (testa, maniche, pantaloni).
 - `sagome.py`: le maschere dei mobili (SAM), già pronte in `giro/m/`. `sprite-prima/` e `scena-prima.css`: personaggi e oggetti ritagliati prima, con la loro posizione.
 - `monta.py`: gli attrezzi. Muri raddrizzati alla stessa altezza, scacchiera ridisegnata esatta, mobili divisi in facce, ombre a terra.
 

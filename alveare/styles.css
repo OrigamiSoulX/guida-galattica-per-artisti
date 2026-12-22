@@ -95,9 +95,13 @@ button { cursor: pointer; }
 }
 .ly img { display: block; width: 100%; height: 100%; }
 
+/* chi si volta ha un disegno per ogni lato: girando, uno dà il cambio all'altro */
+.vista { position: absolute; transition: opacity 0.1s ease; }
+.vista.via { opacity: 0; transition: opacity 0.1s ease 0.07s; }
+
 /* il barista: sei pose, una visibile; quella nuova entra subito, quella vecchia esce un attimo dopo */
 .posa { opacity: 0; transition: opacity 0.14s ease 0.12s; }
-.posa img { transform-origin: 50% 100%; animation: respira 4.6s ease-in-out infinite; }
+:is(.posa, .s-barista-schiena) img { transform-origin: 50% 100%; animation: respira 4.6s ease-in-out infinite; }
 .stage[data-state='idle'] .posa[data-pose='idle'],
 .stage[data-state='sleep'] .posa[data-pose='idle'],
 .stage[data-state='listen'] .posa[data-pose='listen'],

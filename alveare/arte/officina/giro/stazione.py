@@ -8,7 +8,8 @@ def guscio(n,apri=0):
 def pieno(ps): q,o=poli(ps); Z=np.zeros((H,WW),np.float32); Z[o[1]:o[1]+q.shape[0],o[0]:o[0]+q.shape[1]]=q; return Z
 g8=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8))
 def prima(n): return Image.open(f'giro/sprite-prima/{n}.webp').convert('RGBA')
-def tieni(n,i=None,q=90): i=i or prima(n); lavori.append(lambda:i.save(SP+n+'.webp',quality=q,method=4,alpha_quality=92)); return i
+pronti={} # i disegni finiti, di fronte
+def tieni(n,i=None,q=90): i=i or prima(n); pronti[n]=i; lavori.append(lambda:i.save(SP+n+'.webp',quality=q,method=4,alpha_quality=92)); return i
 # La meta' di sotto di chi stava dietro un mobile: disegnata a parte (foglio «intere»), messa a registro sul busto originale, che resta sopra.
 import cv2
 _rgb,_al=chiave(Image.open('giro/intere.webp').convert('RGB')); _fo=np.dstack([_rgb,_al*255]); _lab,_=nd.label(_al>.4); _ob=[o for k,o in enumerate(nd.find_objects(_lab)) if (_lab[o]==k+1).sum()>60000]; _ob.sort(key=lambda o:o[1].start)
@@ -103,14 +104,41 @@ L=Image.new('RGBA',(WW,H),(0,0,0,0)); lr=riq('b-leggio'); L.alpha_composite(prim
 vecchia('b-globo','b',(628,2330),0,(60,60,380)); vecchia('b-cane','b',(934,2335),0,(50,50,300)); vecchia('b-cane-dorme','b',(958,2325),0,(110,70,160),piu=['zzz']); vecchia('b-freccia','b',(1296,2225),0,(20,20,320))
 lampada('b-lampada','b',212,531,678); braccio('braccio-b','b','y',(0,531,ALT-4),(216,531,ALT-4))
 X1,Y1=VEC['b']; cavi('cavi-b','b','x',lambda x,y:(x>1290)&(x<1700)&(y>sch('b',X1,0)[1]-m*(x-sch('b',X1,0)[0])+FA+14)&(y<2540),sch('b',X1-6,500),(LX-6,500,0),(LX-9,LX-3,200,800,-300,-FA))
+# ---- chi si volta: di fianco e di schiena (fogli «schiene» e «schiena-barista») ----
+def figure(f,minimo=30000):
+    rgb,al=chiave(im(f)); lab,_=nd.label(al>.4); return [np.dstack([rgb[o],al[o]*(nd.binary_dilation(lab[o]==k+1,iterations=2))*255]).astype(np.uint8) for k,o in sorted(((k,o) for k,o in enumerate(nd.find_objects(lab)) if (lab[o]==k+1).sum()>minimo),key=lambda q:q[1][1].start)]
+def base(a,basso): # il centro di cio' che tocca terra
+    q=a[...,3]>200; ys=np.where(q.any(1))[0]; h=ys[-1]-ys[0]; x=np.where(q[ys[-1]-int(h*basso):].any(0))[0]; return (x[0]+x[-1])/2,ys[-1]+1
+def tinta(a,mod): # porta i colori del foglio su quelli del disegno di fronte
+    b=np.asarray(mod); u=lambda z:cv2.cvtColor(z[...,:3].astype(np.uint8),cv2.COLOR_RGB2LAB).astype(np.float32); p,q=u(a),u(b); ma_,mb=a[...,3]>200,b[...,3]>200
+    f=lambda L,m_:np.median(L[m_&(L[...,0]>40)&(L[...,1]<128)&(np.abs(L[...,2]-140)<16)],0); p+=f(q,mb)-f(p,ma_); o=a.copy(); o[...,:3]=cv2.cvtColor(np.clip(p,0,255).astype(np.uint8),cv2.COLOR_LAB2RGB); return o
+trova=lambda n:next(p for p in pezzi if p['n']==n)
+def disegno(n,a,di,scala=None,alto=None,basso=.1,ombra=0): # un lato nuovo, con i piedi dove li ha il disegno di fronte
+    p=trova(di); fr=np.asarray(pronti[p['f']]); fx,fy=base(fr,basso); x,y=base(a,basso); k=scala or alto/a.shape[0]; c=Image.fromarray(a,'RGBA').resize((round(a.shape[1]*k),round(a.shape[0]*k)),Image.LANCZOS); r=[round(p['r'][0]+fx-x*k,1),round(p['r'][1]+fy-y*k,1),c.width,c.height]
+    if ombra:
+        q=24; z=Image.new('RGBA',(c.width+2*q,c.height+q),(0,0,0,0)); e=np.zeros((z.height,z.width),np.float32); cv2.ellipse(e,(z.width//2,c.height-34),(int(c.width*.47),34),0,0,360,ombra,-1); e=nd.gaussian_filter(e,9); z=Image.fromarray(np.dstack([np.zeros((*e.shape,3)),e*255]).astype(np.uint8),'RGBA'); z.alpha_composite(c,(q,0)); c=z; r=[r[0]-q,r[1],c.width,c.height]
+    lavori.append(lambda:c.save(SP+n+'.webp',quality=90,method=5,alpha_quality=92)); return dict(f=n,r=r)
+def sp(v,di): k=trova(di)['k'][0]; r=v['r']; return dict(f=v['f'],r=[round(2*k-r[0]-r[2],1),*r[1:]],sp=1) # specchiato attorno al punto d'appoggio
+def fronte(n): p=trova(n); return dict(f=p['f'],r=p['r'])
+tris,trisl,latta,lattal=[f for f in figure('schiene-a')][1:]; delf,cane,cassa=figure('schiene-b'); from voltato import ritocca; quattro=ritocca(figure('schiena-barista')[0])
+for n in ('idle','listen','think','happy','unsure','care'): v=fronte('barista-'+n); trova('barista-'+n)['viste']=[v,None,None,sp(v,'barista-'+n)]
+v=disegno('barista-schiena',quattro,'barista-idle',alto=748); p=trova('barista-idle'); pezzi.append(dict(n='barista-schiena',s='a',t='f',r=v['r'],k=p['k'],p=p['p'],b=p['b'],f='barista-schiena',viste=[None,v,sp(v,'barista-idle'),None]))
+def volta(n,*l): trova(n)['viste']=[x if isinstance(x,dict) else None for x in l]
+f=fronte('ampolla'); v=disegno('ampolla-schiena',delf,'ampolla',scala=499/delf.shape[1]); volta('ampolla',f,sp(f,'ampolla'),v,sp(v,'ampolla')); SB=499/delf.shape[1]
+f=fronte('cassa'); v=disegno('cassa-schiena',cassa,'cassa',scala=SB,basso=1); volta('cassa',f,sp(f,'cassa'),v,sp(v,'cassa'))
+f=fronte('b-cane'); v=disegno('b-cane-schiena',cane,'b-cane',scala=SB,basso=1,ombra=.5); volta('b-cane',f,sp(v,'b-cane'),v,sp(f,'b-cane'))
+f=fronte('b-losco'); mo=pronti['b-losco']; d=disegno('b-losco-lato',tinta(trisl,mo),'b-losco',alto=487); v=disegno('b-losco-schiena',tinta(tris,mo),'b-losco',alto=487); volta('b-losco',f,d,v,sp(d,'b-losco'))
+f=fronte('b-robot'); d=disegno('b-robot-lato',lattal,'b-robot',alto=497); v=disegno('b-robot-schiena',latta,'b-robot',alto=497); volta('b-robot',f,d,v,sp(d,'b-robot'))
+# le frecce al neon indicano sempre la strada giusta: una i tavoli, l'altra il banco
+f=fronte('a-freccia'); volta('a-freccia',f,f,sp(f,'a-freccia'),sp(f,'a-freccia')); f=fronte('b-freccia'); volta('b-freccia',sp(f,'b-freccia'),sp(f,'b-freccia'),f,f)
 # ---- quello che si tocca: pezzo -> zona
-ZONE=dict(books=['libreria-x','libreria-y','libreria-z'],board=['luce-bacheca'],neon=['luce-nido'],panel=['pannello-x','pannello-y','pannello-z','tubi'],till=['cassa'],barista=['barista-'+n for n in ('idle','listen','think','happy','unsure','care')],guide=['guida'],dolphin=['ampolla'],turn=['a-freccia'],den=['b-losco','b-tavolo'],quiz=['b-robot','b-leggio-x','b-leggio-y','b-leggio-z'],spark=['b-globo'],dog=['b-cane','b-cane-dorme'],back=['b-freccia'])
+ZONE=dict(books=['libreria-x','libreria-y','libreria-z'],board=['luce-bacheca'],neon=['luce-nido'],panel=['pannello-x','pannello-y','pannello-z','tubi'],till=['cassa'],barista=['barista-'+n for n in ('idle','listen','think','happy','unsure','care','schiena')],guide=['guida'],dolphin=['ampolla'],turn=['a-freccia'],den=['b-losco','b-tavolo'],quiz=['b-robot','b-leggio-x','b-leggio-y','b-leggio-z'],spark=['b-globo'],dog=['b-cane','b-cane-dorme'],back=['b-freccia'])
 di={n:z for z,l in ZONE.items() for n in l}; di.update({n+'r':z for n,z in list(di.items()) if n[-2:] in ('-x','-y')}); assert True,set(di)-{p['n'] for p in pezzi}
 for p in pezzi:
     if p['n'] in di: p['tocco']=di[p['n']]
 # ---- scrittura
 with ThreadPoolExecutor(4) as ex: list(ex.map(lambda f:f(),lavori))
-usati={f for p in pezzi for f in ([p['f']] if isinstance(p['f'],str) else p['f'])}|{'pianeta','navetta','cane-nuota1','cane-nuota2'}
+usati={p['f'] for p in pezzi}|{v['f'] for p in pezzi for v in p.get('viste',[]) if v}|{'pianeta','navetta','cane-nuota1','cane-nuota2'}
 for f in os.listdir(SP):
     if f[:-5] not in usati: os.remove(SP+f); print('tolto',f)
 for p in pezzi:

@@ -1,7 +1,7 @@
 // Il bar gira davvero: è una sala sola, col bancone su un muro corto e la bisca di fronte, sull'altro.
 // Si guarda sempre dalla stessa altezza (isometria), e i muri dalla parte di chi guarda si tolgono, come
 // in una casa di bambola. I disegni restano quelli dipinti: ogni pezzo sta su un piano (muro, fianco,
-// pavimento) oppure è una figura che guarda chi la guarda, e per ogni angolo qui si calcola dove cade
+// pavimento) oppure è una figura dritta (davanti, di fianco o di schiena), e per ogni angolo qui si calcola dove cade
 // sullo schermo. Visti dal loro angolo, i disegni restano esattamente come sono stati fatti.
 //
 // Le cose del bar («a») si misurano dall'angolo del bar, quelle della bisca («b») dall'angolo opposto:
@@ -50,6 +50,10 @@ export function presenza(pezzo, gradi) {
   return pezzo.netto ? 1 : Math.min(1, a / 0.35);
 }
 
+// Da che parte si vede una figura: 0 com'è dipinta di fronte, poi un quarto di giro alla volta. Chi ha «viste»
+// ha un disegno per ognuna (davanti, di fianco, di schiena); «sp» vuol dire lo stesso disegno, specchiato.
+export const vista = (gradi) => ((Math.round(gradi / 90) % 4) + 4) % 4;
+
 // La trasformazione di un pezzo a un certo angolo, o null se da lì non si vede.
 export function posa(mondo, pezzo, gradi) {
   const c = Math.cos(gradi * RAD), s = Math.sin(gradi * RAD), m = mondo.m;
@@ -60,7 +64,7 @@ export function posa(mondo, pezzo, gradi) {
   if (pezzo.t === 'x' || pezzo.t === 'y') {
     if (pezzo.retro ? a > -0.02 : a < 0.02) return null; // di taglio, o girato dall'altra parte
   }
-  if (!presenza(pezzo, gradi)) return null;
+  if (!presenza(pezzo, gradi) || (pezzo.viste && !pezzo.viste[vista(gradi)])) return null;
   const [x, y] = proietta(mondo, pezzo.p, gradi);
   return [a, b, cc, d, x, y];
 }
@@ -133,16 +137,30 @@ export function createGiro(scena, arte, mondo, tocchi) {
     el.style.width = `${(w / mondo.w) * 100}%`;
     el.style.height = `${(h / mondo.h) * 100}%`;
     el.style.transformOrigin = `${((p.k[0] - x) / w) * 100}% ${((p.k[1] - y) / h) * 100}%`;
-    for (const f of [].concat(p.f)) {
+    const viste = [];
+    (p.viste || [{ f: p.f, r: p.r }]).forEach((v, n) => {
+      if (!v) return;
       const i = document.createElement('img');
       i.alt = '';
-      i.src = `assets/sprite/${f}.webp`;
+      i.src = `assets/sprite/${v.f}.webp`;
       figure.push(i);
-      el.append(i);
-    }
-    if (p.piu) for (const n of p.piu) el.append(extra(n, p));
+      let qui = el;
+      if (p.viste) {
+        qui = document.createElement('span');
+        qui.className = 'vista via';
+        qui.style.left = `${((v.r[0] - x) / w) * 100}%`;
+        qui.style.top = `${((v.r[1] - y) / h) * 100}%`;
+        qui.style.width = `${(v.r[2] / w) * 100}%`;
+        qui.style.height = `${(v.r[3] / h) * 100}%`;
+        if (v.sp) qui.style.transform = 'scaleX(-1)';
+        viste[n] = qui;
+        el.append(qui);
+      }
+      qui.append(i);
+      if (p.piu && v.f === p.f) for (const m of p.piu) qui.append(extra(m, p));
+    });
     arte.append(el);
-    return { p, el, giro: angoloDi(p.s), vista: true, quanto: 1, figure };
+    return { p, el, giro: angoloDi(p.s), vista: true, quanto: 1, figure, viste, lato: -1 };
   });
 
   function extra(n, p) {
@@ -189,6 +207,10 @@ export function createGiro(scena, arte, mondo, tocchi) {
         continue;
       }
       if (!o.vista) { o.vista = true; o.el.style.display = ''; }
+      if (o.p.viste) {
+        const n = vista(g);
+        if (n !== o.lato) { o.viste[o.lato]?.classList.add('via'); o.viste[n].classList.remove('via'); o.lato = n; }
+      }
       if (o.p.muro) {
         const q = presenza(o.p, g);
         if (q !== o.quanto) { o.quanto = q; o.el.style.opacity = q < 1 ? q.toFixed(3) : ''; }

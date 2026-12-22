@@ -1,7 +1,7 @@
 // Prove delle parti che non hanno bisogno del browser: ricerca, stile, catena.
 //   node --test test/unit.mjs
 import { MONDO } from '../mondo.js';
-import { posa, presenza, proietta, inquadra, pianta, ordine, angoloDi, latoDi, fermata, manca } from '../giro.js';
+import { posa, presenza, proietta, inquadra, pianta, ordine, angoloDi, latoDi, fermata, manca, vista } from '../giro.js';
 import { prossimo, FUORI } from '../cane.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -299,7 +299,7 @@ test('offline: la lista dei file da tenere in memoria combacia con quelli che ci
   const usati = [...html.matchAll(/src="(assets\/[^"]+)"/g)].map((m) => m[1]);
   const tutti = new Set([...lista('CORE'), ...lista('SPRITE').map((n) => `assets/sprite/${n}.webp`), ...lista('BISCA').map((n) => `assets/bisca/${n}`)]);
   for (const f of usati) assert.ok(tutti.has(f), `${f} è nella pagina ma non nella memoria offline`);
-  const nelMondo = new Set(MONDO.pezzi.flatMap((p) => [].concat(p.f)));
+  const nelMondo = new Set(MONDO.pezzi.flatMap((p) => [p.f, ...(p.viste || []).filter(Boolean).map((v) => v.f)]));
   for (const f of nelMondo) assert.ok(tutti.has(`assets/sprite/${f}.webp`), `${f} è nella sala ma non nella memoria offline`);
 });
 
@@ -316,13 +316,40 @@ const pezzo = (n) => MONDO.pezzi.find((p) => p.n === n);
 
 test('la sala: dal banco e dai tavoli ogni disegno è esattamente com’è stato dipinto', () => {
   for (const p of MONDO.pezzi) {
-    if (p.retro || p.n.startsWith('cavi')) continue; // i cavi sono stati spostati sul bordo della sala
+    if (p.retro || p.n.startsWith('cavi') || (p.viste && !p.viste[0])) continue; // i cavi sono stati spostati sul bordo della sala; la schiena del barista di fronte non c'è
     const [a, b, c, d, x, y] = posa(MONDO, p, 0);
     assert.ok(Math.abs(a - 1) + Math.abs(b) + Math.abs(c) + Math.abs(d - 1) < 1e-9, `${p.n} è deformato`);
     const v = inquadra(MONDO, angoloDi(p.s), 1536, 2752);
     assert.equal(v.s, 1);
     // gli arrotondamenti della pianta non devono spostare niente che si veda
     assert.ok(Math.hypot(x + v.x - p.k[0], y + v.y - p.k[1]) < 1.5, `${p.n} è spostato`);
+  }
+});
+
+test('girando la sala i personaggi si voltano: di fronte, di fianco, di schiena', () => {
+  assert.deepEqual([0, 44, 46, 90, 134, 136, 180, 270, 314, 316, 360, -90].map(vista), [0, 0, 1, 1, 1, 2, 2, 3, 3, 0, 0, 3]);
+  const lato = (n, g) => { const p = pezzo(n); const r = g - angoloDi(p.s); return posa(MONDO, p, r) ? p.viste[vista(r)] : null; };
+  // il barista: dal banco la faccia, dai tavoli la schiena, e mai tutti e due insieme
+  for (let g = 0; g < 360; g += 5) assert.equal(!!lato('barista-idle', g) + !!lato('barista-schiena', g), 1, `a ${g} gradi`);
+  assert.equal(lato('barista-idle', 0).f, 'barista-idle');
+  assert.equal(lato('barista-schiena', 180).f, 'barista-schiena');
+  assert.ok(lato('barista-schiena', 180).sp && !lato('barista-schiena', 90).sp && lato('barista-idle', 270).sp, 'dall’altra parte il disegno è specchiato');
+  for (const n of ['listen', 'think', 'happy', 'unsure', 'care']) assert.equal(lato(`barista-${n}`, 180), null, 'le pose di schiena sono una sola');
+  // chi sta ai tavoli: di fronte dai tavoli, di schiena dal banco, di fianco dai lati
+  for (const n of ['b-losco', 'b-robot']) assert.deepEqual([180, 270, 0, 90].map((g) => lato(n, g).f), [n, `${n}-lato`, `${n}-schiena`, `${n}-lato`]);
+  assert.deepEqual([180, 270, 0, 90].map((g) => lato('b-cane', g).f), ['b-cane', 'b-cane-schiena', 'b-cane-schiena', 'b-cane']);
+  // la cassa tiene i tasti dal lato del barista: dai tavoli se ne vede il retro
+  assert.deepEqual([0, 90, 180, 270].map((g) => lato('cassa', g).f), ['cassa', 'cassa', 'cassa-schiena', 'cassa-schiena']);
+  // di fronte, ogni disegno resta quello dipinto, senza specchi
+  for (const p of MONDO.pezzi.filter((q) => q.viste && q.viste[0] && !q.n.endsWith('freccia'))) { assert.equal(p.viste[0].f, p.f); assert.deepEqual(p.viste[0].r, p.r); assert.ok(!p.viste[0].sp, p.n); }
+  // le frecce al neon indicano sempre la parte giusta: quella del banco verso i tavoli, quella dei tavoli verso il banco
+  const punta = (n, g) => { const p = pezzo(n); return !p.viste[vista(g - angoloDi(p.s))].sp; }; // la freccia dipinta punta a sinistra (a-) o a destra (b-)
+  assert.deepEqual([0, 90, 180, 270].map((g) => punta('a-freccia', g)), [true, true, false, false]);
+  assert.deepEqual([0, 90, 180, 270].map((g) => punta('b-freccia', g)), [true, true, false, false]);
+  // ogni lato poggia nello stesso punto: specchiare non sposta i piedi
+  for (const p of MONDO.pezzi.filter((q) => q.viste)) for (const v of p.viste.filter(Boolean)) {
+    assert.ok(p.k[0] > v.r[0] && p.k[0] < v.r[0] + v.r[2], `${v.f}: il punto d'appoggio è fuori dal disegno`);
+    assert.ok(Math.abs(v.r[1] + v.r[3] - (p.r[1] + p.r[3])) < 40, `${v.f}: i piedi non sono a terra (${v.r[1] + v.r[3]} contro ${p.r[1] + p.r[3]})`);
   }
 });
 
@@ -359,7 +386,8 @@ test('la sala: in ogni quarto di giro chi sta davanti copre chi sta dietro', () 
   assert.ok(n(0, 'tappeto', 'ampolla') && n(0, 'ampolla', 'gatto') && n(0, 'bancone-z', 'cassa'));
   assert.ok(n(2, 'b-losco', 'b-tavolo') && n(2, 'b-robot', 'b-leggio-y'));
   assert.ok(n(0, 'ampolla', 'b-tavolo') && n(2, 'b-tavolo', 'ampolla'), 'quello che è di fronte passa davanti girando');
-  assert.ok(n(1, 'bancone-yr', 'barista-idle') && n(2, 'bancone-yr', 'barista-idle'), 'da dietro, il barista sta davanti al banco');
+  assert.ok(n(1, 'bancone-yr', 'barista-schiena') && n(2, 'bancone-yr', 'barista-schiena'), 'da dietro, il barista (di schiena) sta davanti al banco');
+  assert.ok(n(3, 'barista-idle', 'bancone-y') || n(3, 'barista-idle', 'bancone-yr'), 'dall’altro lato torna dietro al banco');
 });
 
 test('niente passa attraverso qualcos’altro: gli ingombri in pianta non si toccano', () => {

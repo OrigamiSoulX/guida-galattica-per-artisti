@@ -6,12 +6,13 @@ A=os.environ.get('ALVEARE','../..')
 js="import {MONDO} from './mondo.js';import {ordine,posa,presenza,inquadra,angoloDi} from './giro.js';console.log(JSON.stringify({m:MONDO,o:[0,1,2,3].map(q=>ordine(MONDO,q)),q:[0,1,2,3].map(q=>inquadra(MONDO,q*90,1536,2752)),v:[0,1,2,3].map(q=>MONDO.pezzi.map(p=>{const g=q*90-angoloDi(p.s);return presenza(p,g)>.5?posa(MONDO,p,g):null}))}))"
 D=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=A,capture_output=True,text=True,check=True).stdout); P=D['m']['pezzi']; W,H=D['m']['w'],D['m']['h']
 LATI='adbc'; F=1300 # la vista di lato e' piu' larga della scena: margine attorno
-def figura(p): return np.asarray(Image.open(f"{A}/assets/sprite/{p['f']}.webp").convert('RGBA').getchannel('A').resize((p['r'][2],p['r'][3])))
+def figura(p,q): # il disegno che si vede da quel lato, e dove sta
+    v=p['viste'][(q-(2 if p['s']=='b' else 0))%4] if 'viste' in p else p; r=v['r']; a=np.asarray(Image.open(f"{A}/assets/sprite/{v['f']}.webp").convert('RGBA').getchannel('A').resize((round(r[2]),round(r[3])))); return (a[:,::-1].copy() if v.get('sp') else a),r
 def vista(lato,via=()): # chi si vede in ogni punto, e quanto sarebbe grande ogni pezzo se niente lo coprisse
     q=LATI.index(lato); own=np.full((H+2*F,W+2*F),-1,np.int16); cx,cy=D['q'][q]['x'],D['q'][q]['y']; intero={}
     idx=[i for i,p in enumerate(P) if D['v'][q][i] and p['n'] not in via and not p['n'].startswith(('lampada','braccio','b-lampada','cavi','insegna'))]
     for i in sorted(idx,key=lambda i:D['o'][q][i]):
-        p=P[i]; a,b,c,d,x,y=D['v'][q][i]; kx,ky=p['r'][0]-p['k'][0],p['r'][1]-p['k'][1]; M=np.float32([[a,c,a*kx+c*ky+x+cx+F],[b,d,b*kx+d*ky+y+cy+F]]); m=cv2.warpAffine(figura(p),M,(W+2*F,H+2*F),flags=cv2.INTER_LINEAR)>110; own[m]=i
+        p=P[i]; a,b,c,d,x,y=D['v'][q][i]; al,r=figura(p,q); kx,ky=r[0]-p['k'][0],r[1]-p['k'][1]; M=np.float32([[a,c,a*kx+c*ky+x+cx+F],[b,d,b*kx+d*ky+y+cy+F]]); m=cv2.warpAffine(al,M,(W+2*F,H+2*F),flags=cv2.INTER_LINEAR)>110; own[m]=i
         if p.get('tocco'): intero[p['tocco']]=intero.get(p['tocco'],0)+m.sum()
     return own,intero,D['q'][q]['s']
 MARG=9; MINIMO=164  # 44 punti su un telefono largo 390

@@ -366,6 +366,9 @@ await step('la sala gira a 360 gradi: dal banco ai tavoli di fronte, e di nuovo 
       await shot(p, `13-giro-${l}`);
     });
     await fermo(l);
+    // girando, ognuno si volta: il barista di schiena dai tavoli, Zio Tris di schiena dal banco
+    const visti = await p.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)).display !== 'none'; const f = (s) => [...document.querySelectorAll(`${s} .vista:not(.via) img`)].map((i) => i.src.split('/').pop().replace('.webp', '')); return { faccia: c('.s-barista-idle'), schiena: c('.s-barista-schiena'), tris: f('.s-b-losco'), cassa: f('.s-cassa') }; });
+    assert.deepEqual(visti, { d: { faccia: false, schiena: true, tris: ['b-losco-lato'], cassa: ['cassa'] }, b: { faccia: false, schiena: true, tris: ['b-losco'], cassa: ['cassa-schiena'] }, c: { faccia: true, schiena: false, tris: ['b-losco-lato'], cassa: ['cassa-schiena'] }, a: { faccia: true, schiena: false, tris: ['b-losco-schiena'], cassa: ['cassa'] } }[l], `da ${l}`);
     assert.equal(await p.locator(`.spot-${zona}`).isVisible(), true);
     assert.equal(await p.locator(`.spot-${altra}`).isVisible(), true, `da ${l} si tocca anche ${altra}`);
     if (l === 'b') assert.equal(await p.locator('.spot-barista').isVisible(), false, 'quello che non si vede non si tocca');
