@@ -14,6 +14,7 @@ import { createDen } from './bisca.js';
 import { createDog } from './cane.js';
 import { APERTURA, VOCI } from './guida.js';
 import * as scintilla from './scintilla.js';
+import { scarica } from './scarica.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -27,6 +28,8 @@ const MAX_FILE = 2 * 1024 * 1024;
 const MIN_COIN_TEXT = 200; // una fonte vale monete solo se dentro c'è qualcosa da leggere
 const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true };
 // Su iPhone e iPad il browser chiude le pagine che usano molta memoria: i modelli grandi non partono.
+// La copia di prova (strumenti/artefatto.mjs) gira dove non c'è un nodo né la rete: usa un nodo di prova nel browser.
+const PROVA = !!document.querySelector('meta[name="alveare:prova"]');
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const state = {
@@ -606,10 +609,12 @@ async function renderEngine() {
   }
   const msg = $('model-msg');
   const btn = $('model-get');
-  if (!gpu.ok) {
+  if (!gpu.ok || PROVA) {
     btn.disabled = true;
     sel.disabled = true;
-    msg.textContent = 'Questo browser non ha WebGPU: il modello sul telefono non può girare qui. Usa il PC di casa o le frasi dalle fonti.';
+    msg.textContent = PROVA
+      ? 'In questa pagina di prova il modello non si può scaricare: il barista risponde con le frasi delle fonti. Nell\u2019app vera gira sul telefono o sul PC di casa.'
+      : 'Questo browser non ha WebGPU: il modello sul telefono non può girare qui. Usa il PC di casa o le frasi dalle fonti.';
     return;
   }
   state.deviceCached = await llm.isDownloaded(state.settings.model);
@@ -664,16 +669,24 @@ async function exportData() {
     carte: state.carte,
     chiavePubblica: state.identity ? state.identity.pub : null,
   };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const a = el('a');
-  a.href = url;
-  a.download = 'bar3000-i-miei-dati.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await scarica('bar3000-i-miei-dati.json', JSON.stringify(data, null, 2));
 }
 
+// Cancellare tutto chiede due tocchi: il primo arma il pulsante, il secondo cancella.
+let wipeArmed = 0;
 async function wipeAll() {
-  if (!confirm('Cancello da questo dispositivo fonti, conversazione, stile e chiave. Quello che hai condiviso resta nell\u2019alveare finché non lo ritiri. Procedo?')) return;
+  const b = $('wipe');
+  if (!wipeArmed) {
+    b.textContent = 'Tocca ancora per cancellare';
+    $('wipe-msg').hidden = false;
+    wipeArmed = setTimeout(() => {
+      wipeArmed = 0;
+      b.textContent = 'Cancella tutto';
+      $('wipe-msg').hidden = true;
+    }, 6000);
+    return;
+  }
+  clearTimeout(wipeArmed);
   await wipe();
   if (globalThis.caches) for (const k of await caches.keys()) if (k.startsWith('alveare-')) await caches.delete(k);
   location.reload();
@@ -788,13 +801,7 @@ function downloadArchive() {
     mie: state.list.filter((s) => s.scope === 'mine').map(({ title, text, origin, createdAt }) => ({ title, text, origin, createdAt })),
     alveare: state.list.filter((s) => s.scope === 'hive').map(({ title, text, origin, nick, createdAt }) => ({ title, text, origin, da: nick, createdAt })),
   };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const a = el('a');
-  a.href = url;
-  a.download = 'alveare-archivio.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  face.pulse('happy', 1200);
+  scarica('alveare-archivio.json', JSON.stringify(data, null, 2)).then((ok) => ok && face.pulse('happy', 1200));
 }
 
 // Gli oggetti del bar: ogni oggetto apre una funzione.
@@ -1017,11 +1024,11 @@ async function start() {
   restartIdle(true);
 
   state.identity = await hive.getIdentity();
-  state.node = await hive.detectLocalNode();
+  state.node = PROVA ? await hive.getNode() : await hive.detectLocalNode();
   await doSync();
 
   const gpu = await llm.gpuSupport();
-  if (gpu.ok && state.settings.engine !== 'none') {
+  if (gpu.ok && !PROVA && state.settings.engine !== 'none') {
     state.deviceCached = await llm.isDownloaded(state.settings.model);
     renderStatus();
   }
