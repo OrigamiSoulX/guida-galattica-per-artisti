@@ -1,4 +1,5 @@
-// Le monete del Bar 3000. Si guadagnano facendo cose, non si comprano, non si perdono e non valgono soldi.
+// Le monete del Bar 3000. Si guadagnano facendo cose, non si comprano e non valgono soldi.
+// Si spendono solo al distributore (negozio.js), per piccole cose che non danno nessun vantaggio.
 // Il conto sta solo su questo dispositivo. Qui ci sono le regole, senza niente della pagina: così si possono provare.
 
 // quanto: monete per volta · tetto: volte al giorno · una: 'giorno' o 'sempre', la stessa cosa paga una volta sola
@@ -14,6 +15,9 @@ export const REGOLE = {
   fonte: { quanto: 5, tetto: 5, una: 'sempre', testo: 'Una conoscenza caricata' },
   condivisa: { quanto: 10, tetto: 5, una: 'sempre', testo: 'Una conoscenza condivisa' },
   attinta: { quanto: 3, testo: 'Qualcuno attinge da te' },
+  diario: { quanto: 2, tetto: 1, testo: 'Una pagina di diario' },
+  esercizio: { quanto: 2, tetto: 2, testo: 'Un esercizio a tempo finito' },
+  crit: { quanto: 3, tetto: 3, testo: 'Una risposta al lavoro di qualcuno' },
 };
 
 export const MINUTI = 15;
@@ -43,6 +47,14 @@ export function guadagna(borsa, tipo, { ref = '', nota = '', volte = 1, adesso =
   borsa.monete += n;
   borsa.diario = [{ quando: adesso, tipo, nota: nota.slice(0, 120), n }, ...borsa.diario].slice(0, 40);
   return n;
+}
+
+// Toglie monete, se ci sono. Restituisce true se la spesa è andata.
+export function spendi(borsa, n, nota = '', adesso = Date.now()) {
+  if (!Number.isInteger(n) || n < 1 || borsa.monete < n) return false;
+  borsa.monete -= n;
+  borsa.diario = [{ quando: adesso, tipo: 'spesa', nota: nota.slice(0, 120), n: -n }, ...borsa.diario].slice(0, 40);
+  return true;
 }
 
 // Un minuto passato al bar, con l'app davanti. Ogni quarto d'ora arriva una moneta.

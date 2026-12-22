@@ -98,3 +98,28 @@ export async function checkCell(cell, block) {
   if (!(await verifyCell(cell))) return 'firma del contributo non valida';
   return null;
 }
+
+// ---- la stanza del crit --------------------------------------------------
+// Un lavoro in corso portato al gruppo, e le risposte degli altri: firmati come i contributi, ma fuori dalla catena.
+// Sono conversazione, non memoria: il nodo li cancella da solo dopo un mese.
+const CRIT_KEYS = ['author', 'nick', 'title', 'ask', 'image', 'createdAt', 'salt'];
+const REPLY_KEYS = ['post', 'author', 'nick', 'vedo', 'chiedo', 'ese', 'createdAt', 'salt'];
+export const critPayload = (p) => 'alveare-crit:' + canon(p, CRIT_KEYS);
+export const replyPayload = (r) => 'alveare-risposta:' + canon(r, REPLY_KEYS);
+export const critId = (p) => sha256hex(critPayload(p));
+export const replyId = (r) => sha256hex(replyPayload(r));
+export const reportMessage = (id, at) => `alveare-segnala:${id}:${at}`;
+const sale = () => b64u(globalThis.crypto.getRandomValues(new Uint8Array(16)));
+
+export async function signCrit(identity, f) {
+  const p = { author: identity.pub, nick: f.nick || '', title: f.title, ask: f.ask, image: f.image || '', createdAt: f.createdAt || Date.now(), salt: sale() };
+  p.sig = await sign(identity.privateKey, critPayload(p));
+  return p;
+}
+export async function signReply(identity, f) {
+  const r = { post: f.post, author: identity.pub, nick: f.nick || '', vedo: f.vedo || '', chiedo: f.chiedo || '', ese: f.ese || '', createdAt: f.createdAt || Date.now(), salt: sale() };
+  r.sig = await sign(identity.privateKey, replyPayload(r));
+  return r;
+}
+export const verifyCrit = (p) => verify(p.author, critPayload(p), p.sig || '');
+export const verifyReply = (r) => verify(r.author, replyPayload(r), r.sig || '');

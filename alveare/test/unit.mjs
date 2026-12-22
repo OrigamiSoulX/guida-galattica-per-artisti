@@ -439,3 +439,222 @@ test('il gesto: lasciando il dito ci si ferma sempre su una vista intera', () =>
   assert.equal(manca(270, 0), 90);
   assert.equal(manca(0, 270), -90);
 });
+
+// ---- il cuore del nodo (nucleo.js): lo stesso sul PC e nella pagina di prova ----
+import { creaNodo, depositoInMemoria, LIMITI } from '../nucleo.js';
+import { signCrit, signReply, critId, delMessage, reportMessage, verifyCrit, verifyReply } from '../chain.js';
+import { SEME, semina } from '../nodo-prova.js';
+
+const nodoFinto = (opz = {}) => {
+  const deposito = depositoInMemoria();
+  const nodo = creaNodo({ deposito, ...opz });
+  const fai = (metodo, percorso, corpo = {}, intestazioni = {}) => {
+    const u = new URL(percorso, 'http://x');
+    return nodo.rispondi({ metodo, percorso: u.pathname, query: u.searchParams, corpo, intestazioni });
+  };
+  return { nodo, deposito, fai };
+};
+
+test('il cuore del nodo: un contributo entra nella catena, chi non è l’autore non lo ritira, e riaccendendo il nodo tutto torna', async () => {
+  const { deposito, fai } = nodoFinto();
+  const ada = await newIdentity(), bruno = await newIdentity();
+  const cell = await signCell(ada, { nick: 'Ada', title: 'Velatura', text: 'Uno strato trasparente su uno asciutto.' });
+  const out = await fai('POST', '/api/cells', cell);
+  assert.equal(out.stato, 201);
+  assert.equal((await fai('POST', '/api/cells', { ...cell, text: 'cambiato' })).stato, 400, 'un testo cambiato dopo la firma non passa');
+  const at = Date.now();
+  assert.equal((await fai('POST', '/api/delete', { id: out.corpo.id, author: bruno.pub, at, sig: await sign(bruno.privateKey, delMessage(out.corpo.id, at)) })).stato, 404);
+  // un altro nodo acceso sullo stesso deposito ritrova catena e contributo
+  const secondo = creaNodo({ deposito });
+  const letto = await secondo.rispondi({ metodo: 'GET', percorso: '/api/chain', query: { from: '1' } });
+  assert.equal(letto.corpo.head.n, 1);
+  assert.equal(letto.corpo.cells[out.corpo.id].title, 'Velatura');
+  assert.equal(await checkBlock(letto.corpo.blocks[0], 0, GENESIS), null);
+  assert.equal((await secondo.rispondi({ metodo: 'POST', percorso: '/api/delete', corpo: { id: out.corpo.id, author: ada.pub, at, sig: await sign(ada.privateKey, delMessage(out.corpo.id, at)) } })).stato, 200);
+  assert.equal(deposito.leggi('cells', out.corpo.id), null, 'il testo ritirato sparisce davvero');
+  assert.equal((await secondo.rispondi({ metodo: 'GET', percorso: '/api/nonesiste' })), null, 'le strade che non conosce le lascia a chi lo ospita');
+});
+
+test('il cuore del nodo: con il codice del gruppo, senza codice non si legge e non si scrive', async () => {
+  const { fai } = nodoFinto({ chiave: 'segreto', admin: 'capo' });
+  assert.equal((await fai('GET', '/api/info')).corpo.locked, true);
+  assert.equal((await fai('GET', '/api/chain')).stato, 401);
+  assert.equal((await fai('GET', '/api/chain', {}, { chiave: 'segretx' })).stato, 401);
+  assert.equal((await fai('GET', '/api/chain', {}, { chiave: 'segreto' })).stato, 200);
+  assert.equal((await fai('GET', '/api/admin/pending', {}, { chiave: 'segreto' })).stato, 401);
+  assert.equal((await fai('GET', '/api/admin/pending', {}, { admin: 'Bearer capo' })).stato, 200);
+});
+
+test('la stanza del crit: un lavoro, risposte in tre passi, firme, ritiro', async () => {
+  const { deposito, fai } = nodoFinto();
+  const ada = await newIdentity(), bruno = await newIdentity();
+  const foto = 'data:image/webp;base64,' + 'A'.repeat(400);
+  const lavoro = await signCrit(ada, { nick: 'Ada', title: 'Bozza', ask: 'Si legge il titolo?', image: foto });
+  const { stato, corpo } = await fai('POST', '/api/crit', lavoro);
+  assert.equal(stato, 201);
+  assert.equal(corpo.id, await critId(lavoro));
+  // quello che non passa: firma rotta, foto che non è una foto, foto troppo pesante
+  assert.equal((await fai('POST', '/api/crit', { ...lavoro, ask: 'altro' })).stato, 400);
+  assert.equal((await fai('POST', '/api/crit', await signCrit(ada, { title: 'x', ask: 'y', image: 'data:text/html;base64,PHNjcmlwdD4=' }))).stato, 400);
+  assert.equal((await fai('POST', '/api/crit', await signCrit(ada, { title: 'x', ask: 'y', image: 'data:image/webp;base64,' + 'A'.repeat(LIMITI.critImmagine) }))).stato, 400);
+  // l'elenco non porta le foto, il lavoro intero sì
+  const elenco = (await fai('GET', '/api/crit')).corpo.posts;
+  assert.deepEqual(elenco.map((p) => [p.title, p.foto, p.risposte, 'image' in p]), [['Bozza', true, 0, false]]);
+  // le risposte seguono il protocollo: almeno due passi, e non al proprio lavoro
+  const r = (da, campi) => signReply(da, { post: corpo.id, nick: 'B', ...campi });
+  assert.equal((await fai('POST', '/api/crit/reply', await r(bruno, { vedo: 'Bello!' }))).stato, 400, '«bello» da solo non basta');
+  assert.equal((await fai('POST', '/api/crit/reply', await r(ada, { vedo: 'Vedo il titolo', chiedo: 'Mi chiedo altro' }))).stato, 400, 'non ci si risponde da soli');
+  const risposta = await r(bruno, { vedo: 'Vedo tre fasce', ese: 'E se il titolo salisse?' });
+  const fatta = await fai('POST', '/api/crit/reply', risposta);
+  assert.equal(fatta.stato, 201);
+  assert.equal((await fai('POST', '/api/crit/reply', { ...risposta, ese: 'cambiata' })).stato, 400);
+  const intero = (await fai('GET', `/api/crit/post?id=${corpo.id}`)).corpo;
+  assert.equal(intero.post.image, foto);
+  assert.ok((await verifyCrit(intero.post)) && (await verifyReply(intero.replies[0])), 'le firme arrivano intere, il telefono le può controllare');
+  // segnalare: una volta a persona, e il conto lo vede solo chi amministra
+  const at = Date.now();
+  const segnala = { id: corpo.id, reporter: bruno.pub, at, sig: await sign(bruno.privateKey, reportMessage(corpo.id, at)) };
+  await fai('POST', '/api/crit/report', segnala);
+  await fai('POST', '/api/crit/report', segnala);
+  assert.equal(deposito.leggi('crit', corpo.id).reports.length, 1);
+  assert.ok(!JSON.stringify(deposito.leggi('crit', corpo.id).reports).includes(bruno.pub), 'di chi segnala non resta la chiave');
+  assert.equal('reports' in intero, false);
+  // ritiro: Bruno toglie la sua risposta ma non il lavoro di Ada; Ada toglie tutto
+  const via = async (chi, id, post = '') => fai('POST', '/api/crit/delete', { id, post, author: chi.pub, at, sig: await sign(chi.privateKey, delMessage(id, at)) });
+  assert.equal((await via(bruno, corpo.id)).stato, 404);
+  assert.equal((await via(bruno, fatta.corpo.id, corpo.id)).stato, 200);
+  assert.equal((await fai('GET', `/api/crit/post?id=${corpo.id}`)).corpo.replies.length, 0);
+  assert.equal((await via(ada, corpo.id)).stato, 200);
+  assert.equal((await fai('GET', '/api/crit')).corpo.posts.length, 0);
+});
+
+test('la stanza del crit: cinque lavori a testa, e dopo un mese il nodo sgombera', async () => {
+  let adesso = Date.UTC(2026, 0, 10);
+  const { fai } = nodoFinto({ ora: () => adesso });
+  const ada = await newIdentity();
+  for (let i = 0; i < LIMITI.critPerAutore; i++) assert.equal((await fai('POST', '/api/crit', await signCrit(ada, { title: `Lavoro ${i}`, ask: 'Che ne dite?', createdAt: adesso + i }))).stato, 201);
+  assert.equal((await fai('POST', '/api/crit', await signCrit(ada, { title: 'Uno di troppo', ask: 'Eh?', createdAt: adesso }))).stato, 429);
+  adesso += (LIMITI.critGiorni + 1) * 86400000;
+  assert.equal((await fai('GET', '/api/crit')).corpo.posts.length, 0, 'è conversazione, non archivio');
+});
+
+test('gli inviti: valgono una volta sola, scadono, e del gettone il nodo tiene solo l’impronta', async () => {
+  let adesso = Date.UTC(2026, 0, 10);
+  const { deposito, fai } = nodoFinto({ chiave: 'segreto', ora: () => adesso });
+  assert.equal((await fai('POST', '/api/invite')).stato, 401, 'invita solo chi è dentro');
+  const { token, scade } = (await fai('POST', '/api/invite', {}, { chiave: 'segreto' })).corpo;
+  assert.ok(token.length >= 20 && scade === adesso + LIMITI.invitoOre * 3600000);
+  assert.ok(!JSON.stringify(deposito.stato).includes(token));
+  assert.equal((await fai('POST', '/api/join', { token: token.slice(0, -1) + 'x' })).stato, 410);
+  assert.deepEqual((await fai('POST', '/api/join', { token })).corpo, { key: 'segreto' });
+  assert.equal((await fai('POST', '/api/join', { token })).stato, 410, 'la seconda volta non vale più');
+  const altro = (await fai('POST', '/api/invite', {}, { chiave: 'segreto' })).corpo.token;
+  adesso += (LIMITI.invitoOre + 1) * 3600000;
+  assert.equal((await fai('POST', '/api/join', { token: altro })).stato, 410, 'scaduto');
+});
+
+test('il nodo di prova nasce con appunti e lavori dei compagni finti, firmati come quelli veri', async () => {
+  const { fai, nodo } = nodoFinto({ ora: () => Date.UTC(2026, 0, 10) });
+  await semina(nodo, Date.UTC(2026, 0, 10));
+  const catena = (await fai('GET', '/api/chain')).corpo;
+  assert.equal(catena.blocks.length, SEME.appunti.length);
+  for (const b of catena.blocks) assert.equal(await checkCell(catena.cells[b.id], b), null);
+  assert.ok(Object.values(catena.cells).every((c) => /\(fint[oa]\)/.test(c.nick)), 'i compagni di prova dicono di essere finti');
+  const lavori = (await fai('GET', '/api/crit')).corpo.posts;
+  assert.deepEqual(lavori.map((p) => p.risposte).sort(), [0, 1]);
+});
+
+// ---- le parti nuove: bandi, diario, esercizi, distributore ----
+import * as bandi from '../bandi.js';
+import * as diario from '../diario.js';
+import { ESERCIZI, DURATE, proponi, orologio } from '../esercizi.js';
+import { SCAFFALE, compra, RESPIRO, GIRI } from '../negozio.js';
+import { spendi } from '../monete.js';
+
+test('bandi: il tabellone ordina per scadenza e conta i giorni giusti', () => {
+  const oggi = new Date(2026, 11, 22, 15, 30).getTime();
+  const fai = (titolo, scadenza, altro = {}) => bandi.nuovo({ titolo, scadenza, ...altro }, oggi).bando;
+  assert.equal(bandi.nuovo({ titolo: '  ', scadenza: '2027-01-10' }).errore, 'Manca il titolo del bando.');
+  assert.ok(bandi.nuovo({ titolo: 'Premio', scadenza: 'domani' }).errore);
+  assert.ok(bandi.nuovo({ titolo: 'Premio', scadenza: '2027-01-10', link: 'javascript:alert(1)' }).errore, 'un link che non è un indirizzo web non entra');
+  const lista = [fai('Tra un mese', '2027-01-21'), fai('Ieri', '2026-12-21'), fai('Domani', '2026-12-23'), fai('Oggi', '2026-12-22'), fai('Un mese fa', '2026-11-22')];
+  assert.deepEqual(bandi.ordina(lista, oggi).map((b) => b.titolo), ['Oggi', 'Domani', 'Tra un mese', 'Ieri', 'Un mese fa']);
+  assert.deepEqual(lista.map((b) => bandi.quando(b, oggi).testo), ['tra 30 giorni', 'partito', 'scade domani', 'scade oggi', 'partito']);
+  assert.equal(bandi.quando(fai('x', '2026-12-29'), oggi).stato, 'presto');
+  // a mezzanotte meno un minuto «domani» è ancora domani
+  assert.equal(bandi.giorni('2026-12-23', new Date(2026, 11, 22, 23, 59).getTime()), 1);
+});
+
+test('bandi: il semaforo somma fattori di rischio e dice perché, senza verdetti', () => {
+  const b = (quota, ...rischi) => bandi.nuovo({ titolo: 'Premio', scadenza: '2027-03-01', quota, rischi: Object.fromEntries(rischi.map((r) => [r, true])) }).bando;
+  assert.deepEqual([bandi.semaforo(b(0)).colore, bandi.semaforo(b(20)).colore, bandi.semaforo(b(50)).colore, bandi.semaforo(b(50, 'giuria', 'premio')).colore, bandi.semaforo(b(0, 'diritti')).colore, bandi.semaforo(b(10, 'diritti')).colore], ['verde', 'verde', 'giallo', 'rosso', 'giallo', 'rosso']);
+  assert.deepEqual(bandi.semaforo(b(50, 'giuria')).motivi, ['Quota alta: 50 euro', 'Non dice chi giudica']);
+  assert.equal(bandi.semaforo(b(0, 'inventato')).punti, 0, 'un rischio che non esiste non conta');
+  const testi = JSON.stringify([bandi.RISCHI, bandi.COSE]).toLowerCase();
+  assert.ok(!/truffa|frode|imbroglio/.test(testi), 'il tabellone non accusa nessuno');
+});
+
+test('bandi: le scadenze diventano un calendario valido, con il promemoria una settimana prima', () => {
+  const oggi = Date.UTC(2026, 11, 22, 10);
+  const uno = bandi.nuovo({ titolo: 'Premio; città, mare\nbis', ente: 'Fondazione', scadenza: '2027-01-15', quota: 20, link: 'https://esempio.it/bando' }, oggi).bando;
+  const passato = bandi.nuovo({ titolo: 'Vecchio', scadenza: '2026-01-15' }, oggi).bando;
+  const cal = bandi.ics([passato, uno], oggi);
+  assert.ok(cal.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && cal.endsWith('END:VCALENDAR\r\n'));
+  assert.equal(cal.match(/BEGIN:VEVENT/g).length, 1, 'quelli già partiti non entrano');
+  assert.ok(cal.includes('DTSTART;VALUE=DATE:20270115') && cal.includes('DTEND;VALUE=DATE:20270116') && cal.includes('TRIGGER:-P7D'));
+  assert.ok(cal.includes('SUMMARY:Scadenza: Premio\\; città\\, mare bis'), 'virgole e punti e virgola sono protetti');
+  for (const riga of cal.split('\r\n')) assert.ok(riga.length <= 75, `riga troppo lunga: ${riga.length}`);
+  assert.ok(!/[^\r]\n/.test(cal), 'le righe finiscono come vuole il formato');
+});
+
+test('diario: tre domande al giorno, una pagina vuota non si scrive, e l’esportazione non esegue niente', () => {
+  const d = diario.domandeDi('2026-12-22');
+  assert.deepEqual(d, diario.domandeDi('2026-12-22'), 'nello stesso giorno le domande non cambiano');
+  assert.ok(diario.DOMANDE.cosa.includes(d[0]) && diario.DOMANDE.come.includes(d[1]) && diario.DOMANDE.poi.includes(d[2]));
+  const viste = new Set(Array.from({ length: 40 }, (_, i) => diario.domandeDi(`2026-11-${i}`).join('|')));
+  assert.ok(viste.size >= 12, 'giorni diversi, domande diverse');
+  assert.ok(diario.nuovaVoce({ nota: '   ', risposte: [['Cosa?', '  ']] }).errore);
+  const { voce } = diario.nuovaVoce({ nota: 'Fondo steso', risposte: [['Cosa ti ha sorpreso?', 'Il blu'], ['Altro?', '']], foto: true, esercizio: 'Tre valori' }, 1700000000000);
+  assert.deepEqual(voce.risposte, [['Cosa ti ha sorpreso?', 'Il blu']]);
+  assert.deepEqual(diario.conto([voce, { ...voce, id: 'x' }, { ...voce, id: 'y', quando: voce.quando + 3 * 86400000 }]), { pagine: 3, giorni: 2 });
+  const cattiva = { ...voce, id: 'k', nota: '<script>alert(1)</script>\n"ciao"', risposte: [['<img onerror=x>', '</dd><b>']] };
+  const html = diario.pagina([voce, cattiva], { [voce.id]: 'data:image/webp;base64,AAAA', k: 'javascript:alert(1)' });
+  assert.ok(!html.includes('<script>alert') && !html.includes('<img onerror') && !html.includes('javascript:'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;<br>&quot;ciao&quot;') && html.includes('src="data:image/webp;base64,AAAA"'));
+  const testi = JSON.stringify(diario.DOMANDE).toLowerCase();
+  assert.ok(!/serie|consecutiv|non mollare|peccato/.test(testi), 'niente serie da non rompere');
+});
+
+test('esercizi: scritti a mano, uno per ogni durata, e non si ripetono subito', () => {
+  assert.ok(ESERCIZI.length >= 14);
+  assert.equal(new Set(ESERCIZI.map((e) => e.id)).size, ESERCIZI.length);
+  for (const e of ESERCIZI) {
+    assert.ok(e.nome && e.cosa.length > 40 && e.serve && e.allena, e.id);
+    assert.ok(e.minuti.length && e.minuti.every((m) => DURATE.includes(m)), e.id);
+  }
+  for (const m of DURATE) assert.ok(ESERCIZI.filter((e) => e.minuti.includes(m)).length >= 4, `pochi esercizi da ${m} minuti`);
+  const visti = [];
+  for (let i = 0; i < 4; i++) visti.unshift(proponi(10, visti, () => 0).id);
+  assert.equal(new Set(visti).size, 4, 'i quattro più recenti non tornano');
+  assert.ok(proponi(20, ESERCIZI.map((e) => e.id), () => 0.99), 'se li hai fatti tutti ne propone comunque uno');
+  assert.deepEqual([600, 59.2, 0, -3].map(orologio), ['10:00', '01:00', '00:00', '00:00']);
+});
+
+test('distributore: le monete si spendono solo se bastano, e le cartoline non escono doppie', () => {
+  const borsa = { ...nuovaBorsa(), monete: 7 };
+  assert.equal(compra(borsa, 'pianeta').ok, false);
+  assert.equal(compra(borsa, 'biscotto', { dog: 'fuori' }).ok, false);
+  assert.equal(borsa.monete, 7, 'se non si può, le monete restano');
+  assert.equal(compra(borsa, 'biscotto', { dog: 'dorme' }).ok, true);
+  assert.equal(borsa.monete, 4);
+  assert.deepEqual(compra(borsa, 'cartolina', { opere: ['a', 'b'], album: ['a'] }), { ok: false, errore: 'Ti mancano 1 monete.' });
+  borsa.monete = 20;
+  assert.equal(compra(borsa, 'cartolina', { opere: ['a', 'b'], album: ['a'], rnd: () => 0.99 }).cartolina, 'b');
+  assert.equal(compra(borsa, 'cartolina', { opere: ['a', 'b'], album: ['a', 'b'] }).ok, false, 'album completo: non si paga');
+  assert.equal(borsa.monete, 15);
+  assert.deepEqual(borsa.diario.slice(0, 2).map((d) => [d.tipo, d.n]), [['spesa', -5], ['spesa', -3]]);
+  assert.equal(spendi(borsa, 100), false);
+  assert.equal(spendi(borsa, -5), false, 'non si spende un numero negativo per guadagnare');
+  assert.equal(RESPIRO.reduce((n, [, s]) => n + s, 0) * GIRI, 56, 'la lattina dura circa un minuto');
+  assert.ok(SCAFFALE.every((c) => c.costo > 0 && c.nome && c.testo));
+});

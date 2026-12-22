@@ -2,7 +2,7 @@
 
 import { kv, sources } from './db.js';
 import { sanitize } from './search.js';
-import { GENESIS, newIdentity, signCell, cellId, sign, delMessage, useMessage, checkBlock, checkCell } from './chain.js';
+import { GENESIS, newIdentity, signCell, cellId, sign, delMessage, useMessage, checkBlock, checkCell, signCrit, signReply, critId, verifyCrit, verifyReply, reportMessage } from './chain.js';
 import { oggi } from './monete.js';
 
 export const canSign = !!(globalThis.crypto && crypto.subtle && globalThis.isSecureContext !== false);
@@ -27,7 +27,11 @@ export async function getNode() {
 const base = (node) => (node.url || '').replace(/\/$/, '');
 const headers = (node, extra = {}) => ({ ...(node.key ? { 'X-Hive-Key': node.key } : {}), ...extra });
 
+// «prova:» è il nodo che gira dentro la pagina (nodo-prova.js): stesso codice del nodo vero, senza rete.
+export const PROVA = 'prova:';
+
 export async function nodeFetch(node, path, opts = {}) {
+  if (base(node) === PROVA) return (await import('./nodo-prova.js')).chiedi(path, opts);
   const res = await fetch(base(node) + path, {
     ...opts,
     headers: headers(node, opts.headers),
@@ -178,5 +182,46 @@ export async function sync(node, identity) {
   out.head = head;
   return out;
 }
+
+// ---- la stanza del crit e gli inviti -----------------------------------------
+// Una chiamata al nodo che risponde con JSON; se va male, l'errore porta le parole del nodo.
+async function chiama(node, path, corpo) {
+  const res = await nodeFetch(node, path, corpo === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.error || `Il nodo ha risposto ${res.status}`), { status: res.status });
+  return body;
+}
+
+const pulito = (p) => ({ ...p, nick: sanitize(p.nick), title: sanitize(p.title), ask: sanitize(p.ask) });
+
+export const critList = async (node) => (await chiama(node, '/api/crit')).posts.map(pulito);
+
+// Il lavoro intero, con la foto e le risposte. Firme e impronta si controllano qui, sul dispositivo.
+export async function critGet(node, id) {
+  const { post, replies } = await chiama(node, `/api/crit/post?id=${id}`);
+  if ((await critId(post)) !== id || !(await verifyCrit(post))) throw new Error('Questo lavoro non corrisponde alla sua firma.');
+  const buone = [];
+  for (const r of replies) if (r.post === id && (await verifyReply(r))) buone.push({ ...r, nick: sanitize(r.nick), vedo: sanitize(r.vedo), chiedo: sanitize(r.chiedo), ese: sanitize(r.ese) });
+  const foto = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(post.image) ? post.image : '';
+  return { id, post: { ...pulito(post), image: foto }, replies: buone };
+}
+
+export const critPost = async (node, identity, campi) => (await chiama(node, '/api/crit', await signCrit(identity, campi))).id;
+export const critReply = async (node, identity, campi) => (await chiama(node, '/api/crit/reply', await signReply(identity, campi))).id;
+
+// Ritira un proprio lavoro, oppure (con «post») una propria risposta a quel lavoro.
+export async function critRemove(node, identity, id, post = '') {
+  const at = Date.now();
+  return chiama(node, '/api/crit/delete', { id, post, author: identity.pub, at, sig: await sign(identity.privateKey, delMessage(id, at)) });
+}
+
+export async function critReport(node, identity, id) {
+  const at = Date.now();
+  return chiama(node, '/api/crit/report', { id, reporter: identity.pub, at, sig: await sign(identity.privateKey, reportMessage(id, at)) });
+}
+
+// Un invito a uso singolo: chi è dentro lo chiede al nodo, chi lo riceve lo scambia con il codice del gruppo.
+export const invite = (node) => chiama(node, '/api/invite', {});
+export const join = (url, token) => chiama({ url, key: '' }, '/api/join', { token });
 
 export const shortKey = (pub) => (pub ? pub.slice(0, 6) : '');
