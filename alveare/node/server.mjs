@@ -202,18 +202,23 @@ async function api(req, res, url) {
     if (!LLM_URL) return send(res, 503, { error: 'Su questo nodo non è configurato nessun modello.' });
     const body = await readJson(req);
     if (!Array.isArray(body.messages) || body.messages.length > 12) return send(res, 400, { error: 'Messaggi non validi.' });
-    const upstream = await fetch(`${LLM_URL}/chat/completions`, {
+    const richiesta = {
+      model: LLM_MODEL || undefined,
+      messages: body.messages.map((m) => ({ role: String(m.role), content: String(m.content).slice(0, 24000) })),
+      stream: true,
+      temperature: Math.min(1, Math.max(0, Number(body.temperature ?? 0.3))),
+      max_tokens: Math.min(1024, Math.max(16, Number(body.max_tokens ?? 350))),
+    };
+    const chiama = (extra) => fetch(`${LLM_URL}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(LLM_KEY ? { Authorization: `Bearer ${LLM_KEY}` } : {}) },
-      body: JSON.stringify({
-        model: LLM_MODEL || undefined,
-        messages: body.messages.map((m) => ({ role: String(m.role), content: String(m.content).slice(0, 24000) })),
-        stream: true,
-        temperature: Math.min(1, Math.max(0, Number(body.temperature ?? 0.3))),
-        max_tokens: Math.min(1024, Math.max(16, Number(body.max_tokens ?? 350))),
-      }),
+      body: JSON.stringify({ ...richiesta, ...extra }),
       signal: AbortSignal.timeout(180000),
     }).catch((e) => ({ ok: false, status: 502, text: async () => e.message }));
+    // Qwen, Gemma e altri di default «pensano» a lungo: finirebbero lo spazio prima di rispondere.
+    // Il primo campo è di llama.cpp, il secondo di Ollama. Se un programma non li accetta, si riprova senza.
+    let upstream = await chiama({ chat_template_kwargs: { enable_thinking: false }, reasoning_effort: 'none' });
+    if (upstream.status === 400 || upstream.status === 422) upstream = await chiama({});
     if (!upstream.ok) return send(res, 502, { error: `Il modello del PC non risponde (${upstream.status}).` });
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     try {

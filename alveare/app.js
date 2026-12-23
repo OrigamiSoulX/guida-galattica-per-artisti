@@ -2,7 +2,7 @@
 // nella pagina come testo semplice (mai come HTML), così un contenuto ostile non può eseguire nulla.
 
 import { kv, sources, wipe } from './db.js';
-import { Index, chunkText, sanitize } from './search.js';
+import { Index, chunkText, sanitize, disinnesca } from './search.js';
 import { learnStyle, styleInstruction, describeStyle, detectMood } from './style.js';
 import { createCinema } from './cinema.js';
 import { nextCurio } from './curios.js';
@@ -14,6 +14,7 @@ import { createDen } from './bisca.js';
 import { createDog } from './cane.js';
 import { APERTURA, VOCI } from './guida.js';
 import * as scintilla from './scintilla.js';
+import { pericolo, risposta } from './tutela.js';
 import { scarica } from './scarica.js';
 import { createAttrezzi } from './attrezzi.js';
 import { createCrit } from './crit.js';
@@ -30,7 +31,7 @@ const el = (tag, cls, text) => {
 
 const MAX_FILE = 2 * 1024 * 1024;
 const MIN_COIN_TEXT = 200; // una fonte vale monete solo se dentro c'è qualcosa da leggere
-const DEFAULTS = { nick: '', engine: 'auto', model: 'Qwen3.5-0.8B', adapt: true, slang: true, still: false, receipts: true, suoni: true, tre: true };
+const DEFAULTS = { nick: '', engine: 'auto', model: 'gemma-4-E2B-it', adapt: true, slang: true, still: false, receipts: true, suoni: true, tre: true };
 // Su iPhone e iPad il browser chiude le pagine che usano molta memoria: i modelli grandi non partono.
 // La copia di prova (strumenti/artefatto.mjs) gira dove non c'è un nodo né la rete: usa un nodo di prova nel browser.
 const PROVA = !!document.querySelector('meta[name="alveare:prova"]');
@@ -105,8 +106,21 @@ async function renderStatus() {
 }
 
 // ---- conversazione -----------------------------------------------------
-function renderAnswer(node, text, passages) {
+function renderAnswer(node, text, passages, dubbi = []) {
   node.textContent = '';
+  // le frasi che non stanno nelle fonti restano leggibili ma sbiadite
+  const dubbia = dubbi.find((d) => d && text.includes(d));
+  if (dubbia) {
+    const i = text.indexOf(dubbia);
+    const resto = dubbi.filter((d) => d !== dubbia);
+    for (const [pezzo, classe] of [[text.slice(0, i), ''], [dubbia, 'dubbio'], [text.slice(i + dubbia.length), '']]) {
+      if (!pezzo) continue;
+      const span = el('span', classe);
+      renderAnswer(span, pezzo, passages, classe ? [] : resto);
+      node.append(span);
+    }
+    return;
+  }
   const parts = text.split(/(\[\d{1,2}\])/g);
   for (const part of parts) {
     const m = /^\[(\d{1,2})\]$/.exec(part);
@@ -160,7 +174,7 @@ function addTurn(turn) {
   box.append(a);
   if (turn.tag) box.append(el('span', 'tag', turn.tag));
   box.append(cites);
-  renderAnswer(a, turn.a, turn.passages);
+  renderAnswer(a, turn.a, turn.passages, turn.dubbi);
   renderCites(cites, turn.a, turn.passages);
   $('thread').append(box);
   return { box, a, cites };
@@ -183,9 +197,13 @@ const labelOf = (d) => (d.scope === 'mine' ? 'tua' : `alveare · ${d.nick || hiv
 
 async function ask(question) {
   if (state.busy) return;
+  // Prima di tutto la vita: niente modello, niente cronologia, niente nodo.
+  const grave = pericolo(question);
+  if (grave) return soccorso(grave);
   // La modalità idee non passa dal modello: è un metodo a domande, e le idee le mette la persona.
   if (state.spark) return sparkTurn(question);
   if (scintilla.chiedeSeCreativo(question)) return sayPlain(question, `${scintilla.ONESTO}\n\nSe vuoi provare, scrivi «mi serve un\u2019idea».`, 'unsure');
+  if (scintilla.chiedeSePersona(question)) return sayPlain(question, scintilla.PERSONA);
   if (scintilla.vuoleIdee(question)) return startSpark(question);
   state.busy = true;
   $('send').disabled = true;
@@ -207,7 +225,9 @@ async function ask(question) {
   $('thread').scrollTop = $('thread').scrollHeight;
 
   const scopes = new Set(['mine', 'hive'].filter((s) => state.scopes[s]));
-  const passages = state.index.search(question, scopes, 4).map(({ doc }) => ({
+  // Il filo del discorso: solo le battute dell'ultima mezz'ora.
+  const storia = state.thread.filter((t) => t.a && !t.fissa && Date.now() - t.t < 30 * 60000).slice(-2);
+  const passages = state.index.search(llm.domandaIntera(question, storia), scopes, 4).map(({ doc }) => ({
     title: doc.title,
     text: doc.text,
     label: labelOf(doc),
@@ -233,6 +253,8 @@ async function ask(question) {
   }
   turn.passages = passages;
 
+  if (passages.some((p) => disinnesca(p.text).tolto)) notes.push('In una fonte c\u2019erano ordini per me: li ho saltati');
+
   let kind = await engineKind();
   const styleOn = state.settings.adapt;
   const style = styleOn ? styleInstruction(state.profile, { slang: state.settings.slang, examples: kind === 'device' }) : '';
@@ -248,8 +270,12 @@ async function ask(question) {
       await llm.loadDevice(state.settings.model);
     }
     if (kind !== 'none') view.a.textContent = 'Penso…';
-    turn.a = await llm.answer({ engineKind: kind, node: state.node, question, passages, style, mood, onText });
-    if (!turn.a) throw new Error('risposta vuota');
+    const r = await llm.answer({ engineKind: kind, node: state.node, question, passages, style, mood, history: storia, onText });
+    if (!r.text) throw new Error('risposta vuota');
+    turn.a = r.text;
+    turn.dubbi = r.dubbi;
+    if (r.perso) notes.push('Il modello è uscito dalle fonti: ti mostro le loro frasi');
+    else if (r.dubbi.length) notes.push('Sbiadito: nelle fonti non lo trovo');
   } catch (e) {
     notes.push(kind === 'node' ? 'Il PC di casa non risponde: ti mostro le frasi delle fonti' : 'Il modello non è partito: ti mostro le frasi delle fonti');
     kind = 'none';
@@ -260,7 +286,7 @@ async function ask(question) {
   if (kind !== 'none' && !passages.length) notes.push('Senza fonti: verifica');
   turn.tag = notes.join(' · ');
   view.a.classList.remove('waiting');
-  renderAnswer(view.a, turn.a, passages);
+  renderAnswer(view.a, turn.a, passages, turn.dubbi);
   renderCites(view.cites, turn.a, passages);
   if (turn.tag) view.box.insertBefore(el('span', 'tag', turn.tag), view.cites);
 
@@ -281,11 +307,31 @@ async function ask(question) {
   $('thread').scrollTop = $('thread').scrollHeight;
 }
 
+// Qualcuno sta male o è in pericolo: parole fisse e numeri da chiamare. Non resta traccia da nessuna parte.
+function soccorso(tipo) {
+  talk(true);
+  face.set('care');
+  if (!state.thread.length) $('thread').textContent = '';
+  const { testo, numeri } = risposta(tipo);
+  const box = el('article', 'turn soccorso');
+  box.append(el('p', 'a', testo));
+  const lista = el('div', 'numeri');
+  for (const n of numeri) {
+    const a = el('a', 'numero');
+    a.href = `tel:${n.tel}`;
+    a.append(el('b', '', n.mostra || n.tel), el('span', '', `${n.nome} · ${n.quando}`));
+    lista.append(a);
+  }
+  box.append(lista, el('p', 'piano', 'Quello che hai scritto non l\u2019ho salvato e non è uscito da qui. Se era per un lavoro, chiedimelo con altre parole.'));
+  $('thread').append(box);
+  $('thread').scrollTop = $('thread').scrollHeight;
+}
+
 // Una risposta che non viene dalle fonti: la dice il barista così com'è.
 async function sayPlain(q, a, pose = 'happy') {
   talk(true);
   if (!state.thread.length) $('thread').textContent = '';
-  const turn = { q, a, passages: [], tag: '', t: Date.now() };
+  const turn = { q, a, passages: [], tag: '', t: Date.now(), fissa: true };
   addTurn(turn);
   state.thread.push(turn);
   state.thread = state.thread.slice(-30);
@@ -632,7 +678,7 @@ async function renderEngine() {
   msg.className = 'note';
   if (IS_IOS && state.settings.model !== 'Qwen3.5-0.8B' && !state.deviceCached) {
     btn.disabled = true;
-    msg.textContent = 'Su iPhone e iPad il browser non regge questo modello. Usa il PC di casa, oppure prova il modello leggero.';
+    msg.textContent = 'Su iPhone e iPad il browser non regge questo modello. Usa il PC di casa. Il modello leggero ci sta, ma sbaglia spesso: meglio le frasi dalle fonti.';
   } else if (IS_IOS && !state.deviceCached) {
     msg.textContent = 'Su iPhone e iPad il browser potrebbe chiudersi anche con il modello leggero. La strada sicura è il PC di casa.';
   } else {

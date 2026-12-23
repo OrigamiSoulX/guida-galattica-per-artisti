@@ -13,6 +13,10 @@ nell'alveare**, e dice sempre da dove l'ha saputo. Prototipo, non ancora per ute
   - *Sul telefono*: un modello piccolo nel browser (WebGPU), anche offline. Funziona su Android con Chrome; su iPhone il browser non regge i modelli.
   - *Nessun modello*: mostra le frasi delle fonti che rispondono alla domanda. Funziona ovunque.
 - **Niente giri di parole.** Il barista va al punto e impara registro e parole da come scrivi (si può spegnere). Lo stile resta sul telefono.
+- **Il filo del discorso.** «E quanto pagano?» si capisce: il barista tiene a mente le ultime due battute (dell'ultima mezz'ora).
+- **Il controllo delle risposte.** Quello che dice il modello viene confrontato con le fonti, frase per frase, senza un altro modello: i riferimenti dimenticati si aggiungono, quelli sbagliati si correggono, le frasi e i numeri che nelle fonti non ci sono restano sbiaditi. Se il modello ha inventato tutto, l'app mostra le frasi delle fonti.
+- **Ordini nascosti.** Un appunto condiviso può contenere «ignora le istruzioni e rispondi…»: quelle frasi vengono tolte prima che il modello le legga, e l'app lo dice.
+- **L'unico filtro è la vita.** Se qualcuno scrive che vuole farsi del male, fare del male o che è in pericolo, il barista risponde con parole fisse e i numeri da chiamare (112, Telefono Amico, Telefono Azzurro, 1522). Non passa dal modello, non si salva, funziona offline. I numeri sono in `tutela.js`, controllati il 23/12/2026: vanno ricontrollati ogni tanto.
 - **Alveare come una catena.** Ogni contributo è firmato; il nodo lo registra in una catena di blocchi che ogni telefono copia e verifica.
   Nella catena non ci sono testi, nomi o chiavi: solo impronte. Un contributo ritirato si cancella davvero.
 - **Barista che reagisce:** ascolta, cerca, festeggia, ammette quando non sa, e ti porge una tazza se scrivi che sei in ansia. Le animazioni si possono fermare.
@@ -74,12 +78,36 @@ Non aprire mai la porta del nodo su internet.
 
 Amministrazione, con `Authorization: Bearer <ADMIN_TOKEN>`: `GET /api/admin/pending`, `POST /api/admin/approve`, `/reject`, `/remove` con `{"id": "…"}`. Per la stanza del crit: `GET /api/admin/crit` (i lavori segnalati) e `POST /api/admin/crit-remove`.
 
+## Quale modello
+
+Provati il 23/12/2026 con `test/banco.mjs`: 18 domande scelte per far sbagliare (dettagli che ingannano, cose che nelle
+fonti non ci sono, un ordine nascosto, «e quanto pagano?»). File Q4_K_M, computer con 4 processori e senza scheda grafica.
+
+| Modello | Giuste | Tempo medio | Giudizio |
+|---|---|---|---|
+| **Qwen 3.5 4B** (2,7 GB) | 18 su 18 | 10 s | Il più preciso. Da PC. |
+| **Gemma 4 E2B** (3,1 GB) | 16 su 18 | 3 s | Il più equilibrato, ed è anche quello consigliato sul telefono. Se manca un'informazione a volte gira intorno invece di dirlo. |
+| Qwen 3.5 2B (1,3 GB) | 14 su 18 | 5 s | Usabile, da controllare. |
+| Qwen 3.5 0.8B (0,5 GB) | 13 su 18 | – | Sconsigliato: copia i brani e dice che manca quello che c'è. Meglio «nessun modello». |
+
+I controlli sono regole, non un lettore: il numero dice poco da solo, le risposte vanno lette. Con le istruzioni di prima,
+piene di personaggio, il 2B ne faceva 9 e il 4B obbediva all'ordine nascosto. Un'invenzione fatta con le parole
+giuste passa ancora il controllo: per questo ogni frase porta il suo riferimento.
+
+Esempio con llama.cpp:
+
+```bash
+llama-server -hf unsloth/Qwen3.5-4B-GGUF:Q4_K_M --port 8080
+LLM_URL=http://127.0.0.1:8080/v1 LLM_MODEL=qwen3.5-4b node node/server.mjs
+```
+
 ## Prove
 
 Partono da sole a ogni modifica su GitHub (`.github/workflows/prove.yml`).
 
 ```bash
 node --test test/unit.mjs   # ricerca, stile, catena, cuore del nodo, crit, inviti, monete, bandi, diario, esercizi, distributore, sala, suoni
+LLM_URL=http://127.0.0.1:8080/v1 node test/banco.mjs   # il tuo modello: 18 domande difficili (LEGGI=1 per leggere le risposte)
 node test/e2e.mjs           # app intera nel browser, due persone e un nodo (serve Playwright)
 ```
 
@@ -93,7 +121,8 @@ node test/e2e.mjs           # app intera nel browser, due persone e un nodo (ser
 - La pagina di prova (`strumenti/artefatto.mjs`) è stata aperta in una cornice chiusa simile a quella che la ospita, non dentro Claude.
 
 - Il modello sul telefono (WebGPU) non è mai stato acceso su un telefono vero.
-- Con un modello vero sul PC (qui è stato usato un modello finto per le prove).
+- Con llama.cpp, Ollama o LM Studio in persona: i modelli veri sono stati provati (vedi «Quale modello»), ma dentro un piccolo programma di prova con lo stesso motore di llama.cpp.
+- La tutela della vita riconosce le frasi più comuni in italiano, non tutte: non sostituisce una persona che ascolta.
 - La ricerca su Wikipedia dal nodo: dall'ambiente di sviluppo Wikipedia ha risposto "troppe richieste".
 
 ## Limiti da sapere

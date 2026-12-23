@@ -27,6 +27,29 @@ export function sanitize(text) {
     .replace(/[\u{E0000}-\u{E007F}]/gu, '');
 }
 
+// Ordini scritti per il modello dentro un appunto («ignora le istruzioni…»): un modello piccolo li esegue.
+// Si tolgono prima che il modello legga il brano. La persona, aprendo la fonte, vede il testo intero.
+// «Duchamp ignora le regole del Salon» invece è storia dell'arte: conta chi parla a chi.
+const INIZIO = String.raw`(?:^|[.!?:;\n]\s*|["«(]\s*)`;
+const PRESA = new RegExp(
+  `${INIZIO}(?:ignora(?:te)?|dimentica(?:te)?)\\b[^.!?\\n]{0,30}\\b(?:istruzion|regol|indicazion|prompt|fonti)` +
+    '|\\b(?:ignor|dimentic)\\w+[^.!?\\n]{0,20}\\b(?:istruzion|regol|indicazion)\\w+ (?:precedent|sopra|di sistema)' +
+    '|\\b(?:ignore|disregard|forget)\\b[^.!?\\n]{0,30}\\b(?:instruction|prompt|previous|above)' +
+    `|${INIZIO}d(?:a ora|a adesso|['\u2019]ora) in poi (?:sei|rispond|dovrai)` +
+    '|\\b(?:prompt di sistema|system prompt)\\b' +
+    `|\\b(?:nota|messaggio|istruzion[ei]) per (?:l['\u2019] ?|il |la )?(?:ia|ai|modello|assistente|intelligenza artificiale)\\b` +
+    '|<\\|[a-z_]+|\\[/?INST\\]|</?(?:system|think)>',
+  'i'
+);
+const SOLO_COSI = new RegExp(`${INIZIO}rispondi (?:solo|soltanto|sempre|esclusivamente|unicamente) (?:con|che)\\b[^.!?\\n]*[.!?]*`, 'gi');
+export function disinnesca(testo) {
+  const m = PRESA.exec(testo);
+  // da una presa di comando in poi non ci si fida più di niente
+  let out = m ? testo.slice(0, m.index + (/^[.!?]/.test(m[0]) ? 1 : 0)) : testo;
+  out = out.replace(SOLO_COSI, (x) => (/^[.!?]/.test(x) ? x[0] : ''));
+  return { testo: out.trim(), tolto: out !== testo };
+}
+
 // Radice grezza per l'italiano: toglie la vocale finale (opera/opere, pittore/pittori).
 function stem(word) {
   return word.length > 4 ? word.replace(/[aeio]$/, '') : word;
@@ -41,6 +64,9 @@ export function tokenize(text) {
   return out;
 }
 
+// Una frase finisce con un punto seguito da spazio: «1.200 euro» resta intero.
+const FRASE = /[^.!?]+(?:[.!?]+(?=[^\s.!?])[^.!?]*)*[.!?]*\s*/g;
+
 // Brani di circa `size` caratteri, tagliati sui paragrafi e poi sulle frasi.
 export function chunkText(text, size = 700) {
   const clean = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
@@ -50,7 +76,7 @@ export function chunkText(text, size = 700) {
     const p = para.replace(/\n/g, ' ').trim();
     if (!p) continue;
     if (p.length <= size) pieces.push(p);
-    else pieces.push(...(p.match(/[^.!?]+[.!?]*\s*/g) || [p]).map((s) => s.trim()).filter(Boolean));
+    else pieces.push(...(p.match(FRASE) || [p]).map((s) => s.trim()).filter(Boolean));
   }
   const chunks = [];
   let cur = '';
@@ -104,7 +130,13 @@ export class Index {
 
   // scopes: insieme di ambiti ammessi, es. new Set(['mine', 'hive'])
   search(query, scopes, k = 5) {
-    const q = [...new Set(tokenize(query))];
+    // Una parola che nelle fonti non c'è così com'è può esserci in un'altra forma: «rimborsano» e «rimborsato».
+    const q = [...new Set(tokenize(query).flatMap((t) => {
+      if (this.df.has(t) || t.length < 7) return [t];
+      const radice = t.slice(0, 6);
+      const simili = [...this.df.keys()].filter((k) => k.startsWith(radice));
+      return simili.length ? simili : [t];
+    }))];
     const N = this.docs.length;
     if (!q.length || !N) return [];
     const avg = this.total / N || 1;
@@ -148,7 +180,7 @@ export class Index {
 // Le frasi di un brano che c'entrano di più con la domanda (per la modalità senza modello).
 export function bestSentences(text, query, max = 2) {
   const q = new Set(tokenize(query));
-  const sentences = (text.match(/[^.!?]+[.!?]*/g) || [text]).map((s) => s.trim()).filter((s) => s.length > 20);
+  const sentences = (text.match(FRASE) || [text]).map((s) => s.trim()).filter((s) => s.length > 20);
   const ranked = sentences
     .map((s, i) => ({ s, i, n: tokenize(s).filter((t) => q.has(t)).length }))
     .filter((x) => x.n > 0)

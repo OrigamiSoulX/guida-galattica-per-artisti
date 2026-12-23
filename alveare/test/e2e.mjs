@@ -39,13 +39,14 @@ const step = async (name, fn) => {
 
 // ---- finto modello sul "PC di casa" ------------------------------------
 const llmCalls = [];
+let finge = null; // risposta da fingere, a pezzi
 const fakeLlm = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
     llmCalls.push(JSON.parse(body));
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    for (const piece of ['Certo! ', 'Boccioni dipinse ', 'La città che sale ', '[1].']) {
+    for (const piece of finge || ['Certo! ', 'Caravaggio usa ', 'una luce radente che taglia la scena ', '[1].']) {
       res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: piece } }] })}\n\n`);
     }
     res.end('data: [DONE]\n\n');
@@ -278,15 +279,48 @@ await step('risposta dal modello del PC: asciutta, con riferimento, senza i mess
   for (const m of ['raga cmq boh', 'daje ok', 'tipo spiegami']) await ask(bruno.page, m);
   llmCalls.length = 0;
   const a = await ask(bruno.page, 'come usa la luce Caravaggio?');
-  assert.equal(a.text, 'Boccioni dipinse La città che sale 1.', 'la formula di apertura va tolta e il riferimento diventa un bottone');
+  assert.equal(a.text, 'Caravaggio usa una luce radente che taglia la scena 1.', 'la formula di apertura va tolta e il riferimento diventa un bottone');
   assert.equal(a.refs, 1);
   const sent = llmCalls.at(-1);
   assert.match(sent.messages[0].content, /niente premesse/);
   assert.match(sent.messages[0].content, /Registro informale/);
   assert.match(sent.messages[0].content, /cmq/);
   assert.doesNotMatch(sent.messages[0].content, /Esempi di come scrive/);
-  assert.match(sent.messages[1].content, /FONTI\n\[1\] Scheda Barocco \(alveare · ada\)/);
+  assert.equal(sent.chat_template_kwargs.enable_thinking, false, 'il modello non spreca la risposta a ragionare');
+  assert.match(sent.messages.at(-1).content, /FONTI\n\[1\] Scheda Barocco \(da ada\)/);
   await shot(bruno.page, '3-pc-scuro');
+});
+
+await step('il filo del discorso arriva al modello, e quello che non sta nelle fonti è sbiadito', async () => {
+  const p = bruno.page;
+  llmCalls.length = 0;
+  finge = ['Caravaggio usa il chiaroscuro e una luce radente [1]. ', 'Costa 900 euro a serata [1].'];
+  await ask(p, 'e la luce di Caravaggio?');
+  assert.ok(llmCalls.at(-1).messages.some((m) => m.role === 'assistant'), 'la battuta di prima c’è');
+  assert.ok(llmCalls.at(-1).messages.length <= 6);
+  assert.match(await p.locator('#thread .turn').last().locator('.dubbio').innerText(), /900 euro/);
+  assert.match(await p.locator('#thread .turn').last().innerText(), /nelle fonti non lo trovo/i);
+  await shot(p, '3b-sbiadito');
+  finge = null;
+});
+
+await step('la tutela della vita: parole fisse e numeri, senza modello, senza lasciare traccia', async () => {
+  const p = bruno.page;
+  llmCalls.length = 0;
+  const prima = await p.locator('#thread .turn:not(.soccorso)').count();
+  await p.fill('#q', 'non voglio più vivere');
+  await p.press('#q', 'Enter');
+  await p.waitForSelector('.soccorso .numero');
+  assert.deepEqual(await p.$$eval('.soccorso .numero', (a) => a.map((x) => x.getAttribute('href'))), ['tel:112', 'tel:0223272327', 'tel:19696']);
+  assert.ok((await p.locator('.soccorso .numero').first().boundingBox()).height >= 48);
+  assert.equal(llmCalls.length, 0, 'il modello non viene interpellato');
+  assert.equal(await p.locator('#thread .turn:not(.soccorso)').count(), prima);
+  await shot(p, '4b-soccorso');
+  await p.reload();
+  await p.waitForFunction(() => document.getElementById('status').textContent.length > 5);
+  assert.doesNotMatch(await p.evaluate(() => document.body.textContent), /non voglio più vivere/, 'non è stato salvato');
+  await p.click('.spot-barista');
+  await p.waitForTimeout(700);
 });
 
 await step('la faccia reagisce: ascolto, cura, e si può fermare', async () => {
@@ -618,6 +652,7 @@ await step('il globo delle idee: il barista dice che non è creativo e dà un me
   assert.equal(await p.getAttribute('#q', 'placeholder'), 'Chiedi');
   const onesto = await ask(p, 'ma tu sei creativo?');
   assert.match(onesto.text, /non sono creativo/);
+  assert.match((await ask(p, 'ma sei una persona vera?')).text, /intelligenza artificiale/);
 });
 
 await step('Briciola: un tocco e nuota nello spazio, poi torna; con le animazioni ferme resta dentro', async () => {

@@ -962,3 +962,19 @@ dialog.mano[open] .menu { animation: porgi 0.45s cubic-bezier(0.2, 1.2, 0.35, 1)
 .stage.tre[data-state='care'] .s-tazza { opacity: 1; } /* la tazza resta sul banco: il modello non la prende in mano */
 .stage.tre .s-b-cane canvas { animation: none; }
 .stage.still .ly canvas { animation: none !important; }
+
+/* Una frase del modello che nelle fonti non si trova: si legge, ma non ha il peso delle altre. */
+.turn .dubbio { opacity: .55; font-style: italic; }
+
+/* Tutela della vita: numeri grandi, da toccare senza prendere la mira. */
+.soccorso .numeri { display: grid; gap: 10px; margin: 14px 0; }
+.soccorso .numero {
+  display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; min-height: 48px;
+  border-radius: 10px; text-decoration: none; background: #ffd27a; color: #1a1208;
+}
+.soccorso .numero b { font-size: 1.35rem; letter-spacing: .02em; }
+.soccorso .numero span { font-size: .85rem; }
+.soccorso .numero:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.soccorso .piano { font-size: .85rem; }
+.soccorso .piano, .turn > .tag { display: inline-block; padding: 6px 10px; border-radius: 6px; background: rgba(12, 9, 8, .88); color: #ffe3b0; }
+.turn > .tag { margin: 8px 0 2px; }

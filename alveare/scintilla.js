@@ -107,6 +107,8 @@ export const METODI = [
 const VOGLIA = /\b(non ho (più )?idee|senza idee|a corto di idee|blocco (creativo|dell['\u2019]artista)|sono bloccat[oa]|foglio bianco|(dammi|mi dai|mi serve|mi servono|cerco|trovami|fammi venire|hai) (un['\u2019 ]?\s?idea|qualche idea|delle idee|idee|uno spunto|spunti|ispirazione)|aiutami a (creare|inventare|trovare (un['\u2019 ]?\s?idea|idee))|inventami|modalit[aà] creativa|brainstorming)\b/i;
 export const vuoleIdee = (t) => VOGLIA.test(t);
 export const chiedeSeCreativo = (t) => /\b(sei|ti (senti|ritieni)|puoi essere) (davvero |veramente )?(creativ[oa]|un artista|originale)\b/i.test(t);
+export const chiedeSePersona = (t) => /\b(sei|parlo con|sto parlando con) (davvero |veramente |proprio )?(un[ao'\u2019]? ?)?(persona|uman[oa]|essere umano|robot|bot|macchina|ia|ai|intelligenza artificiale|chatbot|ver[oa])\b[^.!]*\?/i.test(t);
+export const PERSONA = 'No, sono un\u2019intelligenza artificiale: un programma che cerca nelle fonti e te le riassume. Posso sbagliare, per questo ti dico sempre da dove l\u2019ho preso.';
 export const basta = (t) => /^\s*(basta|stop|esci|fermati|fine|lascia perdere)\s*[.!]*\s*$/i.test(t);
 export const altro = (t) => /^\s*(altro|cambia|un altro|altro metodo|cambia metodo)\s*[.!]*\s*$/i.test(t);
 
